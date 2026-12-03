@@ -67,6 +67,10 @@ h1 { font-size: 17px; font-weight: 600; margin: 0; text-wrap: balance; }
 .note { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [data-only] { display: contents; }
+.export-btn { font: 600 13px var(--font-ui); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--fg); background: var(--fg); color: var(--panel); cursor: pointer; }
+.export-btn:disabled { opacity: .55; cursor: progress; }
+.export-note { margin: 0; font-size: 12px; color: var(--muted); }
+.export-note.err { color: var(--bad); }
 
 @media (max-width: 860px) {
   html, body { height: auto; }
@@ -137,6 +141,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <span class="label">가정 치수</span>
       <div class="row"><label for="ledgeH">레지 윗면 폭</label><output id="ledgeH-o"></output><input type="range" id="ledgeH" min="0.15" max="1.0" step="0.01" value="0.40"></div>
       <div class="row"><label for="ledgeRise">레지 높이 (판 윗면 기준)</label><output id="ledgeRise-o"></output><input type="range" id="ledgeRise" min="0.12" max="0.6" step="0.01" value="0.25"></div>
+    </div>
+
+    <div class="group" id="export-group" hidden>
+      <span class="label">STEP 내보내기</span>
+      <button class="export-btn" id="export">STEP 파일 내보내기 (.zip)</button>
+      <p class="export-note" id="export-status">현재 화면의 마크 형상·치수로 기판과 Glass Lid의 STEP·STL을 만들어 zip 하나로 저장합니다. 처음 한 번은 CAD 엔진(약 11MB)을 불러옵니다.</p>
     </div>
 
     <div class="group">
@@ -474,5 +484,113 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   applyTheme(); resize(); build(); requestAnimationFrame(loop);
+
+  // ================= STEP 내보내기 =================
+  // OpenCascade(wasm, replicad)로 현재 파라미터의 솔리드를 만들고 STEP·STL을 zip으로 묶어 downloads 캡에 넘김.
+  let occP = null;
+  function loadOCC() {
+    if (!occP) occP = (async () => {
+      const [{ default: opencascade }, R] = await Promise.all([import('./lib/replicad_single.js'), import('./lib/replicad.js')]);
+      const oc = await opencascade({ locateFile: () => new URL('./lib/replicad_single.wasm', document.baseURI).href });
+      R.setOC(oc); return R;
+    })().catch(err => { occP = null; throw err; });
+    return occP;
+  }
+  function solids(R) {
+    derive();
+    const { makeBaseBox, makeCylinder, draw } = R;
+    const box = (a, b) => makeBaseBox(b[0] - a[0], b[1] - a[1], b[2] - a[2]).translate([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2]]);
+    const { zF, zL, yTop, yL0, xt } = d(), G = vg(), M = mirror(G), zB = M.zB, e = 0.001, L2 = P.ridgeL / 2;
+    const n = [0, M.n.y, M.n.z], t = [0, M.t.y, M.t.z];
+    let s = box([-P.W / 2, -P.H / 2, 0], [P.W / 2, P.H / 2, zF]);
+    const prof = draw([M.yM, zB]).lineTo([yTop, zB]).lineTo([yTop, zL]).lineTo([yL0, zL]).close().sketchOnPlane('YZ', [-L2 - 1, 0, 0]).extrude(P.ridgeL + 2);
+    const ends = draw([-L2, zB]).lineTo([L2, zB]).lineTo([L2, zF]).lineTo([xt, zL]).lineTo([-xt, zL]).lineTo([-L2, zF]).close().sketchOnPlane('XZ', [0, yTop + 1, 0]).extrude(yTop - M.yM + 2);
+    s = s.fuse(prof.intersect(ends));
+    let cut = null;
+    for (const x of G.xs) {
+      const tri = draw([x, zF + e]).lineTo([x + G.open / 2, zB]).lineTo([x + G.open, zF + e]).close().sketchOnPlane('XZ', [0, G.y1, 0]).extrude(G.y1 - G.y0);
+      cut = cut ? cut.fuse(tri, { optimisation: 'none' }) : tri;
+    }
+    s = s.cut(cut.fuse(box([G.xs[0], G.y1 - e, zB], [G.xe, M.yM + e, zF + e])));
+    let lens = null; const k = M.R - M.sag, ext = 0.05;
+    for (const x of G.xs) {
+      const cy = makeCylinder(M.R, M.L + 2 * ext, [x + G.open / 2, M.yM + n[1] * k - t[1] * ext, zB + n[2] * k - t[2] * ext], t);
+      lens = lens ? lens.fuse(cy, { optimisation: 'none' }) : cy;
+    }
+    const wedge = draw([M.yM, zB]).lineTo([yL0, zB]).lineTo([yL0, zL]).close().sketchOnPlane('YZ', [G.xs[0], 0, 0]).extrude(G.xe - G.xs[0]);
+    s = s.cut(lens.intersect(wedge));
+    const r = P.dotD / 2, pts = [...(P.atFrame ? framePts().map(([x, y]) => [x, y, zF]) : []), ...(P.atLedge ? ledgePts().map(([x, y]) => [x, y, zL]) : [])];
+    if (P.mode === 'bump') pts.forEach(([x, y, z]) => { s = s.fuse(makeCylinder(r, P.dotH + e, [x, y, z - e])); });
+    if (P.mode === 'dimple') pts.forEach(([x, y, z]) => { s = s.cut(makeCylinder(r, P.dotH + e, [x, y, z - P.dotH])); });
+    if (P.mode === 'notch') notchXs().forEach(cx => { s = s.cut(box([cx - P.notchW / 2, yTop - P.notchD, zL - P.notchZ], [cx + P.notchW / 2, yTop + e, zL + e])); });
+    const zl0 = M.zc + P.fiberD / 2, lx = P.W / 2 - P.c;
+    const lid = P.showLid ? box([-lx, G.y0, zl0], [lx, G.y1, P.f]) : null;
+    return { s, lid, G, M };
+  }
+  // ---- 무압축 zip ----
+  const CRC = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; } return t; })();
+  const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+    const now = new Date(), dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)), dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate());
+    for (const f of files) {
+      const name = enc.encode(f.name), data = f.data, crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, dt, 2], [12, dd, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]].forEach(([o, v, n]) => n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const c = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, dt, 2], [14, dd, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]].forEach(([o, v, n]) => n === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
+      central.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + data.length;
+    }
+    const csize = central.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, csize, 4], [16, off, 4]].forEach(([o, v, n]) => n === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true));
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+  }
+  const u8 = async blob => new Uint8Array(await blob.arrayBuffer());
+  const tick = () => new Promise(r => setTimeout(r, 30));
+
+  (async () => {
+    const downloads = await window.claude?.use?.('downloads');
+    if (!downloads) return;                        // 이 화면에서 저장 불가 → 기능 숨김
+    const btn = document.getElementById('export'), st = document.getElementById('export-status');
+    document.getElementById('export-group').hidden = false;
+    const say = (t, err) => { st.textContent = t; st.classList.toggle('err', !!err); };
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        say('CAD 엔진 불러오는 중… (처음 한 번, 약 11MB)'); await tick();
+        const R = await loadOCC();
+        say('솔리드 생성 중… (수십 초 걸릴 수 있어요)'); await tick();
+        const { s, lid, G, M } = solids(R);
+        const tag = { bump: 'raised-dot', dimple: 'dimple-dot', notch: 'notch', none: 'plain' }[P.mode] || P.mode;
+        const base = `substrate_${tag}_${P.W}x${P.H}`;
+        const files = [
+          { name: `${base}.step`, data: await u8(s.blobSTEP()) },
+          { name: `${base}.stl`, data: await u8(s.blobSTL({ tolerance: 0.002, angularTolerance: 0.1 })) },
+        ];
+        if (lid) files.push({ name: 'glass_lid.step', data: await u8(lid.blobSTEP()) });
+        const info = [
+          'Mirror substrate export (단위 mm, 원점 = 기판 중심, Z=0 바닥면)', '',
+          `마크: ${P.mode}  DOT Φ${P.dotD} H${P.dotH}  ①4모서리 ${P.atFrame ? 'ON' : 'OFF'}  ②레지 ${P.atLedge ? 'ON' : 'OFF'}`,
+          `Dimensions: a ${P.a}  b ${P.b}  c ${P.c}  d ${P.d}  e ${P.e}  f ${P.f}`,
+          `기판 두께 ${P.T.toFixed(4)}  V-groove ${G.n}개 피치 ${P.vPitch} 내각 ${P.vAngle}° 평탄부 ${P.vFlat}`,
+          `레지 높이 ${P.ledgeRise}  윗면 폭 ${P.ledgeH}  반사면 ${P.mirrorAng}°  렌즈 채널 폭 ${P.lensA} R ${P.lensR} sag ${M.sag.toFixed(4)}`,
+          lid ? `Glass Lid 두께 ${(P.f - M.zc - P.fiberD / 2).toFixed(4)}` : 'Glass Lid 제외',
+        ].join('\r\n');
+        files.push({ name: 'README.txt', data: new TextEncoder().encode(info) });
+        say('저장 확인 창을 확인하세요.');
+        await downloads.save({ filename: `${base}_step.zip`, data: zip(files) });
+        say(`저장했습니다: ${base}_step.zip (${files.map(f => f.name).join(', ')})`);
+      } catch (err) {
+        const c = err && err.code;
+        if (c === 'declined') say('저장을 취소했습니다.');
+        else if (c === 'rate_limited') say('저장 창이 이미 열려 있어요. 잠시 뒤 다시 눌러 주세요.', true);
+        else if (c === 'host_unavailable') say('이 앱에서는 파일을 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요.', true);
+        else if (c) { say('이 화면에서는 저장할 수 없어요.', true); }
+        else say('STEP 생성에 실패했어요: ' + (err && err.message ? err.message : String(err)) + ' — 치수를 기본값 가까이로 돌린 뒤 다시 시도해 주세요.', true);
+      } finally { btn.disabled = false; }
+    });
+  })();
 })();
 </script>
