@@ -86,8 +86,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <button id="v-lens">Reflective lens</button>
     </div>
     <div class="legend">
-      <span><i style="background:var(--legacy)"></i>① 기존 제안 위치</span>
-      <span><i style="background:var(--accent)"></i>② 신규 요청 위치</span>
+      <span><i style="background:var(--legacy)"></i>① Alignment key</span>
+      <span><i style="background:var(--accent)"></i>② 레지 DOT</span>
     </div>
     <div class="scale">단위 mm · 드래그 회전 · 휠 확대</div>
   </section>
@@ -95,7 +95,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   <aside>
     <div>
       <h1>Mirror 프레임 식별 마크</h1>
-      <p class="sub">Φ0.15 DOT과 Notch 대안을 같은 형상에서 비교합니다. 판·V-groove 영역·레지 치수는 CAD 그림 비율로 잡은 가정값입니다.</p>
+      <p class="sub">Dimensions 표(a 5.9 · b 7.0 · c 0.3 · d 1.4 · e 0.54 · f 1.3)와 Alignment key(Raised Dot Φ0.2, H 0.04)를 반영했습니다. 레지 높이·윗면 폭, 렌즈 곡률은 아직 가정값입니다.</p>
     </div>
 
     <div class="group">
@@ -109,9 +109,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
     <div class="group" id="dot-group">
       <span class="label">DOT 위치</span>
-      <label class="check"><input type="checkbox" id="atFrame" checked><span class="dot" style="background:var(--legacy)"></span>① 기존 제안: 프레임 4모서리</label>
-      <label class="check"><input type="checkbox" id="atLedge" checked><span class="dot" style="background:var(--accent)"></span>② 신규 요청: 레지 윗면 양끝</label>
-      <div class="row"><label for="dotD">DOT 지름 Φ</label><output id="dotD-o"></output><input type="range" id="dotD" min="0.05" max="0.30" step="0.01" value="0.15"></div>
+      <label class="check"><input type="checkbox" id="atFrame" checked><span class="dot" style="background:var(--legacy)"></span>① Alignment key: 판 4모서리 (Raised Dot)</label>
+      <label class="check"><input type="checkbox" id="atLedge"><span class="dot" style="background:var(--accent)"></span>② 신규 요청: 레지 윗면 양끝</label>
+      <div class="row"><label for="dotD">DOT 지름 Φ</label><output id="dotD-o"></output><input type="range" id="dotD" min="0.05" max="0.30" step="0.01" value="0.20"></div>
       <div class="row"><label for="dotH" id="dotH-l">DOT 높이</label><output id="dotH-o"></output><input type="range" id="dotH" min="0.005" max="0.08" step="0.005" value="0.04"></div>
     </div>
 
@@ -128,6 +128,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <div class="row"><label for="vAngle">V 내각</label><output id="vAngle-o"></output><input type="range" id="vAngle" min="60" max="110" step="0.5" value="90"></div>
       <div class="row"><label for="vFlat">홈 사이 평탄부</label><output id="vFlat-o"></output><input type="range" id="vFlat" min="0" max="0.04" step="0.001" value="0.010"></div>
       <label class="check"><input type="checkbox" id="showFiber" checked>가상 파이버 Ø125µm · 광로 표시</label>
+      <label class="check"><input type="checkbox" id="showLid" checked>Glass Lid 표시</label>
       <div class="row"><label for="lensA">Reflective lens 구경</label><output id="lensA-o"></output><input type="range" id="lensA" min="0.04" max="0.127" step="0.001" value="0.110"></div>
       <div class="row"><label for="lensR">렌즈 곡률반경 R</label><output id="lensR-o"></output><input type="range" id="lensR" min="0.08" max="1.5" step="0.01" value="0.25"></div>
     </div>
@@ -143,7 +144,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <ul class="checks" id="checks"></ul>
     </div>
 
-    <p class="note">기본값: 판 10×10×0.5 · V-groove 피치 127µm 내각 90°, 판 윗면에 직접 가공 · 레지 길이 8.6, 윗면 폭 0.4, 높이 0.25, 앞면 45° 반사면, 양 끝 45° 경사 · Reflective lens 채널 폭 110µm R 250µm, 홈 바닥에서 레지 윗모서리까지. 같은 파라미터의 OpenSCAD 원본은 저장소의 cad/mirror_frame.scad 입니다.</p>
+    <p class="note">표에서 계산한 값: 판 5.9 × 7.0, 두께 0.730 (= f − e − 광축의 판 윗면 위 높이 0.030) · V-groove 41개, 피치 127µm, 영역 폭 5.197 (측면 여유 0.351 ≥ c) · 렌즈 중심선은 뒤 끝에서 1.4 · Glass Lid 두께 0.4775 (파이버 윗면 위, 윗면 = 1.3). 가정값: 레지 높이 0.25, 윗면 폭 0.4, 양 끝 45°, 렌즈 채널 폭 110µm R 250µm, 홈 시작 0.6. 같은 파라미터의 OpenSCAD 원본은 저장소의 cad/mirror_frame.scad 입니다.</p>
   </aside>
 </div>
 
@@ -152,18 +153,28 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 <script>
 (() => {
   const P = {
-    mode: 'bump', atFrame: true, atLedge: true,
-    dotD: 0.15, dotH: 0.04,
+    mode: 'bump', atFrame: true, atLedge: false,
+    dotD: 0.20, dotH: 0.04,                       // Alignment key: Raised Dot Φ0.2, H 0.04
+    a: 5.9, b: 7.0, c: 0.3, d: 1.4, e: 0.54, f: 1.3,   // Dimensions 표 (mm)
     notchN: 3, notchW: 0.20, notchD: 0.15, notchZ: 0.04,
-    W: 10, H: 10, T: 0.5, winW: 8, frontMargin: 0.6,
-    ridgeL: 8.6, backMargin: 0.8, ledgeH: 0.40, ledgeRise: 0.25, mirrorAng: 45,
+    W: 5.9, H: 7.0, T: 0.73, winW: 5.3, frontMargin: 0.6, showLid: true,
+    ridgeEnd: 0.05, ledgeH: 0.40, ledgeRise: 0.25, mirrorAng: 45,
     vPitch: 0.127, vAngle: 90, vFlat: 0.010, ribMargin: 0.20, fiberD: 0.125, showFiber: true, lensA: 0.110, lensR: 0.25,
-    frameInset: 0.5, ledgeInset: 0.3,
+    frameInset: 0.3, ledgeInset: 0.3,
   };
+  // 표 수치 → 파생 치수: 판 폭/길이 = a/b, 홈 영역 폭 = a − 2c, 렌즈 중심 높이 = f − e, 렌즈 중심선 = 뒤 끝에서 d
+  function derive() {
+    P.W = P.a; P.H = P.b; P.winW = P.a - 2 * P.c;
+    const s2 = Math.sin(P.vAngle / 2 * Math.PI / 180), depth = ((P.vPitch - P.vFlat) / 2) / Math.tan(P.vAngle / 2 * Math.PI / 180);
+    P.T = (P.f - P.e) - (P.fiberD / 2 / s2 - depth);    // 판 윗면 = 렌즈 중심 높이 − (광축이 판 윗면보다 높은 양)
+    P.ridgeL = P.W - 2 * P.ridgeEnd;
+  }
+  derive();
   const d = () => {
     // zF = 판 윗면, zL = 레지 윗면, yTop = 레지 뒷면, yL0 = 레지 윗면 앞모서리, yS0 = 반사면이 판 윗면과 만나는 선
-    const zF = P.T, zL = P.T + P.ledgeRise, yTop = P.H / 2 - P.backMargin;
-    const yL0 = yTop - P.ledgeH, yS0 = yL0 - P.ledgeRise / Math.tan(P.mirrorAng * Math.PI / 180);
+    const tA = Math.tan(P.mirrorAng * Math.PI / 180);
+    const zF = P.T, zL = P.T + P.ledgeRise, zc = P.f - P.e, yLens = P.H / 2 - P.d;
+    const yL0 = yLens + (zL - zc) / tA, yTop = yL0 + P.ledgeH, yS0 = yL0 - P.ledgeRise / tA;
     const xt = P.ridgeL / 2 - P.ledgeRise;   // 45° 끝단 경사 → 윗면 반길이
     return { zF, zL, yTop, yL0, yS0, xt };
   };
@@ -176,9 +187,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.002, 400);
   camera.up.set(0, 0, 1);
-  camera.position.set(7, -13, 11);
+  camera.position.set(5.5, -10.5, 9);
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.target.set(0, 0, 0.25);
+  controls.target.set(0, 0, 0.7);
   controls.enableDamping = true;
   controls.minDistance = 0.08;
   controls.maxDistance = 60;
@@ -196,6 +207,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     accent: new THREE.MeshStandardMaterial({ color: 0x1d4fd8, roughness: 0.4 }),
     lens: new THREE.MeshStandardMaterial({ color: 0xe0b85c, metalness: 0.55, roughness: 0.18, side: THREE.DoubleSide }),
     beam: new THREE.LineBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.8 }),
+    lid: new THREE.MeshStandardMaterial({ color: 0xbfe8e0, transparent: true, opacity: 0.28, roughness: 0.05, depthWrite: false }),
     fiber: new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.55, roughness: 0.1 }),
     edge: new THREE.LineBasicMaterial({ color: 0x3a4450, transparent: true, opacity: 0.35 }),
   };
@@ -243,7 +255,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   }
   function vg() {
     const { yS0 } = d(); const open = P.vPitch - P.vFlat, depth = (open / 2) / Math.tan(P.vAngle / 2 * Math.PI / 180);
-    const n = Math.floor((P.winW - 2 * P.ribMargin - P.vFlat) / P.vPitch), x0 = -(n * P.vPitch - P.vFlat) / 2;
+    const n = Math.floor((P.winW + P.vFlat) / P.vPitch + 1e-9), x0 = -(n * P.vPitch - P.vFlat) / 2;
     const xs = Array.from({ length: n }, (_, i) => x0 + i * P.vPitch);
     return { open, depth, n, xs, xe: xs[n - 1] + open, y0: -P.H / 2 + P.frontMargin, y1: yS0 - P.ribMargin };
   }
@@ -253,6 +265,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
   // ---------- 모델 빌드 ----------
   function build() {
+    derive();
     group.traverse(o => o.geometry && o.geometry.dispose());
     scene.remove(group); group = new THREE.Group(); scene.add(group);
     const { zF, zL, yTop, yL0, yS0, xt } = d();
@@ -341,6 +354,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       group.add(new THREE.LineSegments(lg, mats.beam));
     }
 
+    // ── Glass Lid: 파이버 윗면에 얹힘, 윗면 = f
+    if (P.showLid) {
+      const zl0 = M.zc + P.fiberD / 2, lx = P.W / 2 - P.c;
+      const lg = new THREE.BoxGeometry(2 * lx, G.y1 - G.y0, P.f - zl0); lg.translate(0, (G.y0 + G.y1) / 2, (zl0 + P.f) / 2);
+      addMesh(lg, mats.lid);
+    }
+
     // ── 凸 DOT
     if (bump) {
       const cyl = () => { const g = new THREE.CylinderGeometry(r, r, h, 48); g.rotateX(Math.PI / 2); return g; };
@@ -354,6 +374,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   function updateChecks() {
     const { yL0, yTop } = d(); const r = P.dotD / 2; const out = [];
     const add = (lvl, txt) => out.push(`<li><span class="pill ${lvl}">${{ ok: 'OK', warn: '확인', bad: 'NG' }[lvl]}</span><span>${txt}</span></li>`);
+    derive();
+    { const G = vg(), M = mirror(G), dd = d(), side = (P.W - (G.xe - G.xs[0])) / 2;
+      add(side >= P.c - 1e-9 ? 'ok' : 'bad', `c: 홈 영역 측면 여유 ${side.toFixed(3)}mm (요구 ${P.c}) · 홈 ${G.n}개`);
+      add('ok', `d: 렌즈 중심선 ↔ 뒤 끝 ${(P.H / 2 - M.py).toFixed(3)}mm · e: Lid 윗면 ↔ 렌즈 중심 ${(P.f - M.zc).toFixed(3)}mm · f: 총두께 ${P.f.toFixed(3)}mm`);
+      add('ok', `판 두께 ${P.T.toFixed(4)}mm · Glass Lid 두께 ${(P.f - M.zc - P.fiberD / 2).toFixed(4)}mm · 레지 윗면 ${dd.zL.toFixed(3)}mm`); }
     { const G = vg(), rf = P.fiberD / 2, s2 = Math.sin(P.vAngle / 2 * Math.PI / 180);
       const contactH = rf / s2 - rf * s2;            // 꼭짓점 기준 벽 접촉점 높이
       const top = rf / s2 + rf - G.depth;             // 파이버 윗면이 평탄부보다 높은 양
@@ -382,7 +407,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       }
       if (P.mode === 'bump' && P.atLedge) add('warn', '② 레지는 Mirror 조립 시 접촉면일 수 있어요. 凸이면 들뜸 원인이 될 수 있으니 凹 또는 Notch도 비교하세요.');
     } else {
-      const gap = P.winW / (P.notchN + 1) - P.notchW;
+      const gap = 2 * d().xt / (P.notchN + 1) - P.notchW;
       add(gap > 0.2 ? 'ok' : 'warn', `Notch 간격 ${gap.toFixed(2)}mm`);
       add(P.notchD < P.ledgeH ? 'ok' : 'bad', `Notch Y깊이 ${P.notchD.toFixed(2)} / 레지 폭 ${P.ledgeH.toFixed(2)}mm`);
       add(P.notchZ < P.ledgeRise ? 'ok' : 'bad', `Notch Z깊이 ${P.notchZ.toFixed(3)}mm`);
@@ -396,7 +421,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     tween = { t0: performance.now(), dur: 700, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: new THREE.Vector3(...target), toP: new THREE.Vector3(...pos) };
   }
   const views = {
-    all: () => goTo([0, 0, 0.25], [7, -13, 11]),
+    all: () => goTo([0, 0, 0.7], [5.5, -10.5, 9]),
     frame: () => { const [x, y] = framePts()[0]; goTo([x, y, P.T], [x - 0.35, y - 0.75, P.T + 0.55]); },
     ledge: () => { const { zL } = d(); const [x, y] = ledgePts()[0]; goTo([x, y, zL], [x - 0.35, y - 0.8, zL + 0.55]); },
     notch: () => { const { zL, yTop } = d(); goTo([0, yTop - 0.1, zL], [0.6, yTop - 1.3, zL + 0.9]); },
@@ -422,7 +447,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     build();
   }
   ['bump', 'dimple', 'notch'].forEach(k => document.getElementById('m-' + k).addEventListener('click', () => setMode(k)));
-  ['atFrame', 'atLedge', 'showFiber'].forEach(k => document.getElementById(k).addEventListener('change', e => { P[k] = e.target.checked; build(); }));
+  ['atFrame', 'atLedge', 'showFiber', 'showLid'].forEach(k => document.getElementById(k).addEventListener('change', e => { P[k] = e.target.checked; build(); }));
   const sliders = { dotD: 2, dotH: 3, notchN: 0, notchW: 2, notchD: 2, notchZ: 3, ledgeH: 2, ledgeRise: 2, vAngle: 1, vFlat: 3, lensA: 3, lensR: 2 };
   Object.entries(sliders).forEach(([k, dp]) => {
     const el = document.getElementById(k), o = document.getElementById(k + '-o');

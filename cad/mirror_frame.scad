@@ -8,25 +8,32 @@
 feature  = "dot";    // [dot, notch, none]
 dot_mode = "bump";   // [bump, dimple]
 
-/* [DOT 사양] */
-dot_d         = 0.15;
+/* [Dimensions 표 (mm)] */
+dim_a = 5.9;   // Width
+dim_b = 7.0;   // Length
+dim_c = 0.3;   // V-groove edge ~ die edge
+dim_d = 1.4;   // die edge ~ micro-lens array 중심선
+dim_e = 0.54;  // Lid 윗면 ~ micro-lens 중심
+dim_f = 1.3;   // 총두께
+
+/* [DOT 사양 — Alignment key: Raised Dot Φ0.2, H0.04] */
+dot_d         = 0.20;
 dot_h         = 0.04;
 dot_at_frame  = true;  // ① 판 4모서리
-dot_at_ledge  = true;  // ② 레지 윗면 양끝
-frame_dot_inset = 0.5;
+dot_at_ledge  = false; // ② 레지 윗면 양끝 (옵션)
+frame_dot_inset = 0.3;
 ledge_dot_inset = 0.3;
 
 /* [Notch 사양] */
 notch_n = 3; notch_w = 0.20; notch_d = 0.15; notch_z = 0.04;
 
-/* [판] */
-W = 10.0; H = 10.0; T = 0.50;
-win_w        = 8.0;   // V-groove 영역 폭
-front_margin = 0.6;   // 판 앞 가장자리 ~ 홈 시작
+/* [판 — 표에서 계산] */
+W = dim_a; H = dim_b;
+win_w        = dim_a - 2*dim_c;   // V-groove 허용 폭
+front_margin = 0.6;               // 판 앞 가장자리 ~ 홈 시작 (가정)
 
 /* [레지 (Reflective lens 리지)] */
-ridge_l     = 8.6;    // 바닥(판 윗면) 기준 길이, 양 끝 45° 경사
-back_margin = 0.8;    // 판 뒤 가장자리 ~ 레지 뒷면
+ridge_end   = 0.05;   // 판 측면 ~ 레지 끝 (가정), 양 끝 45° 경사
 ledge_w     = 0.40;   // 레지 윗면 폭
 ledge_rise  = 0.25;   // 판 윗면 위 높이
 mirror_ang  = 45;     // 앞면 반사면 각도
@@ -41,16 +48,20 @@ $fn = 48;
 eps = 0.001;
 
 // ---------- 파생 ----------
+v_depth0 = ((v_pitch - v_flat)/2) / tan(v_angle/2);
+z_axis  = dim_f - dim_e;                                         // 렌즈 중심 = 파이버 광축 높이
+T       = z_axis - ((fiber_d/2)/sin(v_angle/2) - v_depth0);      // 판 두께 (≈0.730)
+ridge_l = W - 2*ridge_end;
 z_top   = T;
 z_ledge = T + ledge_rise;
-y_back  = H/2 - back_margin;
-y_l0    = y_back - ledge_w;
+y_l0    = (H/2 - dim_d) + (z_ledge - z_axis) / tan(mirror_ang);
+y_back  = y_l0 + ledge_w;
 y_s0    = y_l0 - ledge_rise / tan(mirror_ang);
 x_t     = ridge_l/2 - ledge_rise;
 
 v_open  = v_pitch - v_flat;
 v_depth = (v_open/2) / tan(v_angle/2);
-v_n     = floor((win_w - 2*v_margin - v_flat) / v_pitch);
+v_n     = floor((win_w + v_flat) / v_pitch + 1e-9);
 v_x0    = -(v_n*v_pitch - v_flat)/2;
 v_xe    = v_x0 + v_n*v_pitch - v_flat;
 v_y0    = -H/2 + front_margin;
@@ -70,7 +81,7 @@ module ridge() {
     intersection() {
         yz(ridge_l + 2) polygon([[y_m, z_b], [y_back, z_b], [y_back, z_ledge], [y_l0, z_ledge]]);
         xz(y_back + 1, y_back - y_m + 2)
-            polygon([[-ridge_l/2 - (z_top - z_b), z_b], [ridge_l/2 + (z_top - z_b), z_b], [x_t, z_ledge], [-x_t, z_ledge]]);
+            polygon([[-ridge_l/2, z_b], [ridge_l/2, z_b], [ridge_l/2, z_top], [x_t, z_ledge], [-x_t, z_ledge], [-ridge_l/2, z_top]]);
     }
 }
 module vgrooves() {
@@ -117,6 +128,7 @@ difference() {
     if (feature == "notch") notches();
 }
 
+echo(str("판 두께 ", T, " / Lid 두께 ", dim_e - fiber_d/2));
 echo(str("V-groove ", v_n, "개, 깊이 ", v_depth, " / lens sag ", lens_sag));
 assert(lens_a < v_pitch, "렌즈 폭이 피치보다 큽니다");
 assert(notch_z < ledge_rise, "Notch Z깊이가 레지 높이보다 큽니다");
