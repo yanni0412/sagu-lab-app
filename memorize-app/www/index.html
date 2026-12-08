@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>소리 암기장</title>
+<style>
+/*
+ VOICE  차분한 공부 도구. 군더더기 없이, 손가락으로 쓰기 편하게.
+ IDEA   공책 줄 위를 형광펜이 지나가는 노래방 자막.
+ PICTURE 듣기 화면의 문장 목록 자체. 읽는 글자에 노란 형광펜, 다 들은 줄은 초록 밑줄.
+ COLOUR 흰 종이 + 잉크(#1c2230) + 형광 노랑(#ffe14d) + 민트(완료). 밤에는 같은 구성의 어두운 종이.
+ TYPE/LAYOUT 시스템 글꼴(Noto CJK). 위: 탭, 가운데: 목록, 아래: 고정 조작부. 폰 세로 화면 기준.
+*/
+:root{
+  color-scheme:light dark;
+  --paper:#ffffff; --sheet:#f5f6f8; --rule:#e7ebf1; --line:#d6dbe4;
+  --ink:#1c2230; --muted:#5f6878; --faint:#9aa2af; --blank:#c3c9d3;
+  --hl:#ffe14d; --hl-ink:#1c2230; --done:#bdeccb; --warn:#fff3c4; --bad:#b42318;
+  --btn:#1c2230; --btn-ink:#ffffff; --play:#ffe14d; --play-ink:#1c2230;
+  --st:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sb:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR","Noto Sans CJK KR","Noto Sans JP",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#13161c; --sheet:#1a1e26; --rule:#232833; --line:#2f3542;
+  --ink:#eef1f6; --muted:#a2abba; --faint:#646d7c; --blank:#3a4150;
+  --hl:#ffe14d; --hl-ink:#13161c; --done:#1d4a33; --warn:#3b3416; --bad:#ff8a80;
+  --btn:#eef1f6; --btn-ink:#13161c;
+}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #5b8def;outline-offset:2px}
+[hidden]{display:none!important}
+
+.top{position:sticky;top:0;z-index:20;background:var(--paper);padding:calc(var(--st) + 10px) 16px 10px;
+  display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--rule)}
+.top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.top h1 i{font-style:normal;background:var(--hl);color:var(--hl-ink);padding:0 4px;border-radius:4px}
+.tabs{margin-left:auto;display:flex;background:var(--sheet);border-radius:999px;padding:3px}
+.tabs button{border:0;background:none;padding:0 16px;height:38px;border-radius:999px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--btn);color:var(--btn-ink)}
+
+.note{margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:var(--warn);font-size:14px}
+.view{padding:12px 16px 24px}
+.sheet{background:var(--sheet);border-radius:16px;padding:14px;margin-bottom:12px}
+.sheet h2{font-size:16px;margin:0 0 10px}
+.row{display:flex;gap:8px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.between{justify-content:space-between}
+.lbl{font-weight:600;font-size:15px}
+.muted{color:var(--muted);font-size:14px}
+.hint{color:var(--muted);font-size:13.5px;margin:8px 0 0}
+.field{margin:12px 0 0}
+.field>.lbl{display:block;margin-bottom:6px}
+
+textarea{width:100%;min-height:42vh;margin:8px 0 10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;
+  font-size:16px;line-height:32px;resize:vertical;background-color:var(--paper);background-attachment:local;
+  background-image:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px;flex:none}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.primary{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.btn.block{display:block;width:100%;margin-top:8px}
+.btn.big{width:100%;min-height:54px;font-size:17px;border-radius:14px}
+.btn:disabled{opacity:.45}
+.link{border:0;background:none;padding:0;color:inherit;text-decoration:underline;font-weight:700;min-height:0}
+
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--paper);border-radius:999px;height:40px;padding:0 14px;font-weight:600;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--hl);color:var(--hl-ink);border-color:var(--hl)}
+select{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 10px;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+output{font-weight:700}
+.vrow{margin-top:12px}
+.vrow .row{margin-top:6px}
+.vwarn{margin:6px 0 0;font-size:13.5px;color:var(--bad)}
+details.adv{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.adv summary{font-weight:600;min-height:40px;display:flex;align-items:center;cursor:pointer}
+.dock-edit{position:sticky;bottom:0;padding:10px 0 calc(var(--sb) + 10px);background:linear-gradient(transparent,var(--paper) 30%)}
+
+/* 듣기 화면 */
+.empty{padding:48px 8px;text-align:center;color:var(--muted)}
+.lines{list-style:none;margin:0;padding:4px 4px 0}
+.ln{padding:14px 6px 12px;border-bottom:1px solid var(--rule);cursor:pointer;position:relative}
+.ln .no{position:absolute;left:-2px;top:16px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.tx{font-size:19px;line-height:1.65;color:var(--faint);overflow-wrap:anywhere;padding-left:14px}
+.tx[lang=ja]{font-family:"Noto Sans JP","Noto Sans CJK JP",var(--sans)}
+.mn{font-size:14px;color:var(--faint);margin:2px 0 0 14px}
+.ln.cur{padding-top:18px;padding-bottom:16px}
+.ln.cur .tx{font-size:25px;font-weight:650;color:var(--ink);line-height:1.6}
+.ln.cur .mn{font-size:16px;color:var(--muted)}
+.ln.done .tx{color:var(--ink)}
+.ln.done .mn{color:var(--muted)}
+.c{padding:.04em 0}
+.ln.cur .c.on{background:var(--hl);color:var(--hl-ink)}
+.ln.cur .c.part{background:linear-gradient(90deg,var(--hl) var(--p,0%),transparent var(--p,0%))}
+.ln.done .c{background:linear-gradient(transparent 68%,var(--done) 68%)}
+.hide .ln:not(.done) .c:not(.on):not(.part):not(.sp){color:transparent;background:linear-gradient(transparent 80%,var(--blank) 80%,var(--blank) 90%,transparent 90%)}
+.syncinfo{color:var(--faint);font-size:12.5px;text-align:center;margin:18px 8px 0}
+.spacer{height:calc(250px + var(--sb))}
+
+.dock-play{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--paper);border-top:1px solid var(--rule);
+  padding:8px 14px calc(var(--sb) + 10px);box-shadow:0 -8px 24px rgba(0,0,0,.06)}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.prog span{flex:none;width:40px}.prog span:last-child{text-align:right}
+.ctrl{display:flex;justify-content:center;align-items:center;gap:28px;margin:2px 0 8px}
+.ctrl button{border:0;background:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.ctrl button.play{width:68px;height:68px;background:var(--play);color:var(--play-ink);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.ctrl svg{width:28px;height:28px;fill:currentColor}
+.ctrl .play svg{width:32px;height:32px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;height:40px;padding:0 13px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--hl);color:var(--hl-ink);border-color:var(--hl)}
+
+.overlay{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.overlay.sheet-bottom{align-items:flex-end;padding:0}
+.box{background:var(--paper);border-radius:18px;padding:20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.sheet-bottom .box{border-radius:20px 20px 0 0;width:100%;max-width:560px;padding-bottom:calc(var(--sb) + 18px)}
+.box h2{margin:0 0 6px;font-size:18px}
+.box p{margin:6px 0}
+.bar{height:10px;border-radius:99px;background:var(--sheet);overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;width:0;background:var(--hl);transition:width .2s}
+.busytext{font-size:15px;color:var(--muted);min-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.err{color:var(--bad)}
+.toast{position:fixed;left:50%;top:calc(var(--st) + 70px);transform:translateX(-50%);z-index:50;background:var(--btn);color:var(--btn-ink);
+  padding:10px 16px;border-radius:12px;font-size:14.5px;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (min-width:700px){.view,.lines{max-width:720px;margin-inline:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><i>소리</i> 암기장</h1>
+  <nav class="tabs" role="tablist" aria-label="화면">
+    <button id="tabEdit" role="tab" aria-selected="true">문장 입력</button>
+    <button id="tabPlay" role="tab" aria-selected="false">듣기</button>
+  </nav>
+</header>
+<div id="demoNote" class="note" hidden>브라우저 미리보기 모드예요. 진짜 목소리 대신 단어마다 '삐' 소리로 싱크를 보여 줍니다. 실제 음성은 안드로이드 앱에서 폰의 TTS로 만들어져요.</div>
+
+<main>
+<section id="viewEdit" class="view" aria-label="문장 입력">
+  <div class="sheet">
+    <div class="row between"><label for="src" class="lbl">외울 문장</label><span id="count" class="muted"></span></div>
+    <textarea id="src" spellcheck="false" autocapitalize="off" placeholder="한 줄에 한 문장씩 넣어 주세요.
+The early bird catches the worm. | 일찍 일어나는 새가 벌레를 잡는다.
+継続は力なり。 | 꾸준함이 힘이다."></textarea>
+    <div class="row wrap">
+      <button id="btnFile" class="btn">파일 열기</button>
+      <button id="btnSample" class="btn">예시 넣기</button>
+      <button id="btnClear" class="btn ghost">지우기</button>
+      <input id="file" type="file" hidden>
+    </div>
+    <p class="hint">한 줄이 한 문장이에요. 한국어 뜻은 <b>|</b> 뒤에 쓰거나 다음 줄에 쓰면 화면에만 보이고 읽지는 않아요. 자막 파일(.srt .vtt)이나 .txt도 열 수 있어요.</p>
+  </div>
+
+  <div class="sheet">
+    <h2>목소리</h2>
+    <div class="field">
+      <span class="lbl">읽을 언어</span>
+      <div class="seg" id="segLang" role="group" aria-label="읽을 언어">
+        <button data-v="auto">자동</button><button data-v="en">English</button><button data-v="ja">日本語</button><button data-v="ko">한국어</button>
+      </div>
+    </div>
+    <div id="voiceRows"></div>
+    <div class="field">
+      <label class="lbl" for="rate">말 빠르기 <output id="rateOut">1.0</output></label>
+      <input id="rate" type="range" min="0.6" max="1.4" step="0.05" value="1">
+    </div>
+    <div class="field">
+      <span class="lbl">문장 사이 쉬는 시간</span>
+      <div class="seg" id="segGap" role="group" aria-label="문장 사이 쉬는 시간">
+        <button data-v="0.5">0.5초</button><button data-v="1">1초</button><button data-v="2">2초</button><button data-v="echo">따라 말하기</button>
+      </div>
+      <p class="hint">'따라 말하기'는 문장을 읽은 시간만큼 쉬어서 소리 내어 따라 할 수 있게 해요.</p>
+    </div>
+    <details class="adv">
+      <summary>음성 엔진 설정</summary>
+      <div class="field"><label class="lbl" for="engine">TTS 엔진</label><select id="engine"></select></div>
+      <div class="row wrap" style="margin-top:10px">
+        <button id="btnTtsSet" class="btn sm">폰 TTS 설정 열기</button>
+        <button id="btnInstall" class="btn sm">음성 데이터 설치</button>
+      </div>
+      <p id="engineInfo" class="hint">엔진을 확인하는 중…</p>
+    </details>
+  </div>
+
+  <div class="dock-edit"><button id="btnMake" class="btn primary big">음성 만들기</button></div>
+</section>
+
+<section id="viewPlay" class="view" aria-label="듣기" hidden>
+  <div id="stale" class="note" hidden>문장이나 목소리 설정이 바뀌었어요. <button id="btnRemake" class="link">다시 만들기</button></div>
+  <div id="empty" class="empty">아직 만든 음성이 없어요.<br>'문장 입력'에서 <b>음성 만들기</b>를 눌러 주세요.</div>
+  <ol id="lines" class="lines"></ol>
+  <p id="syncInfo" class="syncinfo"></p>
+  <div class="spacer"></div>
+  <div class="dock-play" id="dockPlay">
+    <div class="prog"><span id="tNow">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span id="tAll">0:00</span></div>
+    <div class="ctrl">
+      <button id="btnPrev" aria-label="이전 문장"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="btnPlay" class="play" aria-label="재생"><svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14l11-7z"/></svg></button>
+      <button id="btnNext" aria-label="다음 문장"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="chips">
+      <button id="chRepeat" class="chip">한 줄 1번</button>
+      <button id="chHide" class="chip" aria-pressed="false">가리기</button>
+      <button id="chStep" class="chip" aria-pressed="false">한 줄씩 멈춤</button>
+      <button id="chSpeed" class="chip">속도 1.0×</button>
+      <button id="chLoop" class="chip" aria-pressed="false">전체 반복</button>
+      <button id="chSave" class="chip">저장·공유</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="busy" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="busyTitle">
+  <div class="box">
+    <h2 id="busyTitle">음성 만드는 중</h2>
+    <div class="bar"><i id="busyBar"></i></div>
+    <p id="busyCount" class="muted"></p>
+    <p id="busyText" class="busytext"></p>
+    <div id="busyBtns" class="row wrap" style="margin-top:12px"><button id="btnCancel" class="btn">취소</button></div>
+  </div>
+</div>
+
+<div id="saveSheet" class="overlay sheet-bottom" hidden role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+  <div class="box">
+    <h2 id="saveTitle">저장·공유</h2>
+    <p class="muted" id="saveWhere">다운로드 폴더의 SoriAmgi 폴더에 저장돼요.</p>
+    <button id="svWav" class="btn block">음성 파일(WAV) 저장</button>
+    <button id="svSrt" class="btn block">자막 파일(SRT) 저장</button>
+    <button id="svShare" class="btn block">음성 + 자막 공유하기</button>
+    <button id="svClose" class="btn ghost block">닫기</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<audio id="au" preload="auto"></audio>
+
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const VERSION = '0.1.0';
+
+/* ================= 언어 ================= */
+const LANGS = {
+  en: { tag: 'en-US', label: 'English', ko: '영어', sample: 'Practice makes perfect.' },
+  ja: { tag: 'ja-JP', label: '日本語', ko: '일본어', sample: '継続は力なり。' },
+  ko: { tag: 'ko-KR', label: '한국어', ko: '한국어', sample: '반복이 실력을 만든다.' }
+};
+const SAMPLE = [
+  'The early bird catches the worm. | 일찍 일어나는 새가 벌레를 잡는다.',
+  'Practice makes perfect. | 연습이 완벽을 만든다.',
+  'Where there is a will, there is a way. | 뜻이 있는 곳에 길이 있다.',
+  'Actions speak louder than words. | 행동이 말보다 중요하다.',
+  '継続は力なり。 | 꾸준함이 힘이다.',
+  '七転び八起き。 | 일곱 번 넘어져도 여덟 번 일어난다.',
+  '明日は明日の風が吹く。 | 내일은 내일의 바람이 분다.'
+].join('\n');
+
+const cnt = (s, re) => (s.match(re) || []).length;
+function detectLang(s) {
+  const kana = cnt(s, /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/g);
+  const han = cnt(s, /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g);
+  const hangul = cnt(s, /[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]/g);
+  const lat = cnt(s, /[A-Za-z\u00c0-\u024f]/g);
+  if (kana > 0) return 'ja';
+  if (hangul > 0 && hangul >= han && hangul * 2 >= lat) return 'ko';
+  if (han > 0 && han * 2 >= lat) return 'ja';
+  if (lat > 0) return 'en';
+  return null;
+}
+
+/** 입력창 글을 문장 목록으로. "문장 | 뜻" 또는 다음 줄 한글 = 뜻 */
+function parseItems(text, mode) {
+  const items = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    let t = line, m = '';
+    const sep = line.match(/\s*[|\t\uff5c]\s*/);
+    if (sep) { t = line.slice(0, sep.index).trim(); m = line.slice(sep.index + sep[0].length).trim(); }
+    if (!t) continue;
+    const dl = detectLang(t);
+    const prev = items[items.length - 1];
+    if (!sep && mode !== 'ko' && dl === 'ko' && prev && !prev.meaning && prev.lang !== 'ko') { prev.meaning = t; continue; }
+    const lang = mode === 'auto' ? (dl || (prev ? prev.lang : 'en')) : mode;
+    items.push({ text: t, meaning: m, lang });
+  }
+  return items;
+}
+
+/* ================= 자막 파일 읽기 ================= */
+function decodeBytes(buf) {
+  const u = new Uint8Array(buf);
+  if (u[0] === 0xff && u[1] === 0xfe) return new TextDecoder('utf-16le').decode(u);
+  if (u[0] === 0xfe && u[1] === 0xff) return new TextDecoder('utf-16be').decode(u);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u); } catch (e) { /* 다음 후보 */ }
+  // 일본어(Shift_JIS)와 한국어(EUC-KR/CP949) 중 '말이 되는' 쪽을 고른다.
+  // 일본어 글은 히라가나가 많고, 한국어 글은 자주 쓰는 음절이 많다. 잘못 읽으면 희귀 음절이나 반각 가타카나가 나온다.
+  const COMMON_KO = '이다는의에고가하지서기을를요한로도들사니있어아게것수나그만면시대인자보해정라리으세과스상거내주구우제여일소무전국중부성원결생관방동장';
+  const scorers = {
+    shift_jis: t => cnt(t, /[\u3041-\u3096]/g) * 3 + cnt(t, /[\u30a1-\u30fa\u4e00-\u9fff]/g) - cnt(t, /[\uff61-\uff9f]/g) * 2,
+    'euc-kr': t => { let k = 0; for (const c of t) if (COMMON_KO.includes(c)) k++; return k * 3 - cnt(t, /[\uac00-\ud7a3]/g) * 0.5; }
+  };
+  const cands = [];
+  for (const enc of Object.keys(scorers)) {
+    try { const t = new TextDecoder(enc, { fatal: true }).decode(u); cands.push([scorers[enc](t), t]); } catch (e) { /* 이 인코딩 아님 */ }
+  }
+  cands.sort((a, b) => b[0] - a[0]);
+  return cands.length ? cands[0][1] : new TextDecoder('utf-8').decode(u);
+}
+function cleanCue(s) {
+  return s.replace(/<[^>]*>/g, '').replace(/\{\\[^}]*\}/g, '').replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/^[-–]\s+/, '').trim();
+}
+/** srt/vtt/txt 내용을 입력창 형식(한 줄 = 문장 | 뜻)으로 바꾼다 */
+function fileToText(raw) {
+  const text = raw.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
+  if (!/-->/.test(text)) return text.trim();
+  const out = [];
+  let last = '';
+  for (const block of text.split(/\n\s*\n/)) {
+    const lines = block.split('\n').map(s => s.trim()).filter(Boolean);
+    const ti = lines.findIndex(l => /-->/.test(l));
+    if (ti < 0) continue;
+    const body = lines.slice(ti + 1).map(cleanCue).filter(Boolean);
+    if (!body.length) continue;
+    const ko = body.filter(l => detectLang(l) === 'ko');
+    const other = body.filter(l => detectLang(l) !== 'ko');
+    const clean = x => x.replace(/[|\uff5c\t]/g, '/');
+    let t, m = '';
+    if (other.length && ko.length) { t = clean(joinLines(other)); m = clean(ko.join(' ')); } else { t = clean(joinLines(body)); }
+    const line = m ? t + ' | ' + m : t;
+    if (line !== last) out.push(line);
+    last = line;
+  }
+  return out.join('\n');
+}
+const joinLines = arr => arr.reduce((a, b) => !a ? b : (/[\u3040-\u30ff\u4e00-\u9fff]$/.test(a) && /^[\u3040-\u30ff\u4e00-\u9fff]/.test(b) ? a + b : a + ' ' + b), '');
+
+/* ================= 글자 단위 ================= */
+const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('und', { granularity: 'grapheme' }) : null;
+function splitChars(text) {
+  const out = [];
+  if (seg) for (const s of seg.segment(text)) out.push({ ch: s.segment, off: s.index, len: s.segment.length });
+  else { let o = 0; for (const ch of Array.from(text)) { out.push({ ch, off: o, len: ch.length }); o += ch.length; } }
+  return out;
+}
+/** 글자 하나를 말하는 데 걸리는 상대 시간(추정 싱크용) */
+function charWeight(ch, lang) {
+  if (/^\s+$/.test(ch)) return lang === 'ja' ? 0.2 : 0.35;
+  if (/[,、，;；:：]/.test(ch)) return 1.6;
+  if (/[.。!?！？…]/.test(ch)) return 1.8;
+  if (/["'“”‘’()（）「」『』\[\]・\-–—~〜]/.test(ch)) return 0.1;
+  if (/[0-9０-９]/.test(ch)) return lang === 'en' ? 1.3 : 1.8;
+  if (/[ぁぃぅぇぉゃゅょゎァィゥェォャュョヮ]/.test(ch)) return 0.3;
+  if (/[\u3040-\u30ff]/.test(ch)) return 1;
+  if (/[\u3400-\u9fff\uf900-\ufaff]/.test(ch)) return 1.9;
+  if (/[\uac00-\ud7a3]/.test(ch)) return 1;
+  if (/[A-Za-z\u00c0-\u024f]/.test(ch)) return 0.42;
+  return 0.5;
+}
+
+/* ================= WAV ================= */
+function parseWav(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const tag = o => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+  if (u8.length < 44 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('TTS 엔진이 WAV가 아닌 파일을 돌려줬어요');
+  let p = 12, fmt = null, dOff = -1, dLen = 0;
+  while (p + 8 <= u8.length) {
+    const id = tag(p), sz = dv.getUint32(p + 4, true);
+    if (id === 'fmt ') {
+      fmt = { f: dv.getUint16(p + 8, true), ch: dv.getUint16(p + 10, true), sr: dv.getUint32(p + 12, true), bits: dv.getUint16(p + 22, true) };
+      if (fmt.f === 0xfffe && sz >= 40) fmt.f = dv.getUint16(p + 32, true);
+    }
+    if (id === 'data') { dOff = p + 8; dLen = (sz === 0 || dOff + sz > u8.length) ? u8.length - dOff : sz; break; }
+    p += 8 + sz + (sz & 1);
+  }
+  if (!fmt || dOff < 0) throw new Error('WAV 파일을 해석하지 못했어요');
+  const bps = fmt.bits >> 3, ch = Math.max(1, fmt.ch), frames = Math.floor(dLen / (bps * ch));
+  const isFloat = fmt.f === 3;
+  const pcm = new Float32Array(frames);
+  for (let i = 0; i < frames; i++) {
+    let s = 0;
+    for (let c = 0; c < ch; c++) {
+      const o = dOff + (i * ch + c) * bps;
+      if (bps === 2) s += dv.getInt16(o, true) / 32768;
+      else if (bps === 1) s += (u8[o] - 128) / 128;
+      else if (bps === 4) s += isFloat ? dv.getFloat32(o, true) : dv.getInt32(o, true) / 2147483648;
+      else if (bps === 3) s += ((u8[o] | (u8[o + 1] << 8) | (u8[o + 2] << 16)) << 8 >> 8) / 8388608;
+    }
+    pcm[i] = s / ch;
+  }
+  return { sr: fmt.sr, pcm };
+}
+function wavHeader(n, sr) {
+  const b = new ArrayBuffer(44), dv = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < 4; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  w(36, 'data'); dv.setUint32(40, n * 2, true);
+  return b;
+}
+const wavBlob = (i16, sr) => new Blob([wavHeader(i16.length, sr), i16.buffer], { type: 'audio/wav' });
+function wavBytes(i16, sr) {
+  const u = new Uint8Array(44 + i16.length * 2);
+  u.set(new Uint8Array(wavHeader(i16.length, sr)), 0);
+  u.set(new Uint8Array(i16.buffer, i16.byteOffset, i16.length * 2), 44);
+  return u;
+}
+/** 앞뒤 무음 찾기 (10ms 창 RMS) */
+function speechBounds(pcm, sr) {
+  const win = Math.max(1, Math.round(sr * 0.01)), n = Math.ceil(pcm.length / win), rms = new Float32Array(n);
+  let peak = 0;
+  for (let i = 0; i < n; i++) {
+    let s = 0, k = 0;
+    for (let j = i * win; j < Math.min(pcm.length, (i + 1) * win); j++, k++) s += pcm[j] * pcm[j];
+    rms[i] = Math.sqrt(s / Math.max(1, k)); if (rms[i] > peak) peak = rms[i];
+  }
+  const thr = Math.max(0.003, peak * 0.05);
+  let a = 0; while (a < n && rms[a] < thr) a++;
+  if (a >= n) return { s: 0, e: pcm.length };
+  let b = n - 1; while (b > a && rms[b] < thr) b--;
+  return { s: a * win, e: Math.min(pcm.length, (b + 1) * win) };
+}
+function resample(pcm, from, to) {
+  if (from === to) return pcm;
+  const n = Math.round(pcm.length * to / from), out = new Float32Array(n), r = from / to;
+  for (let i = 0; i < n; i++) { const x = i * r, i0 = x | 0, f = x - i0, a = pcm[i0] || 0, b = i0 + 1 < pcm.length ? pcm[i0 + 1] : a; out[i] = a + (b - a) * f; }
+  return out;
+}
+
+/** 한 문장 합성 결과를 다듬는다: 앞뒤 무음 자르기, 단어 위치를 초 단위로 */
+function prepPart(wavU8, ranges, item) {
+  const { sr, pcm } = parseWav(wavU8);
+  const b = speechBounds(pcm, sr);
+  const keepS = Math.max(0, b.s - Math.round(sr * 0.06)), keepE = Math.min(pcm.length, b.e + Math.round(sr * 0.12));
+  const cut = pcm.subarray(keepS, Math.max(keepS + 1, keepE));
+  let words = (ranges || []).map(r => ({ o: r[0], e: r[1], t: (r[2] - keepS) / sr }))
+    .filter(w => w.e > w.o && w.o >= 0 && w.e <= item.text.length);
+  const ok = words.length > 0 && words.every((w, i) => w.t >= -0.05 && w.t <= cut.length / sr + 0.05 && (i === 0 || w.t >= words[i - 1].t))
+    && (words.length === 1 || words[words.length - 1].t > words[0].t);
+  if (!ok) words = [];
+  return { sr, pcm: cut, ss: (b.s - keepS) / sr, se: (b.e - keepS) / sr, words };
+}
+
+/** 문장들을 하나의 음성으로 잇고 각 문장의 시간표를 만든다 */
+function buildTrack(parts, gap) {
+  const sr = Math.max(...parts.map(p => p.sr));
+  const lead = Math.round(sr * 0.25);
+  const res = parts.map(p => resample(p.pcm, p.sr, sr));
+  const gaps = parts.map(p => Math.round(sr * (gap === 'echo' ? Math.max(1, (p.se - p.ss) * 1.1 + 0.4) : Number(gap) || 1)));
+  const total = lead + res.reduce((a, r, i) => a + r.length + gaps[i], 0);
+  const out = new Int16Array(total);
+  const segs = [];
+  let off = lead;
+  res.forEach((r, i) => {
+    for (let j = 0; j < r.length; j++) { const v = Math.max(-1, Math.min(1, r[j])); out[off + j] = v < 0 ? v * 32768 : v * 32767; }
+    const st = off / sr, p = parts[i];
+    segs.push({ start: i === 0 ? 0 : st, a: st, end: st + r.length / sr, ss: st + p.ss, se: st + p.se, gapEnd: (off + r.length + gaps[i]) / sr,
+      words: p.words.map(w => ({ o: w.o, e: w.e, t: st + w.t })) });
+    off += r.length + gaps[i];
+  });
+  return { sr, i16: out, segs, duration: total / sr };
+}
+
+/* ================= 엔진: 안드로이드(폰 TTS) / 브라우저 미리보기 ================= */
+const isNative = !!(window.Capacitor && window.Capacitor.nativePromise && window.androidBridge);
+const N = (m, o) => window.Capacitor.nativePromise('NativeTts', m, o || {});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function withTimeout(p, ms, msg) {
+  let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(Object.assign(new Error(msg), { code: 'TIMEOUT' })), ms); })]).finally(() => clearTimeout(t));
+}
+function u8ToB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function b64ToU8(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+
+const NativeEngine = {
+  async init(engine) { return withTimeout(N('init', engine != null ? { engine } : {}), 12000, 'TTS 엔진이 응답하지 않아요. 폰 설정에서 TTS 엔진을 확인해 주세요.'); },
+  voices: () => N('getVoices'),
+  async synth(o) {
+    const r = await withTimeout(N('synthesize', o), 20000 + o.text.length * 200, '음성 합성이 너무 오래 걸려요');
+    return { wav: b64ToU8(r.wav), ranges: r.ranges || [] };
+  },
+  stop: () => N('stop').catch(() => {}),
+  async writeFile(name, u8) {
+    const CH = 3 * 262144;
+    if (!u8.length) await N('writeChunk', { name, data: '', append: false });
+    for (let i = 0; i < u8.length; i += CH) await N('writeChunk', { name, data: u8ToB64(u8.subarray(i, i + CH)), append: i > 0 });
+  },
+  async save(name, mime, u8) { await this.writeFile(name, u8); const r = await N('saveToDownloads', { name, mime }); return r.location; },
+  async share(files) { for (const f of files) await this.writeFile(f.name, f.u8); await N('share', { names: files.map(f => f.name), mime: files.length === 1 ? files[0].mime : '*/*' }); },
+  keepAwake: on => N('keepAwake', { on }).catch(() => {}),
+  openSettings: install => N('openTtsSettings', { install })
+};
+
+/** 브라우저 미리보기: 단어마다 '삐' 소리를 내는 가짜 TTS (싱크 확인용) */
+const noRanges = /[?&]noranges/.test(location.search);
+const DemoEngine = {
+  async init() { return { engines: [{ name: 'demo', label: '브라우저 미리보기(삐 소리)' }], engine: 'demo', defaultEngine: 'demo' }; },
+  async voices() {
+    return { voices: Object.values(LANGS).map(l => ({ name: 'demo-' + l.tag, lang: l.tag, quality: 300, network: false, notInstalled: false })),
+      available: { 'en-US': 0, 'ja-JP': 0, 'ko-KR': 0 } };
+  },
+  async synth({ text, lang, rate }) {
+    await sleep(25);
+    const sr = 22050, L = lang.slice(0, 2), toks = [];
+    const re = L === 'ja' ? /[^\s、。！？]{1,3}[、。！？]?/g : /\S+/g;
+    let m; while ((m = re.exec(text))) toks.push({ o: m.index, e: m.index + m[0].length, s: m[0] });
+    const out = []; const ranges = []; let n = Math.round(sr * 0.2);
+    const push = (k) => { for (let i = 0; i < k; i++) out.push(0); };
+    push(n);
+    toks.forEach((tk, k) => {
+      const w = splitChars(tk.s).reduce((a, c) => a + charWeight(c.ch, L), 0);
+      const dur = Math.max(0.12, w * (L === 'en' ? 0.07 : 0.12)) / (rate || 1);
+      ranges.push([tk.o, tk.e, out.length]);
+      const len = Math.round(sr * dur), f = 420 + (k % 5) * 70;
+      for (let i = 0; i < len; i++) { const env = Math.min(1, i / 300, (len - i) / 300); out.push(Math.sin(2 * Math.PI * f * i / sr) * 0.35 * env); }
+      push(Math.round(sr * (/[,、.。!?！？]$/.test(tk.s) ? 0.22 : 0.06)));
+    });
+    push(Math.round(sr * 0.35));
+    const i16 = Int16Array.from(out, v => v * 32767);
+    return { wav: wavBytes(i16, sr), ranges: noRanges ? [] : ranges };
+  },
+  stop: async () => {},
+  async save(name, mime, u8) { downloadBlob(name, new Blob([u8], { type: mime })); return '브라우저 다운로드 폴더'; },
+  async share(files) { for (const f of files) downloadBlob(f.name, new Blob([f.u8], { type: f.mime })); },
+  keepAwake: () => {},
+  openSettings: async () => { toast('안드로이드 앱에서만 쓸 수 있어요'); }
+};
+function downloadBlob(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+const E = isNative ? NativeEngine : DemoEngine;
+
+/* ================= 저장소 ================= */
+const LS_KEY = 'sori.v1';
+const S = {
+  text: '',
+  set: { lang: 'auto', voices: { en: '', ja: '', ko: '' }, rate: 1, gap: '1', engine: '' },
+  play: { repeat: 1, hide: false, step: false, speed: 1, loop: false }
+};
+function loadLS() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (d) { S.text = d.text || ''; Object.assign(S.set, d.set || {}); S.set.voices = Object.assign({ en: '', ja: '', ko: '' }, (d.set || {}).voices); Object.assign(S.play, d.play || {}); }
+  } catch (e) { /* 저장소 없음 */ }
+}
+let lsTimer = 0;
+function saveLS() { clearTimeout(lsTimer); lsTimer = setTimeout(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { /* 무시 */ } }, 250); }
+const idb = {
+  p: null,
+  open() { return this.p || (this.p = new Promise((res, rej) => { const r = indexedDB.open('sori', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  async set(k, v) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+};
+
+/* ================= 공통 UI ================= */
+let toastT = 0;
+function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 2600); }
+const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function setSeg(el, v) { for (const b of el.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === String(v))); }
+
+/* ================= 입력 화면 ================= */
+const src = $('src');
+function currentItems() { return parseItems(src.value, S.set.lang); }
+function usedLangs(items) { const s = new Set(items.map(i => i.lang)); if (!s.size) { s.add('en'); s.add('ja'); } return ['en', 'ja', 'ko'].filter(l => s.has(l)); }
+function updateCount() {
+  const items = currentItems();
+  if (!items.length) { $('count').textContent = ''; return items; }
+  const by = {}; let mn = 0;
+  for (const it of items) { by[it.lang] = (by[it.lang] || 0) + 1; if (it.meaning) mn++; }
+  $('count').textContent = items.length + '문장 · ' + Object.keys(by).map(l => LANGS[l].ko + ' ' + by[l]).join(' · ') + (mn ? ' · 뜻 ' + mn : '');
+  return items;
+}
+let inputT = 0;
+src.addEventListener('input', () => {
+  S.text = src.value; saveLS();
+  clearTimeout(inputT); inputT = setTimeout(() => { const items = updateCount(); renderVoiceRows(items); checkStale(); }, 300);
+});
+$('btnSample').addEventListener('click', () => { src.value = src.value.trim() ? src.value.trim() + '\n' + SAMPLE : SAMPLE; src.dispatchEvent(new Event('input')); toast('예시 문장을 넣었어요'); });
+let undoText = null, undoT = 0;
+$('btnClear').addEventListener('click', () => {
+  if (undoText != null) {
+    src.value = undoText; undoText = null; clearTimeout(undoT);
+    $('btnClear').textContent = '지우기'; src.dispatchEvent(new Event('input')); toast('되돌렸어요'); return;
+  }
+  if (!src.value) return;
+  undoText = src.value; src.value = ''; src.dispatchEvent(new Event('input'));
+  $('btnClear').textContent = '되돌리기'; toast('지웠어요 · 실수였다면 되돌리기');
+  undoT = setTimeout(() => { undoText = null; $('btnClear').textContent = '지우기'; }, 6000);
+});
+$('btnFile').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const txt = fileToText(decodeBytes(await f.arrayBuffer()));
+    if (!txt.trim()) { toast('파일에서 문장을 찾지 못했어요'); return; }
+    src.value = txt; src.dispatchEvent(new Event('input'));
+    toast(f.name + ' 에서 ' + txt.split('\n').length + '줄을 읽었어요');
+  } catch (err) { toast('파일을 읽지 못했어요: ' + err.message); }
+});
+$('segLang').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.set.lang = b.dataset.v; setSeg($('segLang'), S.set.lang); saveLS(); const it = updateCount(); renderVoiceRows(it); checkStale(); });
+$('segGap').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.set.gap = b.dataset.v; setSeg($('segGap'), S.set.gap); saveLS(); checkStale(); });
+$('rate').addEventListener('input', () => { S.set.rate = Number($('rate').value); $('rateOut').textContent = S.set.rate.toFixed(2).replace(/0$/, ''); saveLS(); checkStale(); });
+
+/* 목소리 */
+let VO = { voices: [], available: {} };
+let engineInfo = null;
+function voiceLabel(v, i) {
+  const short = v.name.replace(/^[a-z]{2,3}[-_][a-z0-9]{2,4}[-_]/i, '').replace(/^x[-_]/i, '').replace(/[-_](local|network)$/i, '') || v.name;
+  const tags = [v.network ? '인터넷' : '오프라인'];
+  if (v.notInstalled) tags.push('설치 필요');
+  return (i + 1) + '. ' + v.lang + ' ' + short + ' (' + tags.join(', ') + ')';
+}
+function voicesFor(lang) {
+  const pre = LANGS[lang].tag;
+  return VO.voices.filter(v => v.lang.toLowerCase().startsWith(lang))
+    .sort((a, b) => (a.notInstalled - b.notInstalled) || (a.network - b.network) || ((b.lang === pre) - (a.lang === pre)) || (b.quality - a.quality) || a.name.localeCompare(b.name));
+}
+function renderVoiceRows(items) {
+  const box = $('voiceRows'); box.textContent = '';
+  for (const lang of usedLangs(items || currentItems())) {
+    const L = LANGS[lang], row = document.createElement('div'); row.className = 'vrow';
+    const lbl = document.createElement('label'); lbl.className = 'lbl'; lbl.textContent = L.label + ' 목소리'; lbl.htmlFor = 'vo-' + lang;
+    const r = document.createElement('div'); r.className = 'row';
+    const sel = document.createElement('select'); sel.id = 'vo-' + lang;
+    const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '기본 목소리'; sel.appendChild(o0);
+    voicesFor(lang).forEach((v, i) => { const o = document.createElement('option'); o.value = v.name; o.textContent = voiceLabel(v, i); sel.appendChild(o); });
+    sel.value = S.set.voices[lang] || '';
+    if (sel.value !== (S.set.voices[lang] || '')) sel.value = '';
+    sel.addEventListener('change', () => { S.set.voices[lang] = sel.value; saveLS(); checkStale(); });
+    const bt = document.createElement('button'); bt.className = 'btn sm'; bt.textContent = '들어보기';
+    bt.addEventListener('click', () => preview(lang, bt));
+    r.append(sel, bt); row.append(lbl, r);
+    const av = VO.available[L.tag];
+    if (engineInfo && av != null && av < 0) {
+      const w = document.createElement('p'); w.className = 'vwarn';
+      w.append(document.createTextNode(L.ko + ' 음성 데이터가 이 폰에 없어요. '));
+      const ib = document.createElement('button'); ib.className = 'link'; ib.textContent = '설치하기';
+      ib.addEventListener('click', () => E.openSettings(true).catch(() => E.openSettings(false)));
+      w.append(ib); row.append(w);
+    }
+    box.appendChild(row);
+  }
+}
+let pv = null;
+async function preview(lang, btn) {
+  try {
+    btn.disabled = true; au.pause();
+    await ensureEngine();
+    const r = await E.synth({ text: LANGS[lang].sample, lang: LANGS[lang].tag, voice: S.set.voices[lang] || '', rate: S.set.rate });
+    if (pv) { pv.pause(); URL.revokeObjectURL(pv.src); }
+    pv = new Audio(URL.createObjectURL(new Blob([r.wav], { type: 'audio/wav' })));
+    await pv.play();
+  } catch (e) { toast('들어보기 실패: ' + (e.message || e)); }
+  finally { btn.disabled = false; }
+}
+let engineP = null;
+function ensureEngine() {
+  if (!engineP) engineP = (async () => {
+    engineInfo = await E.init(S.set.engine || undefined);
+    VO = await E.voices();
+    fillEngineUI();
+    renderVoiceRows();
+    return engineInfo;
+  })().catch(e => { engineP = null; $('engineInfo').textContent = '엔진 오류: ' + (e.message || e); throw e; });
+  return engineP;
+}
+function fillEngineUI() {
+  const sel = $('engine'); sel.textContent = '';
+  const defLabel = (engineInfo.engines.find(e => e.name === engineInfo.defaultEngine) || {}).label || engineInfo.defaultEngine;
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '폰 기본 엔진 (' + defLabel + ')'; sel.appendChild(o0);
+  for (const e of engineInfo.engines) { const o = document.createElement('option'); o.value = e.name; o.textContent = e.label + ' · ' + e.name; sel.appendChild(o); }
+  sel.value = S.set.engine || '';
+  const cur = (engineInfo.engines.find(e => e.name === engineInfo.engine) || {}).label || engineInfo.engine;
+  $('engineInfo').textContent = '사용 중: ' + cur + ' · 목소리 ' + VO.voices.length + '개' + (isNative ? '' : ' (미리보기)');
+}
+$('engine').addEventListener('change', async () => {
+  S.set.engine = $('engine').value; saveLS();
+  $('engineInfo').textContent = '엔진을 바꾸는 중…';
+  engineP = null;
+  try { await ensureEngine(); toast('엔진을 바꿨어요'); } catch (e) { toast('엔진을 바꾸지 못했어요'); }
+  checkStale();
+});
+$('btnTtsSet').addEventListener('click', () => E.openSettings(false).catch(e => toast(e.message)));
+$('btnInstall').addEventListener('click', () => E.openSettings(true).catch(() => E.openSettings(false)));
+
+/* ================= 음성 만들기 ================= */
+function sigOf(items) {
+  return JSON.stringify({ t: items.map(i => [i.text, i.lang]), v: usedLangs(items).map(l => S.set.voices[l] || ''), r: S.set.rate, g: S.set.gap, e: S.set.engine || '', n: isNative });
+}
+let cancelled = false, busyOpen = false;
+function showBusy(on) { busyOpen = on; $('busy').hidden = !on; }
+function busyProgress(i, n, text) {
+  $('busyTitle').textContent = '음성 만드는 중'; $('busyTitle').classList.remove('err');
+  $('busyBar').style.width = (n ? i / n * 100 : 0) + '%';
+  $('busyCount').textContent = i + ' / ' + n + ' 문장';
+  $('busyText').textContent = text || '';
+  const bb = $('busyBtns'); bb.textContent = '';
+  const c = document.createElement('button'); c.className = 'btn'; c.textContent = '취소';
+  c.addEventListener('click', () => { cancelled = true; E.stop(); }); bb.appendChild(c);
+}
+function busyError(msg, code) {
+  $('busyTitle').textContent = '만들지 못했어요'; $('busyTitle').classList.add('err');
+  $('busyText').textContent = msg; $('busyCount').textContent = '';
+  const bb = $('busyBtns'); bb.textContent = '';
+  const add = (t, f, cls) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = t; b.addEventListener('click', f); bb.appendChild(b); };
+  if (code === 'LANG_MISSING') add('음성 데이터 설치', () => E.openSettings(true).catch(() => E.openSettings(false)));
+  if (isNative) add('TTS 설정 열기', () => E.openSettings(false).catch(() => {}));
+  add('닫기', () => showBusy(false), 'primary');
+}
+async function makeAudio() {
+  const items = currentItems();
+  if (!items.length) { toast('먼저 외울 문장을 넣어 주세요'); src.focus(); return; }
+  au.pause(); cancelled = false; showBusy(true); busyProgress(0, items.length, '목소리를 준비하는 중…');
+  try {
+    await ensureEngine();
+    const parts = [];
+    for (let i = 0; i < items.length; i++) {
+      if (cancelled) throw Object.assign(new Error('취소'), { code: 'CANCELLED' });
+      const it = items[i];
+      busyProgress(i, items.length, it.text);
+      let r;
+      try { r = await E.synth({ text: it.text, lang: LANGS[it.lang].tag, voice: S.set.voices[it.lang] || '', rate: S.set.rate }); }
+      catch (e) {
+        if (cancelled) throw Object.assign(new Error('취소'), { code: 'CANCELLED' });
+        if (e.code === 'TIMEOUT') E.stop();
+        throw Object.assign(new Error((i + 1) + '번째 문장에서 실패했어요.\n' + (e.message || e)), { code: e.code }); }
+      parts.push(prepPart(r.wav, r.ranges, it));
+    }
+    busyProgress(items.length, items.length, '하나의 음성으로 잇는 중…');
+    await sleep(20);
+    const tr = buildTrack(parts, S.set.gap);
+    const blob = wavBlob(tr.i16, tr.sr);
+    const rec = { blob, segs: tr.segs, items, sig: sigOf(items), sr: tr.sr, duration: tr.duration, created: Date.now(), v: VERSION };
+    try { await idb.set('track', rec); } catch (e) { /* 저장 실패해도 재생은 가능 */ }
+    setTrack(rec);
+    showBusy(false);
+    showTab('play');
+    toast('음성을 만들었어요 · ' + fmt(tr.duration));
+  } catch (e) {
+    if (e.code === 'CANCELLED') { showBusy(false); toast('취소했어요'); }
+    else busyError(e.message || String(e), e.code);
+  }
+}
+$('btnMake').addEventListener('click', makeAudio);
+$('btnRemake').addEventListener('click', () => { showTab('edit'); makeAudio(); });
+
+/* ================= 듣기 화면 ================= */
+const au = $('au');
+const linesEl = $('lines');
+let T = null;           // 현재 음성
+let V = [];             // 줄별 화면 정보
+const P = { idx: -1, rep: 0, raf: 0, seeking: false, lastUser: 0 };
+
+function setTrack(rec) {
+  if (T && T.url) URL.revokeObjectURL(T.url);
+  T = Object.assign({}, rec, { url: URL.createObjectURL(rec.blob) });
+  au.src = T.url; au.load();
+  au.defaultPlaybackRate = S.play.speed; au.playbackRate = S.play.speed; au.preservesPitch = true;
+  renderLines(); checkStale(); paint(0, true);
+}
+function displayItems() {
+  const cur = currentItems();
+  if (T && sigOf(cur) === T.sig) return cur;
+  return T.items;
+}
+function renderLines() {
+  linesEl.textContent = '';
+  $('empty').hidden = !!T;
+  if (!T) { $('syncInfo').textContent = ''; return; }
+  const items = displayItems();
+  const frag = document.createDocumentFragment();
+  V = T.segs.map((sg, i) => {
+    const it = items[i] || T.items[i];
+    const li = document.createElement('li'); li.className = 'ln'; li.dataset.i = i;
+    const no = document.createElement('span'); no.className = 'no'; no.textContent = i + 1;
+    const tx = document.createElement('div'); tx.className = 'tx'; tx.lang = it.lang;
+    const chars = splitChars(it.text), spans = [];
+    let cum = 0; const cw = [];
+    for (const c of chars) {
+      const s = document.createElement('span'); s.className = /^\s+$/.test(c.ch) ? 'c sp' : 'c'; s.textContent = c.ch;
+      tx.appendChild(s); spans.push(s);
+      cum += charWeight(c.ch, it.lang); cw.push(cum);
+    }
+    li.append(no, tx);
+    if (it.meaning) { const mn = document.createElement('div'); mn.className = 'mn'; mn.lang = 'ko'; mn.textContent = it.meaning; li.appendChild(mn); }
+    frag.appendChild(li);
+    return { li, spans, chars, cw, sg, filled: 0, part: -1, st: '' };
+  });
+  linesEl.appendChild(frag);
+  linesEl.classList.toggle('hide', !!S.play.hide);
+  const ex = T.segs.filter(s => s.words.length).length;
+  $('syncInfo').textContent = T.segs.length + '문장 · ' + fmt(T.duration) + ' · ' + (T.sr / 1000).toFixed(T.sr % 1000 ? 2 : 0) + 'kHz · 단어 싱크 ' + ex + '문장, 글자 수 추정 ' + (T.segs.length - ex) + '문장' + (isNative ? '' : ' · 미리보기');
+  $('tAll').textContent = fmt(T.duration);
+  P.idx = -1;
+}
+function segAt(t) {
+  const s = T.segs; let lo = 0, hi = s.length - 1, r = 0;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (s[m].start <= t + 1e-4) { r = m; lo = m + 1; } else hi = m - 1; }
+  return r;
+}
+/** 시간 t에 이 문장의 몇 번째 글자(UTF-16 위치, 소수)까지 읽었는지 */
+function fillPos(v, t) {
+  const sg = v.sg, L = v.chars.length ? v.chars[v.chars.length - 1].off + v.chars[v.chars.length - 1].len : 0;
+  if (t <= sg.ss) return 0;
+  if (t >= sg.se) return L;
+  const W = sg.words;
+  if (W.length) {
+    let k = -1; for (let i = 0; i < W.length; i++) { if (W[i].t <= t) k = i; else break; }
+    if (k < 0) return 0;
+    const w = W[k], nt = k + 1 < W.length ? W[k + 1].t : sg.se;
+    const f = Math.min(1, Math.max(0, (t - w.t) / Math.max(0.05, nt - w.t)));
+    return w.o + f * (w.e - w.o);
+  }
+  const tot = v.cw.length ? v.cw[v.cw.length - 1] : 1;
+  const target = (t - sg.ss) / Math.max(0.05, sg.se - sg.ss) * tot;
+  let lo = 0, hi = v.cw.length - 1, j = v.cw.length;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (v.cw[m] > target) { j = m; hi = m - 1; } else lo = m + 1; }
+  if (j >= v.chars.length) return L;
+  const prevC = j ? v.cw[j - 1] : 0, w = v.cw[j] - prevC;
+  return v.chars[j].off + (w > 0 ? (target - prevC) / w : 0) * v.chars[j].len;
+}
+function paintFill(v, pos) {
+  const ch = v.chars;
+  let k = 0; while (k < ch.length && ch[k].off + ch[k].len <= pos + 1e-6) k++;
+  if (k !== v.filled) {
+    const a = Math.min(k, v.filled), b = Math.max(k, v.filled);
+    for (let i = a; i < b; i++) v.spans[i].classList.toggle('on', i < k);
+    v.filled = k;
+  }
+  const frac = k < ch.length ? (pos - ch[k].off) / ch[k].len : 0;
+  const pi = frac > 0.02 ? k : -1;
+  if (v.part !== pi && v.part >= 0) { v.spans[v.part].classList.remove('part'); v.spans[v.part].style.removeProperty('--p'); }
+  if (pi >= 0) { v.spans[pi].classList.add('part'); v.spans[pi].style.setProperty('--p', (frac * 100).toFixed(1) + '%'); }
+  v.part = pi;
+}
+function setCursor(i) {
+  V.forEach((v, j) => {
+    const st = j < i ? 'done' : j === i ? 'cur' : '';
+    if (v.st === st) return;
+    v.li.classList.toggle('done', st === 'done'); v.li.classList.toggle('cur', st === 'cur');
+    if (st === '') paintFill(v, 0);
+    v.st = st;
+  });
+  scrollToLine(i);
+}
+function scrollToLine(i) {
+  if (!V[i] || Date.now() - P.lastUser < 2500 || $('viewPlay').hidden) return;
+  const head = document.querySelector('.top').offsetHeight, dock = $('dockPlay').offsetHeight;
+  const r = V[i].li.getBoundingClientRect();
+  const center = head + (innerHeight - head - dock) / 2;
+  const y = scrollY + r.top + r.height / 2 - center;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+}
+let lastSec = -1;
+function paint(t, force) {
+  if (!T || !V.length) return;
+  const i = segAt(t);
+  if (i !== P.idx || force) { P.idx = i; setCursor(i); }
+  paintFill(V[i], fillPos(V[i], t));
+  if (!P.seeking) $('seek').value = String(Math.round(t / T.duration * 1000));
+  const sec = Math.floor(t); if (sec !== lastSec) { lastSec = sec; $('tNow').textContent = fmt(t); }
+}
+function tick() {
+  P.raf = 0;
+  if (!T) return;
+  const t = au.currentTime;
+  const i = segAt(t);
+  if (i === P.idx + 1 && P.idx >= 0 && !au.paused) {
+    // 한 문장이 끝났다: 반복 → 한 줄씩 멈춤 순서로 처리
+    if (P.rep < S.play.repeat - 1) { P.rep++; au.currentTime = T.segs[P.idx].start; schedule(); return; }
+    P.rep = 0;
+    if (S.play.step) { au.pause(); au.currentTime = T.segs[i].start; }
+  } else if (i !== P.idx) P.rep = 0;
+  paint(au.currentTime);
+  if (!au.paused) schedule();
+}
+function schedule() { if (!P.raf) P.raf = requestAnimationFrame(tick); }
+function seekTo(t, play) {
+  if (!T) return;
+  t = Math.max(0, Math.min(T.duration - 0.01, t));
+  au.currentTime = t; P.rep = 0; P.idx = -1; P.lastUser = 0;
+  paint(t, true);
+  if (play) au.play().catch(e => toast('재생 실패: ' + e.message));
+}
+au.addEventListener('play', () => { setPlayIcon(true); E.keepAwake(true); schedule(); });
+au.addEventListener('pause', () => { setPlayIcon(false); E.keepAwake(false); paint(au.currentTime); });
+au.addEventListener('ended', () => {
+  const last = T.segs.length - 1;
+  if (P.rep < S.play.repeat - 1) { P.rep++; seekKeepRep(T.segs[last].start); au.play(); return; }
+  P.rep = 0;
+  if (S.play.loop) { seekTo(0, !S.play.step); if (S.play.step) toast('처음으로 돌아왔어요'); return; }
+  paint(T.duration); V.forEach(v => { v.li.classList.add('done'); v.li.classList.remove('cur'); v.st = 'done'; });
+  toast('끝까지 들었어요');
+});
+function seekKeepRep(t) { au.currentTime = t; paint(t, true); }
+function setPlayIcon(playing) {
+  $('playIcon').setAttribute('d', playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z');
+  $('btnPlay').setAttribute('aria-label', playing ? '일시정지' : '재생');
+}
+$('btnPlay').addEventListener('click', () => {
+  if (!T) { showTab('edit'); toast('먼저 음성을 만들어 주세요'); return; }
+  if (au.paused) {
+    if (au.ended || au.currentTime >= T.duration - 0.05) seekTo(0, true);
+    else { P.lastUser = 0; au.play().catch(e => toast('재생 실패: ' + e.message)); }
+  } else au.pause();
+});
+$('btnPrev').addEventListener('click', () => {
+  if (!T) return;
+  const i = segAt(au.currentTime), s = T.segs[i];
+  const into = au.currentTime - s.a;
+  seekTo(into > 1 || i === 0 ? s.start : T.segs[i - 1].start, !au.paused);
+});
+$('btnNext').addEventListener('click', () => {
+  if (!T) return;
+  const i = segAt(au.currentTime);
+  if (i + 1 < T.segs.length) seekTo(T.segs[i + 1].start, !au.paused);
+});
+linesEl.addEventListener('click', e => {
+  const li = e.target.closest('.ln'); if (!li || !T) return;
+  seekTo(T.segs[Number(li.dataset.i)].start, true);
+});
+const seekEl = $('seek');
+seekEl.addEventListener('input', () => { P.seeking = true; if (T) { const t = seekEl.value / 1000 * T.duration; $('tNow').textContent = fmt(t); } });
+seekEl.addEventListener('change', () => { P.seeking = false; if (T) seekTo(seekEl.value / 1000 * T.duration, !au.paused); });
+for (const ev of ['touchstart', 'wheel']) window.addEventListener(ev, e => { if (!e.target.closest('.dock-play')) P.lastUser = Date.now(); }, { passive: true });
+
+/* 칩 */
+const REPEATS = [1, 2, 3, 5], SPEEDS = [1, 1.25, 1.5, 0.75, 0.9];
+function syncChips() {
+  $('chRepeat').textContent = '한 줄 ' + S.play.repeat + '번';
+  $('chRepeat').setAttribute('aria-pressed', String(S.play.repeat > 1));
+  $('chHide').setAttribute('aria-pressed', String(!!S.play.hide));
+  $('chStep').setAttribute('aria-pressed', String(!!S.play.step));
+  $('chLoop').setAttribute('aria-pressed', String(!!S.play.loop));
+  $('chSpeed').textContent = '속도 ' + S.play.speed.toFixed(2).replace(/0$/, '') + '×';
+  $('chSpeed').setAttribute('aria-pressed', String(S.play.speed !== 1));
+  linesEl.classList.toggle('hide', !!S.play.hide);
+}
+$('chRepeat').addEventListener('click', () => { S.play.repeat = REPEATS[(REPEATS.indexOf(S.play.repeat) + 1) % REPEATS.length]; P.rep = 0; syncChips(); saveLS(); toast('한 문장을 ' + S.play.repeat + '번씩 들어요'); });
+$('chHide').addEventListener('click', () => { S.play.hide = !S.play.hide; syncChips(); saveLS(); toast(S.play.hide ? '아직 안 읽은 글자를 가려요. 떠올려 보세요' : '글자를 모두 보여 줘요'); });
+$('chStep').addEventListener('click', () => { S.play.step = !S.play.step; syncChips(); saveLS(); toast(S.play.step ? '한 문장이 끝나면 멈춰요. ▶를 눌러 다음 문장' : '이어서 계속 들어요'); });
+$('chLoop').addEventListener('click', () => { S.play.loop = !S.play.loop; syncChips(); saveLS(); toast(S.play.loop ? '끝나면 처음부터 다시 들어요' : '전체 반복을 껐어요'); });
+$('chSpeed').addEventListener('click', () => { S.play.speed = SPEEDS[(SPEEDS.indexOf(S.play.speed) + 1) % SPEEDS.length]; au.defaultPlaybackRate = S.play.speed; au.playbackRate = S.play.speed; syncChips(); saveLS(); });
+
+/* 저장·공유 */
+function stamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()); }
+function srtTime(s) { const ms = Math.max(0, Math.round(s * 1000)), p = (n, k) => String(n).padStart(k, '0'); return p(Math.floor(ms / 3600000), 2) + ':' + p(Math.floor(ms / 60000) % 60, 2) + ':' + p(Math.floor(ms / 1000) % 60, 2) + ',' + p(ms % 1000, 3); }
+function buildSrt() {
+  const items = displayItems();
+  const rows = T.segs.map((s, i) => {
+    const a = Math.max(s.a, s.ss - 0.05), b = Math.min(s.gapEnd, s.se + 0.15);
+    const it = items[i] || T.items[i];
+    return (i + 1) + '\r\n' + srtTime(a) + ' --> ' + srtTime(b) + '\r\n' + it.text + (it.meaning ? '\r\n' + it.meaning : '') + '\r\n';
+  });
+  return new TextEncoder().encode('\ufeff' + rows.join('\r\n'));
+}
+async function wavU8() { return new Uint8Array(await T.blob.arrayBuffer()); }
+function openSave() { if (!T) { toast('먼저 음성을 만들어 주세요'); return; } $('saveSheet').hidden = false; $('saveWhere').textContent = isNative ? '다운로드 폴더 안의 SoriAmgi 폴더에 저장돼요.' : '브라우저 다운로드 폴더에 저장돼요.'; }
+async function doSave(kind) {
+  const base = 'SoriAmgi_' + stamp();
+  try {
+    if (kind === 'wav') { toast('저장하는 중…'); const loc = await E.save(base + '.wav', 'audio/wav', await wavU8()); toast('저장했어요: ' + loc, 4000); }
+    else if (kind === 'srt') { const loc = await E.save(base + '.srt', 'application/x-subrip', buildSrt()); toast('저장했어요: ' + loc, 4000); }
+    else { toast('공유 준비 중…'); await E.share([{ name: base + '.wav', mime: 'audio/wav', u8: await wavU8() }, { name: base + '.srt', mime: 'application/x-subrip', u8: buildSrt() }]); }
+    $('saveSheet').hidden = true;
+  } catch (e) { toast('실패했어요: ' + (e.message || e), 4000); }
+}
+$('chSave').addEventListener('click', openSave);
+$('svWav').addEventListener('click', () => doSave('wav'));
+$('svSrt').addEventListener('click', () => doSave('srt'));
+$('svShare').addEventListener('click', () => doSave('share'));
+$('svClose').addEventListener('click', () => { $('saveSheet').hidden = true; });
+$('saveSheet').addEventListener('click', e => { if (e.target === $('saveSheet')) $('saveSheet').hidden = true; });
+
+/* ================= 탭 / 뒤로 가기 ================= */
+function showTab(name) {
+  const play = name === 'play';
+  $('viewEdit').hidden = play; $('viewPlay').hidden = !play;
+  $('tabEdit').setAttribute('aria-selected', String(!play)); $('tabPlay').setAttribute('aria-selected', String(play));
+  if (!play) au.pause();
+  scrollTo(0, 0);
+  if (play && T) { P.lastUser = 0; setTimeout(() => scrollToLine(Math.max(0, P.idx)), 50); }
+}
+function checkStale() {
+  const stale = !!T && sigOf(currentItems()) !== T.sig;
+  $('stale').hidden = !stale;
+}
+$('tabEdit').addEventListener('click', () => showTab('edit'));
+$('tabPlay').addEventListener('click', () => showTab('play'));
+/** 안드로이드 뒤로 가기 버튼: true면 앱이 처리함 */
+window.__soriBack = () => {
+  if (busyOpen) { if ($('busyTitle').classList.contains('err')) showBusy(false); return true; }
+  if (!$('saveSheet').hidden) { $('saveSheet').hidden = true; return true; }
+  if (!$('viewPlay').hidden) { showTab('edit'); return true; }
+  return false;
+};
+
+/* ================= 시작 ================= */
+loadLS();
+src.value = S.text;
+setSeg($('segLang'), S.set.lang); setSeg($('segGap'), S.set.gap);
+$('rate').value = S.set.rate; $('rateOut').textContent = Number(S.set.rate).toFixed(2).replace(/0$/, '');
+syncChips();
+$('demoNote').hidden = isNative;
+const startItems = updateCount();
+renderVoiceRows(startItems);
+ensureEngine().catch(() => {});
+idb.get('track').then(rec => {
+  if (rec && rec.blob && rec.segs && rec.segs.length) { setTrack(rec); showTab('play'); }
+}).catch(() => {});
+window.__sori = { parseItems, fileToText, decodeBytes, detectLang, parseWav, buildTrack, prepPart, fillPos: (i, t) => fillPos(V[i], t), get T() { return T; }, get V() { return V; }, segAt: t => segAt(t), S, buildSrt: () => new TextDecoder().decode(buildSrt()) };
+}
+</script>
+</body>
+</html>

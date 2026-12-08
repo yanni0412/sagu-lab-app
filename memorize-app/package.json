@@ -1,0 +1,14 @@
+{
+  "name": "sori-amgijang",
+  "version": "0.1.0",
+  "private": true,
+  "description": "소리 암기장: 자막/문장을 폰 내장 TTS로 음성파일로 만들고 가라오케식으로 따라 읽는 암기 앱",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/cli": "^8.5.0",
+    "@capacitor/core": "^8.5.0"
+  }
+}

@@ -1,0 +1,65 @@
+name: Build 소리 암기장 APK
+
+# memorize-app 폴더가 바뀌면 어느 브랜치든 테스트용 APK를 만듭니다.
+# 결과: Actions 실행 화면 아래 Artifacts 의 "SoriAmgi-debug-apk"
+on:
+  push:
+    paths:
+      - 'memorize-app/**'
+      - '.github/workflows/build-memorize-apk.yml'
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: memorize-app
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: JDK 21 설치
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Node.js 설치
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: npm 의존성 설치
+        run: npm ci
+
+      - name: Gradle 캐시
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: sori-gradle-${{ runner.os }}-${{ hashFiles('memorize-app/android/**/*.gradle*') }}
+
+      # 같은 디버그 서명 키를 계속 써야 폰에서 '업데이트 설치'가 됩니다 (키가 바뀌면 지우고 다시 설치해야 함)
+      - name: 디버그 서명 키 유지
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: sori-debug-keystore-v1
+
+      - name: 웹 화면을 android 프로젝트로 동기화
+        run: npx cap sync android
+
+      - name: 디버그 APK 빌드
+        working-directory: memorize-app/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+
+      - name: 파일 이름 정리
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk SoriAmgi-debug.apk
+
+      - name: APK 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoriAmgi-debug-apk
+          path: memorize-app/SoriAmgi-debug.apk
