@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>영단어 깜빡이</title>
-<meta name="claude:search" content="Word Master 하이퍼 2000 mini 단어장을 옮겨 담은 영단어 암기 앱. 깜빡이 모드는 카드가 정해진 속도로 자동으로 넘어가며 영어 발음과 예문을 읽어 주고, 퀴즈 모드는 객관식이나 직접 쓰기로 문제를 풀어 점수를 보여 준다. 랜덤 순서, 영→한·한→영, 예문 빈칸, 틀린 단어 다시 보기가 있다. 산호색 카드와 설정 패널로 된 플래시카드·단어 퀴즈 앱.">
+<meta name="claude:search" content="Word Master 하이퍼 2000 mini 단어장을 옮겨 담은 영단어 암기 앱. 깜빡이 모드는 카드가 정해진 속도로 자동으로 넘어가며 영어 발음과 예문을 읽어 주고, 퀴즈 모드는 객관식이나 직접 쓰기로 문제를 풀어 점수를 보여 준다. 랜덤 순서, 영→한·한→영, 예문 빈칸, 틀린 단어 다시 보기가 있다. 예문은 구동사·문장 패턴·1~5형식을 고르게 돌려 쓰고 카드마다 예문 유형 태그를 보여 주며, DAY마다 퀴즈 정답률을 별 1~5개로 표시한다. 산호색 카드와 설정 패널로 된 플래시카드·단어 퀴즈 앱.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
   color-scheme:light;
   --bg:#ffffff; --ink:#1c1917; --mute:#6b625c; --line:#e7dfda; --soft:#f6f1ee;
   --coral:#d4412a; --back:#ffffff; --hi:#fbd9cf;
-  --good:#1b7a42; --goodbg:#dcf2e4;
+  --good:#1b7a42; --goodbg:#dcf2e4; --starSel:#ff8a73;
   --en:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ko:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
 }
@@ -22,14 +22,14 @@
     color-scheme:dark;
     --bg:#141211; --ink:#f3eeea; --mute:#a69c95; --line:#302a27; --soft:#1d1a18;
     --back:#201c1a; --hi:#5a2418;
-    --good:#5fd08a; --goodbg:#143323;
+    --good:#5fd08a; --goodbg:#143323; --starSel:#c53a25;
   }
 }
 :root[data-theme=dark]{
   color-scheme:dark;
   --bg:#141211; --ink:#f3eeea; --mute:#a69c95; --line:#302a27; --soft:#1d1a18;
   --back:#201c1a; --hi:#5a2418;
-  --good:#5fd08a; --goodbg:#143323;
+  --good:#5fd08a; --goodbg:#143323; --starSel:#c53a25;
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -192,6 +192,7 @@ ol.rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:re
 .verdict.bad{color:var(--coral)}
 .fb .aw{font:800 24px/1.2 var(--en)}
 .fb .am{margin:2px 0 10px;font-size:16px}
+.fb .ko{margin-top:6px}
 .mine{margin:0 0 8px;color:var(--mute);font-size:15px}
 
 .btns{display:grid;gap:10px;margin-top:14px}
@@ -205,6 +206,20 @@ ol.rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:re
 .wl i{font-style:normal;font-size:14px;color:var(--coral)}
 .recent{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .recent li{padding:6px 12px;border-radius:999px;background:var(--soft);font:700 14px var(--en)}
+.exw{display:grid;gap:6px;justify-items:start}
+.pt{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--hi);color:var(--ink);font:800 13px/1.5 var(--ko)}
+.dchip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:6px 14px 7px;border-radius:16px;line-height:1.2}
+.stars{display:block;flex:none;color:var(--coral)}
+.chip[aria-pressed=true] .stars{color:var(--starSel)}
+.dst{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.dst li{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px 12px;padding:10px 14px;border-radius:12px;background:var(--soft)}
+.dst b{font:800 15px var(--en)}
+.dst em{justify-self:end;font:700 14px var(--ko);font-style:normal;text-align:right}
+.dst .bar{grid-column:1/-1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.dst .bar i{display:block;height:100%;border-radius:inherit;background:var(--coral)}
+.dst .bar i.un{background:var(--mute);opacity:.45}
+.dnote{margin:10px 2px 0;font-size:13px;line-height:1.6;color:var(--mute)}
+.go.sm{min-height:44px;margin-top:12px;font-size:15px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <script>
@@ -352,8 +367,8 @@ const DAYS=VOCAB.days.slice().sort((a,b)=>a.n-b.n);
 const ALL=[];
 for(const d of DAYS){
   for(const it of d.items){
-    ALL.push({id:it.no,no:it.no,day:d.n,w:it.w,m:it.m,ex:it.ex,ko:it.ko,sub:false,rel:it.plus?{w:it.plus.w,m:it.plus.m}:null});
-    if(it.plus)ALL.push({id:it.no+"+",no:it.no,day:d.n,w:it.plus.w,m:it.plus.m,ex:it.plus.ex,ko:it.plus.ko,sub:true,rel:{w:it.w,m:it.m}});
+    ALL.push({id:it.no,no:it.no,day:d.n,w:it.w,m:it.m,ex:it.ex,ko:it.ko,pt:it.pt||"",sub:false,rel:it.plus?{w:it.plus.w,m:it.plus.m}:null});
+    if(it.plus)ALL.push({id:it.no+"+",no:it.no,day:d.n,w:it.plus.w,m:it.plus.m,ex:it.plus.ex,ko:it.plus.ko,pt:it.plus.pt||"",sub:true,rel:{w:it.w,m:it.m}});
   }
 }
 const DAYN=DAYS.map(d=>d.n);
@@ -407,10 +422,11 @@ function front(c){
   if(S.dir==="ek")return (c.sub?'<div class="tag">+ 파생어</div>':"")+'<div class="word" style="--n:'+c.w.length+'">'+esc(c.w)+"</div>";
   return '<div class="mean big">'+fmtM(c.m)+"</div>"+(wordRe(c.w).test(c.ex)?'<p class="cloze">'+cloze(c)+"</p>":"");
 }
+const exBlock=c=>'<div class="exw">'+(c.pt?'<span class="pt">'+esc(c.pt)+"</span>":"")+'<p class="ex">'+hl(c)+"</p></div>";
 function back(c){
   const rel=c.rel?'<p class="rel">'+(c.sub?"본 단어 ":"+ ")+"<b>"+esc(c.rel.w)+"</b> · "+esc(c.rel.m)+"</p>":"";
   const w='<div class="word" style="--n:'+c.w.length+'">'+esc(c.w)+"</div>";
-  return w+'<div class="mean">'+fmtM(c.m)+'</div><p class="ex">'+hl(c)+'</p><p class="ko">'+esc(c.ko)+"</p>"+rel;
+  return w+'<div class="mean">'+fmtM(c.m)+'</div>'+exBlock(c)+'<p class="ko">'+esc(c.ko)+"</p>"+rel;
 }
 function render(){
   const c=deck[i];
@@ -591,8 +607,10 @@ function renderList(){
 /* ---------- DAY 칩, 머리말 ---------- */
 function renderDays(){
   const sel=S.days||DAYN;
-  $("#days").innerHTML='<button class="chip" data-d="all" aria-pressed="'+(!S.days)+'">전체</button>'+
-    DAYS.map(d=>'<button class="chip" data-d="'+d.n+'" aria-pressed="'+(!!S.days&&sel.includes(d.n))+'" title="'+esc(d.page)+'">DAY '+pad(d.n)+"</button>").join("");
+  const chip=(d,label,s,tip)=>'<button class="chip dchip" data-d="'+d+'" aria-pressed="'+(d==="all"?!S.days:(!!S.days&&sel.includes(+d)))+'" title="'+esc(tip+starText(s))+'">'+
+    "<span>"+label+"</span>"+stars(s.stars,12)+'<span class="sr">'+esc(starText(s))+"</span></button>";
+  $("#days").innerHTML=chip("all","전체",dayStat(DAYN),"전체 DAY · ")+
+    DAYS.map(d=>chip(d.n,"DAY "+pad(d.n),dayStat([d.n]),d.page+" · ")).join("");
 }
 function renderInfo(){
   const heads=ALL.filter(c=>!c.sub).length,subs=ALL.length-heads;
@@ -708,7 +726,43 @@ for(const b of document.querySelectorAll(".tabs button"))b.addEventListener("cli
 
 /* ---------- 퀴즈 ---------- */
 const BY=new Map(ALL.map(c=>[c.id,c]));
-const Q={view:"home",qs:[],i:0,ok:0,res:[],answered:false};
+const Q={view:"home",qs:[],i:0,ok:0,res:[],answered:false,retry:false,rst:false};
+
+/* ---------- DAY별 정답률 → 별점 ---------- */
+const DWIN=50,DMIN=5;   /* DAY마다 최근 50문제 기준, 5문제 이상 풀어야 별 표시 */
+let dstat=(()=>{const o=store.get("dstat",{}),r={};
+  if(o&&typeof o==="object")for(const k in o)if(typeof o[k]==="string"&&/^[01]+$/.test(o[k]))r[k]=o[k].slice(-DWIN);
+  return r})();
+const starsOf=p=>p>=.9?5:p>=.8?4:p>=.6?3:p>=.4?2:1;
+function recDay(day,ok){dstat[day]=((dstat[day]||"")+(ok?"1":"0")).slice(-DWIN);store.set("dstat",dstat)}
+function dayStat(days){
+  let n=0,ok=0;
+  for(const d of days){const s=dstat[d]||"";n+=s.length;for(const ch of s)if(ch==="1")ok++}
+  const pct=n?Math.round(ok/n*100):0;
+  return {n:n,ok:ok,pct:pct,stars:n>=DMIN?starsOf(ok/n):0,rated:n>=DMIN};
+}
+const RSTAR="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z";
+function stars(v,sz){
+  let p="";
+  for(let k=0;k<5;k++)p+='<path d="'+RSTAR+'" transform="translate('+k*24+')"'+(k<v?"":' opacity=".22"')+"/>";
+  return '<svg class="stars" viewBox="0 0 120 24" width="'+sz*5+'" height="'+sz+'" fill="currentColor" aria-hidden="true" focusable="false">'+p+"</svg>";
+}
+function starText(s){
+  return s.rated?"별 "+s.stars+"개 · 정답률 "+s.pct+"% (최근 "+s.n+"문제)":
+    s.n?"아직 "+s.n+"문제 · "+DMIN+"문제 이상 풀면 별이 나와요":"아직 풀어 보지 않았어요";
+}
+function dstHtml(){
+  const days=S.days||DAYN;
+  const rows=days.map(n=>{
+    const s=dayStat([n]);
+    const txt=s.rated?s.pct+"% · "+s.ok+"/"+s.n:s.n?s.ok+"/"+s.n+" · "+DMIN+"문제부터 별 표시":"미응시";
+    return '<li><b>DAY '+pad(n)+"</b>"+stars(s.stars,16)+'<span class="sr">'+esc(starText(s))+"</span><em>"+txt+'</em><span class="bar"><i class="'+(s.rated?"":"un")+'" style="width:'+(s.n?s.pct:0)+'%"></i></span></li>';
+  }).join("");
+  const any=days.some(n=>(dstat[n]||"").length);
+  return '<h3 class="qh3">DAY별 정답률</h3><ul class="dst">'+rows+"</ul>"+
+    '<p class="dnote">별 5개 90%↑ · 4개 80%↑ · 3개 60%↑ · 2개 40%↑ · 1개 그 미만<br>DAY마다 최근 '+DWIN+"문제 기준이고, "+DMIN+"문제 이상 풀어야 별이 나와요. 틀린 문제만 다시 푸는 라운드는 세지 않아요.</p>"+
+    (any?'<button class="go ghost sm" type="button" id="qDstReset">'+(Q.rst?"정말 지울까요? 한 번 더 눌러 주세요":"정답률 기록 초기화")+"</button>":"");
+}
 const QT={ek:"영어 → 뜻",ke:"뜻 → 영어",cl:"빈칸 채우기",mix:"섞어서"};
 const ALT={acknowledgement:["acknowledgment"],drafty:["draughty"]};
 
@@ -781,12 +835,12 @@ function makeQ(c){
   }
   return q;
 }
-function startQuiz(cards,all){
+function startQuiz(cards,all,retry){
   if(!cards.length)return;
   const pool=shuffle(cards.slice());
   const n=all||S.qN<=0?pool.length:Math.min(S.qN,pool.length);
   Q.qs=pool.slice(0,n).map(c=>makeQ(c));
-  Q.i=0;Q.ok=0;Q.res=[];Q.answered=false;Q.view="q";
+  Q.i=0;Q.ok=0;Q.res=[];Q.answered=false;Q.view="q";Q.retry=!!retry;
   renderQ(true);
 }
 
@@ -801,7 +855,8 @@ function renderHome(){
       '<p class="empty">'+(S.marked?"아직 다시 볼 단어가 없어요.<br>위에서 ‘다시 볼 단어만’을 끄거나, 깜빡이에서 단어를 표시해 보세요.":"고른 범위에 단어가 없어요.")+"</p>")+
     '<p class="mean">'+esc(rangeLabel())+" · "+cards.length+'장 중</p><p class="tag">'+esc(mode)+"</p></div></div>"+
     '<button class="go" type="button" id="qStart"'+(cards.length?"":" disabled")+">퀴즈 시작</button>"+
-    (hist.length?'<h3 class="qh3">최근 점수</h3><ul class="recent">'+hist.map(h=>"<li>"+esc(h.d)+" · "+h.ok+" / "+h.n+" ("+Math.round(h.ok/h.n*100)+"%)</li>").join("")+"</ul>":"");
+    (hist.length?'<h3 class="qh3">최근 점수</h3><ul class="recent">'+hist.map(h=>"<li>"+esc(h.d)+" · "+h.ok+" / "+h.n+" ("+Math.round(h.ok/h.n*100)+"%)</li>").join("")+"</ul>":"")+
+    dstHtml();
 }
 
 function optHtml(q,k){
@@ -823,7 +878,7 @@ function fbHtml(q){
     h='<p class="verdict bad">'+(near?"거의 맞았어요! 철자가 한 글자 달라요":"아쉬워요")+"</p>"+
       (typed?'<p class="mine">내 답: '+(q.given?"<s>"+esc(q.given)+"</s>":"(모름)")+"</p>":"");
   }
-  return h+'<div class="aw">'+esc(c.w)+'</div><p class="am">'+fmtI(c.m)+'</p><p class="ex">'+hl(c)+'</p><p class="ko">'+esc(c.ko)+"</p>"+
+  return h+'<div class="aw">'+esc(c.w)+'</div><p class="am">'+fmtI(c.m)+'</p>'+exBlock(c)+'<p class="ko">'+esc(c.ko)+"</p>"+
     (c.rel?'<p class="rel">'+(c.sub?"본 단어 ":"+ ")+"<b>"+esc(c.rel.w)+"</b> · "+esc(c.rel.m)+"</p>":"");
 }
 function renderQ(fresh){
@@ -868,6 +923,7 @@ function submit(given){
   q.given=given;
   q.ok=q.mode==="choice"?given===q.right:okTyped(q,String(given));
   Q.answered=true;Q.res.push(q);if(q.ok)Q.ok++;
+  if(!Q.retry){recDay(q.c.day,q.ok);renderDays()}
   if(!q.ok&&S.qAuto&&!marks.has(q.c.id)){
     marks.add(q.c.id);store.set("marks",[...marks]);
     $("#mCount").textContent="("+marks.size+")";
@@ -919,7 +975,18 @@ $("#quizBody").addEventListener("click",e=>{
     case "qNext":nextQ();break;
     case "qSkip":submit("");break;
     case "qQuit":finish();break;
-    case "qRetry":startQuiz(Q.res.filter(q=>!q.ok).map(q=>q.c),true);break;
+    case "qRetry":startQuiz(Q.res.filter(q=>!q.ok).map(q=>q.c),true,true);break;
+    case "qDstReset":
+      if(!Q.rst){
+        Q.rst=true;clearTimeout(Q.rstT);
+        Q.rstT=setTimeout(()=>{Q.rst=false;if(Q.view==="home")renderHome()},4000);
+        renderHome();toast("한 번 더 누르면 별점 기록이 지워져요");
+        const nb=$("#qDstReset");if(nb)nb.focus();
+      }else{
+        clearTimeout(Q.rstT);Q.rst=false;dstat={};store.set("dstat",dstat);
+        renderDays();renderHome();toast("정답률 기록을 지웠어요");
+      }
+      break;
     case "qToFlash":
       for(const q of Q.res)if(!q.ok)marks.add(q.c.id);
       store.set("marks",[...marks]);
