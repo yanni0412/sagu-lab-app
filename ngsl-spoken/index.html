@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NGSL-Spoken 721 조사</title>
+<meta name="claude:search" content="NGSL-Spoken 1.2 회화 영어 고빈도 단어 721개를 조사한 보고서 겸 단어장입니다. 일반 영어 순위와의 비교, 구어에서 순위가 크게 오르는 단어, 원본 데이터의 오류와 주의점을 보여 주고, 721개 전체를 한국어 뜻과 함께 검색·필터하고 발음을 들을 수 있습니다. 흰 바탕에 노란 강조가 들어간 리포트형 페이지입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--sub:light-dark(#4a5562,#a3adb8);--line:light-dark(#dfe3e8,#2a3139);--soft:light-dark(#f4f6f8,#171c22);--y:#ffd84a;--yink:#101418;--bar:light-dark(#3c4652,#c3ccd5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;font-weight:800;margin:0 0 14px;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:800;margin:0 0 10px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:17px;color:var(--sub)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.key{background:var(--y);color:var(--yink);padding:22px 24px;display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap;margin:18px 0}
+.key b{font-size:clamp(56px,9vw,88px);line-height:.9;font-weight:800}
+.key span{font-size:16px;font-weight:600;max-width:26ch}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.figs div{border-top:2px solid var(--ink);padding-top:8px}
+.figs b{display:block;font-size:28px;font-weight:800}
+.figs small{color:var(--sub);font-size:13px;line-height:1.35;display:block}
+.chart h3,.rows h3{font-size:16px;margin:0 0 4px}
+.note{font-size:13px;color:var(--sub)}
+.bars{display:grid;gap:8px;margin:14px 0 6px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:26px;background:var(--bar)}
+.bar.hi i{background:var(--y)}
+.bar em{font-style:normal;font-weight:700;text-align:right}
+nav.scroll{display:flex;gap:6px;white-space:nowrap;border-block:1px solid var(--line);padding-block:8px}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;font-weight:600;font-size:15px}
+nav.scroll a:hover{background:var(--soft)}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.jump{display:grid;gap:6px;margin-top:10px}
+.jump div{display:grid;grid-template-columns:6.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
+.jump .w{font-weight:700}
+.jump .track{position:relative;height:16px;background:var(--soft)}
+.jump .track i{position:absolute;top:0;bottom:0;background:var(--bar)}
+.jump .n{text-align:right;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.alt{background:var(--soft)}
+ol.warn{padding-left:1.3em;margin:10px 0 0;display:grid;gap:10px;max-width:80ch}
+ol.warn b{font-weight:700}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--soft);padding:1px 5px;overflow-wrap:anywhere}
+.alt code{background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips span{border:1px solid var(--line);padding:6px 10px;font-weight:700}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);min-height:44px;padding:8px 12px}
+input{flex:1 1 220px}
+button{cursor:pointer;font-weight:600}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--sub);font-weight:600}
+td.r,td.g{font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap}
+td.w button{border:0;padding:0;min-height:0;background:none;font-weight:800;font-size:17px;text-align:left}
+td.w button:hover{text-decoration:underline}
+.tg{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;margin:3px 4px 0 0;background:var(--soft);color:var(--sub)}
+.tg.t{background:var(--y);color:var(--yink)}
+details{font-size:14px;color:var(--sub);margin-top:4px}
+summary{cursor:pointer;font-size:13px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+footer{font-size:14px;color:var(--sub)}
+footer a{color:inherit}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}.bar{grid-template-columns:7em minmax(0,1fr) 2.8em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>대본 없는 영어 회화의 최대 90%를 단어 721개가 차지한다</h1>
+   <p class="lead">NGSL-Spoken 1.2(Browne &amp; Culligan, 2017년판)를 공식 원본 파일 5개로 직접 확인했습니다. 721개 모두에 한국어 뜻을 붙이고, 일반 영어 목록과 비교하고, 원본 데이터의 오류까지 점검했습니다.</p>
+   <div class="key"><b>721</b><span>단어(표제어)로 대본 없는 회화 영어의 최대 90%를 덮는다 (공식 설명)</span></div>
+   <div class="figs">
+    <div><b>89%</b><small>643개는 일반 영어(NGSL) 상위 1,000위 안의 단어</small></div>
+    <div><b>39</b><small>yeah·okay·actually처럼 말을 잇거나 맞장구칠 때 쓰는 회화 표현</small></div>
+    <div><b>7</b><small>pause·unclear처럼 녹음 기록 표시가 단어로 섞인 항목</small></div>
+   </div>
+  </div>
+  <div class="chart">
+   <h3>721개가 일반 영어 목록(NGSL 1.2, 2,809개)에서는 몇 위인가</h3>
+   <p class="note">대부분은 원래 아주 흔한 단어이고, 일부만 말할 때 유난히 많이 쓰여서 올라온 단어입니다.</p>
+   <div class="bars" id="bands"></div>
+   <p class="note">숫자 24개(two~million)는 NGSL 본 목록이 아니라 보충 목록(SUP)에 들어 있습니다.</p>
+  </div>
+ </div>
+</header>
+
+<div class="band" style="padding-block:0"><div class="wrap"><nav class="scroll" aria-label="섹션">
+ <a href="#jump">구어에서 뜨는 단어</a><a href="#check">데이터 주의점</a><a href="#wm">Word Master 비교</a><a href="#list">721개 전체 목록</a><a href="#src">출처</a>
+</nav></div></div>
+
+<section class="band" id="jump">
+ <div class="wrap">
+  <h2>말할 때 순위가 크게 오르는 단어와 내려가는 단어</h2>
+  <p class="lead">두 목록의 순위 차이를 보면 '말하기 영어'의 특징이 보입니다. 맞장구·감정·가족을 나타내는 단어는 올라가고, 글에서 자주 쓰는 딱딱한 단어는 내려갑니다.</p>
+  <div class="two">
+   <div class="rows"><h3>회화에서 올라가는 단어 (회화 순위 ← 일반 순위)</h3><div class="jump" id="up"></div></div>
+   <div class="rows"><h3>회화에서 내려가는 단어 (회화 순위 ← 일반 순위)</h3><div class="jump" id="down"></div>
+    <p class="note" style="margin-top:12px">막대는 0~2,809위 축 위에서 두 순위 사이를 이은 것입니다. 길수록 차이가 큽니다.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="check">
+ <div class="wrap">
+  <h2>원본 데이터에서 찾은 문제 6가지</h2>
+  <p>그대로 외우거나 그대로 프로그램에 넣기 전에 알아 둘 점입니다. 공식 파일 5개를 서로 맞춰 보고 찾았습니다.</p>
+  <ol class="warn">
+   <li><b>녹음 기록 표시가 단어로 섞였다.</b> 말뭉치를 글로 옮길 때 넣는 <code>[pause]</code> <code>[unclear]</code> <code>[laughter]</code> <code>[breath]</code> <code>[cough]</code> 표시가 각각 24·26·131·307·438위에 올라 있습니다. <code>laugh</code>(80위)와 <code>noise</code>(646위)에도 섞였을 수 있습니다. pause·unclear 같은 단어 자체는 실제 영어지만, 이 순위는 녹음 표시 때문에 부풀려진 것이라 회화 필수 단어로 보기는 어렵습니다.</li>
+   <li><b>true가 엑셀에서 TRUE로 바뀌었다.</b> 통계 파일에서 순위·빈도 칸이 <code>#N/A</code>입니다. 1~721위 중 337위 한 자리만 비어 있어서 true를 337위로 넣었습니다(추정).</li>
+   <li><b>머리말 설명이 목록과 다르다.</b> 단어 목록 파일 머리말에는 mum, bye, ave, calculator가 들어 있다고 적혀 있지만 721개 안에 하나도 없습니다. 예전 판의 설명이 남은 것으로 보입니다.</li>
+   <li><b>a의 영어 풀이가 틀렸다.</b> 쉬운 영어 풀이 파일에서 관사 a의 뜻이 "something that is being considered"로 되어 있습니다.</li>
+   <li><b>빈도 숫자(SFI·U)가 순위와 맞지 않는다.</b> 이웃한 순위 719쌍 중 355쌍에서 아래 순위의 빈도가 더 큽니다. 순위는 회화 말뭉치 기준, 빈도 값은 다른 기준으로 보입니다. 순위만 믿고, 빈도 값으로 덮는 비율(커버리지)을 계산하면 안 됩니다.</li>
+   <li><b>'90%'는 최대치다.</b> 공식 표현이 "up to 90%"이고, 녹음 표시까지 단어로 셌으므로 실제로 알아듣는 체감은 그보다 낮을 수 있습니다. 또 표제어 기준이라 be 하나에 am·is·are·was·were 등이 모두 들어갑니다.</li>
+  </ol>
+ </div>
+</section>
+
+<section class="band" id="wm">
+ <div class="wrap">
+  <h2>『Word Master 하이퍼 2000』과는 거의 겹치지 않는다</h2>
+  <p class="lead">저장소의 영단어 깜빡이(DAY 01~07, 표제어와 파생어 280개)와 비교하면 겹치는 단어가 5개(1.8%)뿐입니다. Word Master는 독해·시험용 어려운 단어이고, NGSL-Spoken은 말하기의 뼈대가 되는 쉬운 단어입니다. 둘은 대신할 수 있는 관계가 아니라 서로 채워 주는 관계입니다.</p>
+  <div class="chips" id="wmchips"></div>
+  <p class="note">DAY 08 이후가 추가되면 겹치는 단어가 늘 수 있습니다.</p>
+ </div>
+</section>
+
+<section class="band alt" id="list">
+ <div class="wrap">
+  <h2>721개 전체 목록</h2>
+  <p>단어를 누르면 발음을 들을 수 있습니다(브라우저 음성). 순위는 회화 순위, 'NGSL'은 일반 영어 목록에서의 순위입니다. 한국어 뜻과 분류 태그는 이 조사에서 붙였습니다.</p>
+  <div class="ctrl">
+   <input id="q" type="search" placeholder="영어 또는 한국어로 찾기" aria-label="단어 찾기">
+   <select id="rg" aria-label="순위 범위">
+    <option value="0">전체 순위</option><option value="1">1–100위</option><option value="2">101–300위</option><option value="3">301–500위</option><option value="4">501–721위</option>
+   </select>
+  </div>
+  <div class="seg" id="tags" role="group" aria-label="분류"></div>
+  <div class="scroll" style="margin-top:12px">
+   <table class="stack">
+    <thead><tr><th>순위</th><th>단어</th><th>뜻</th><th>NGSL</th></tr></thead>
+    <tbody id="tb"></tbody>
+   </table>
+  </div>
+  <div class="pager"><button id="prev" type="button">이전 100개</button><span id="info" class="note" aria-live="polite"></span><button id="next" type="button">다음 100개</button></div>
+ </div>
+</section>
+
+<footer class="band" id="src">
+ <div class="wrap">
+  <p><b>출처</b> Browne, C., &amp; Culligan, B. (2013). <i>The New General Service List – Spoken</i> (ver. 1.2, 2017). <a href="https://www.newgeneralservicelist.com/ngsl-spoken">newgeneralservicelist.com/ngsl-spoken</a> · 비교용 NGSL 1.2 순위와 보충 목록(SUP)도 같은 사이트의 파일입니다.</p>
+  <p><b>라이선스</b> 원본은 CC BY-SA 4.0입니다. 한국어 뜻, 분류 태그, 오류 점검은 이 조사에서 더했으며 같은 라이선스를 따릅니다. 분류 태그(회화표현·영국식·녹취표시)는 조사자의 판단입니다.</p>
+ </div>
+</footer>
+
+<script src="ngsl-data.js"></script>
+<script>
+{
+const D=(window.NGSL||[]).map(r=>({rank:r[0],word:r[1],ko:r[2],tags:r[3]?r[3].split(' '):[],g:r[4]===''?null:r[4],en:r[5],forms:r[6]}));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+// 일반 NGSL 순위 구간
+const B=[['1–500위',x=>x.g&&x.g<=500],['501–1000위',x=>x.g>500&&x.g<=1000],['1001–1500위',x=>x.g>1000&&x.g<=1500],['1501–2000위',x=>x.g>1500&&x.g<=2000],['2001위 이후',x=>x.g>2000],['숫자(SUP)',x=>x.g===null]];
+const cnt=B.map(([l,f])=>[l,D.filter(f).length]);
+const mx=Math.max(...cnt.map(c=>c[1]));
+$('bands').innerHTML=cnt.map(([l,n],i)=>`<div class="bar${i<2?' hi':''}"><span>${l}</span><i style="width:${n/mx*100}%"></i><em>${n}</em></div>`).join('');
+
+// 순위 변화
+const by=w=>D.find(x=>x.word===w);
+const row=w=>{const x=by(w);if(!x)return'';const a=Math.min(x.rank,x.g),b=Math.max(x.rank,x.g);
+ return `<div><span class="w">${esc(w)}</span><span class="track"><i style="left:${a/2809*100}%;width:${(b-a)/2809*100}%"></i></span><span class="n">${x.rank} ← ${x.g}</span></div>`};
+$('up').innerHTML=['alright','bloody','awful','dad','bet','bother','lovely','basically','anybody','till','definitely','yeah','okay','guess'].map(row).join('');
+$('down').innerHTML=['include','study','offer','result','lead','increase','visit','product','create','several','value','receive','require','sale'].map(row).join('');
+
+// Word Master 겹침
+$('wmchips').innerHTML=['stuff','present','further','rate','specific'].map(w=>`<span>${esc(w)} · ${by(w).rank}위</span>`).join('');
+
+// 목록
+const T=[['전체',''],['회화표현','회화표현'],['숫자','숫자'],['영국식','영국식'],['녹취표시','녹취표시']];
+const R=[[1,721],[1,100],[101,300],[301,500],[501,721]];
+let tag='',page=0;
+$('tags').innerHTML=T.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="${v===''}">${l}</button>`).join('');
+const list=()=>{const q=$('q').value.trim().toLowerCase(),[lo,hi]=R[+$('rg').value];
+ return D.filter(x=>x.rank>=lo&&x.rank<=hi&&(!tag||x.tags.some(t=>t.startsWith(tag)))&&(!q||x.word.toLowerCase().includes(q)||x.ko.includes(q)||x.forms.toLowerCase().split(' ').includes(q)))};
+const draw=()=>{const L=list(),pages=Math.max(1,Math.ceil(L.length/100));page=Math.min(page,pages-1);
+ const S=L.slice(page*100,page*100+100);
+ $('tb').innerHTML=S.map(x=>`<tr><td class="r">${x.rank}</td><td class="w"><button type="button" data-say="${esc(x.word)}">${esc(x.word)}</button><br>${x.tags.map(t=>`<span class="tg${t.startsWith('녹취')?' t':''}">${esc(t)}</span>`).join('')}</td><td>${esc(x.ko)}<details><summary>영어 풀이·변화형</summary>${esc(x.en)}${x.forms?`<br>변화형: ${esc(x.forms)}`:''}</details></td><td class="g">${x.g===null?'SUP':x.g}</td></tr>`).join('')||'<tr><td colspan="4">맞는 단어가 없습니다.</td></tr>';
+ $('info').textContent=`${L.length}개 중 ${L.length?page*100+1:0}–${page*100+S.length}`;
+ $('prev').disabled=page===0;$('next').disabled=page>=pages-1};
+$('q').addEventListener('input',()=>{page=0;draw()});
+$('rg').addEventListener('change',()=>{page=0;draw()});
+$('tags').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tag=b.dataset.v;page=0;
+ for(const o of $('tags').children)o.setAttribute('aria-pressed',o===b);draw()});
+$('prev').addEventListener('click',()=>{page--;draw();$('list').scrollIntoView()});
+$('next').addEventListener('click',()=>{page++;draw();$('list').scrollIntoView()});
+$('tb').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;
+ try{const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}});
+draw();
+}
+</script>
+</body>
+</html>
