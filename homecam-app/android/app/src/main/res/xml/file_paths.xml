@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내보낼 파일을 잠깐 두는 앱 전용 임시 폴더만 공개 (전체 저장소는 공개하지 않음) -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="export" path="export/" />
+</paths>

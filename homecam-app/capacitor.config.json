@@ -1,0 +1,9 @@
+{
+  "appId": "com.honeyappa.jikimicam",
+  "appName": "지킴이캠",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

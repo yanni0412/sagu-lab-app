@@ -1,0 +1,87 @@
+// 안드로이드 앱 기능 연결 (화면 켜두기, 밝기, 다운로드 폴더 저장, 뒤로 가기)
+// 브라우저에서 열었을 때는 웹 표준 기능으로 대신한다.
+
+import { b64 } from './util.js';
+
+export const isNative = !!(window.Capacitor && window.Capacitor.nativePromise && window.androidBridge);
+const N = (method, opts) => window.Capacitor.nativePromise('JikimiNative', method, opts || {});
+
+let wakeLock = null;
+let wantAwake = false;
+
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => (wakeLock = null));
+    }
+  } catch {
+    /* 지원 안 함 */
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (wantAwake && !wakeLock && document.visibilityState === 'visible') requestWakeLock();
+});
+
+/** 화면이 꺼지지 않게 (카메라 폰 필수) */
+export async function keepAwake(on) {
+  wantAwake = on;
+  if (isNative) {
+    try {
+      await N('keepAwake', { on });
+      return;
+    } catch {
+      /* 아래 웹 방식으로 */
+    }
+  }
+  if (on) await requestWakeLock();
+  else if (wakeLock) {
+    wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+}
+
+/** 화면 밝기 0~1, -1 이면 시스템 기본으로 되돌림 (발열·배터리 보호) */
+export async function setBrightness(value) {
+  if (!isNative) return;
+  try {
+    await N('brightness', { value });
+  } catch {
+    /* 무시 */
+  }
+}
+
+/** 파일을 폰의 '다운로드/JikimiCam' 폴더에 저장 */
+export async function saveFile(blob, name, mime) {
+  if (isNative) {
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    const step = 512 * 1024;
+    for (let i = 0; i < buf.length || i === 0; i += step) {
+      await N('writeChunk', { name, data: b64(buf.subarray(i, i + step)), append: i > 0 });
+      if (buf.length === 0) break;
+    }
+    const r = await N('saveToDownloads', { name, mime });
+    return r && r.location ? r.location : '다운로드/JikimiCam';
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return '다운로드 폴더';
+}
+
+/** 안드로이드 뒤로 가기: 처리했으면 true 를 돌려주면 앱이 닫히지 않는다 */
+export function onBack(fn) {
+  window.__jikimiBack = () => {
+    try {
+      return !!fn();
+    } catch {
+      return false;
+    }
+  };
+}

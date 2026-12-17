@@ -1,0 +1,100 @@
+name: Build 지킴이캠 APK
+
+# homecam-app 폴더가 바뀌면 어느 브랜치든 APK를 만듭니다.
+# 결과: Actions 실행 화면 아래 Artifacts 의 "JikimiCam-apk"
+#
+# 서명:
+#  - 저장소에 ANDROID_KEYSTORE_BASE64 등 4개 Secret 이 있으면 → 그 키로 서명한 release APK
+#    (WebView 디버깅·adb run-as 가 막혀 있어 집에 두는 카메라 폰에 더 안전합니다)
+#  - 없으면 → 테스트용 debug APK (같은 디버그 키를 캐시에 보관해 '업데이트 설치'가 되게 함)
+on:
+  push:
+    paths:
+      - 'homecam-app/**'
+      - '.github/workflows/build-homecam-apk.yml'
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: homecam-app
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: JDK 21 설치
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Node.js 설치
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: npm 의존성 설치
+        run: npm ci
+
+      - name: Gradle 캐시
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: jikimi-gradle-${{ runner.os }}-${{ hashFiles('homecam-app/android/**/*.gradle*') }}
+
+      - name: 웹 화면을 android 프로젝트로 동기화
+        run: npx cap sync android
+
+      # ---------- 서명 키가 있을 때: release ----------
+      - name: 키스토어 복원
+        if: env.HAS_KEY == 'true'
+        working-directory: homecam-app/android
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > app/release.keystore
+          {
+            echo "RELEASE_STORE_FILE=release.keystore"
+            echo "RELEASE_STORE_PASSWORD=$KS_PASS"
+            echo "RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "RELEASE_KEY_PASSWORD=$KEY_PASS"
+          } > keystore.properties
+
+      - name: 서명된 release APK 빌드
+        if: env.HAS_KEY == 'true'
+        working-directory: homecam-app/android
+        run: |
+          chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../JikimiCam.apk
+          rm -f app/release.keystore keystore.properties
+
+      # ---------- 서명 키가 없을 때: debug ----------
+      - name: 디버그 서명 키 유지
+        if: env.HAS_KEY != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: jikimi-debug-keystore-v1
+
+      - name: 디버그 APK 빌드
+        if: env.HAS_KEY != 'true'
+        working-directory: homecam-app/android
+        run: |
+          chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../JikimiCam-debug.apk
+
+      - name: APK 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: JikimiCam-apk
+          path: homecam-app/JikimiCam*.apk
+          if-no-files-found: error

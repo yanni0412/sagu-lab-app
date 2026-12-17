@@ -1,0 +1,183 @@
+package com.honeyappa.jikimicam;
+
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.WindowManager;
+import android.webkit.WebView;
+
+import androidx.activity.OnBackPressedCallback;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+/**
+ * 웹 화면만으로는 안 되는 몇 가지:
+ *  - 화면 켜두기 (카메라 폰이 잠들면 영상이 멈춘다)
+ *  - 화면 밝기 낮추기 (화면 가리기 때 발열·배터리 보호)
+ *  - 받은 영상/사진을 '다운로드/JikimiCam' 폴더에 저장
+ *  - 뒤로 가기를 웹 화면이 먼저 처리
+ */
+@CapacitorPlugin(name = "JikimiNative")
+public class JikimiNativePlugin extends Plugin {
+
+    @Override
+    public void load() {
+        getActivity().getOnBackPressedDispatcher().addCallback(getActivity(), new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+                if (wv == null) {
+                    passBack(this);
+                    return;
+                }
+                wv.evaluateJavascript(
+                    "(window.__jikimiBack && window.__jikimiBack()) ? 'y' : 'n'",
+                    value -> {
+                        if (value == null || !value.contains("y")) passBack(this);
+                    }
+                );
+            }
+        });
+    }
+
+    private void passBack(OnBackPressedCallback cb) {
+        cb.setEnabled(false);
+        getActivity().getOnBackPressedDispatcher().onBackPressed();
+        cb.setEnabled(true);
+    }
+
+    @PluginMethod
+    public void keepAwake(PluginCall call) {
+        Boolean on = call.getBoolean("on", false);
+        getActivity().runOnUiThread(() -> {
+            if (on != null && on) {
+                getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } else {
+                getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+            call.resolve();
+        });
+    }
+
+    /** value: 0.0~1.0 (이 앱 화면에만 적용), 음수면 시스템 밝기로 되돌림 */
+    @PluginMethod
+    public void brightness(PluginCall call) {
+        Double v = call.getDouble("value", -1.0);
+        getActivity().runOnUiThread(() -> {
+            WindowManager.LayoutParams lp = getActivity().getWindow().getAttributes();
+            if (v == null || v < 0) {
+                lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            } else {
+                lp.screenBrightness = (float) Math.max(0.01, Math.min(1.0, v));
+            }
+            getActivity().getWindow().setAttributes(lp);
+            call.resolve();
+        });
+    }
+
+    // ---------- 파일 저장 ----------
+
+    private File exportDir() {
+        File dir = new File(getContext().getCacheDir(), "export");
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        return dir;
+    }
+
+    private static String safeName(String name) {
+        if (name == null || name.trim().isEmpty()) return "file.bin";
+        String n = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        if (n.startsWith(".")) n = "_" + n;
+        if (n.length() > 120) n = n.substring(n.length() - 120);
+        return n;
+    }
+
+    private static void copy(InputStream in, OutputStream out) throws IOException {
+        byte[] buf = new byte[64 * 1024];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+    }
+
+    /** 웹에서 base64 조각으로 보낸 파일을 앱 전용 임시 폴더에 이어 쓴다 */
+    @PluginMethod
+    public void writeChunk(PluginCall call) {
+        String name = safeName(call.getString("name"));
+        String data = call.getString("data", "");
+        Boolean append = call.getBoolean("append", false);
+        File f = new File(exportDir(), name);
+        try (FileOutputStream fos = new FileOutputStream(f, append != null && append)) {
+            fos.write(Base64.decode(data, Base64.DEFAULT));
+        } catch (Exception e) {
+            call.reject("파일 쓰기 실패: " + e.getMessage(), "IO");
+            return;
+        }
+        JSObject r = new JSObject();
+        r.put("size", f.length());
+        call.resolve(r);
+    }
+
+    /** 임시 파일을 '다운로드/JikimiCam' 으로 옮기고 임시 파일은 지운다 */
+    @PluginMethod
+    public void saveToDownloads(PluginCall call) {
+        String name = safeName(call.getString("name"));
+        String mime = call.getString("mime", "application/octet-stream");
+        File src = new File(exportDir(), name);
+        if (!src.exists()) {
+            call.reject("저장할 파일이 없습니다", "NO_FILE");
+            return;
+        }
+        JSObject ret = new JSObject();
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentResolver cr = getContext().getContentResolver();
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/JikimiCam");
+                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) throw new IOException("MediaStore insert 실패");
+                try (OutputStream os = cr.openOutputStream(uri); InputStream is = new FileInputStream(src)) {
+                    if (os == null) throw new IOException("출력 스트림 없음");
+                    copy(is, os);
+                }
+                v.clear();
+                v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                cr.update(uri, v, null, null);
+                ret.put("location", "다운로드/JikimiCam/" + name);
+            } else {
+                File dir = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dir == null) throw new IOException("저장소를 찾을 수 없습니다");
+                //noinspection ResultOfMethodCallIgnored
+                dir.mkdirs();
+                File dst = new File(dir, name);
+                try (InputStream is = new FileInputStream(src); OutputStream os = new FileOutputStream(dst)) {
+                    copy(is, os);
+                }
+                ret.put("location", dst.getAbsolutePath());
+            }
+        } catch (Exception e) {
+            call.reject("저장 실패: " + e.getMessage(), "SAVE_FAILED");
+            return;
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            src.delete();
+        }
+        call.resolve(ret);
+    }
+}

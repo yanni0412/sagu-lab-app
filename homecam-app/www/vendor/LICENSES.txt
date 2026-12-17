@@ -1,0 +1,6 @@
+이 폴더의 외부 라이브러리 (앱 안에 그대로 포함, 인터넷에서 불러오지 않음)
+
+qrcode.js  — QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT License
+             https://github.com/kazuhikoarase/qrcode-generator
+jsQR.js    — jsQR 1.4.0, Copyright (c) Cosmo Wolfe, Apache License 2.0
+             https://github.com/cozmo/jsQR
