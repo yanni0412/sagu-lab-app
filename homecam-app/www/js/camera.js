@@ -278,8 +278,18 @@ export async function mountCamera(root, { switchRole }) {
     });
   }
 
+  let starting = false;
   async function start(byUser) {
-    if (watching) return;
+    if (watching || starting) return;
+    starting = true;
+    try {
+      await startInner(byUser);
+    } finally {
+      starting = false;
+    }
+  }
+
+  async function startInner(byUser) {
     clearTimeout(retryTimer);
     if (byUser) {
       ensureAudio();
@@ -301,7 +311,7 @@ export async function mountCamera(root, { switchRole }) {
       }
       pendingNote = '';
       refresh();
-      if (bootLaunch) pushNtfy('start-failed', '폰이 다시 켜졌지만 카메라를 켜지 못했어요. 카메라 폰을 확인해 주세요.');
+      if (bootLaunch) pushNtfy('start-failed', '폰이 다시 켜졌지만 아직 카메라를 켜지 못했어요. 화면 잠금이 있다면 잠금을 풀면 바로 켜져요.');
       toast(denied ? '카메라 권한이 필요해요. 설정에서 허용해 주세요.' : '카메라를 켜지 못했어요. 다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요.', 'bad');
       return;
     }
@@ -372,8 +382,17 @@ export async function mountCamera(root, { switchRole }) {
     autoNotice.hidden = !(autoInfo && s.cam.autoStart && autoInfo.overlayNeeded && !autoInfo.overlayGranted);
     return autoInfo;
   }
-  // 안드로이드 설정 화면에서 권한을 주고 돌아오면 바로 반영
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checkAutoStart());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    // 안드로이드 설정 화면에서 권한을 주고 돌아오면 바로 반영
+    checkAutoStart();
+    // 재부팅 뒤 잠금 화면 뒤에서 켜져 카메라를 못 열었던 경우: 잠금을 풀어 화면이 보이면 바로 다시 시도
+    if (s.cam.started && !watching && !starting) {
+      clearTimeout(retryTimer);
+      retryCount = 0;
+      start(false);
+    }
+  });
 
   async function joinChannel() {
     if (ch) ch.leave();

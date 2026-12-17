@@ -73,11 +73,17 @@ function boot({ settings, fake }) {
       return {};
     },
   };
+  // 잠금 화면 뒤에서 켜진 상황: 화면이 안 보이고, 안드로이드 9+ 는 안 보이는 앱의 카메라를 막는다
+  if (fake.locked) {
+    window.__locked = true;
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (window.__locked ? 'hidden' : 'visible') });
+  }
   // 부팅 직후 첫 번째 카메라 열기는 실패 (카메라 서비스가 아직 준비 안 된 상황)
   const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
   window.__gum = 0;
   navigator.mediaDevices.getUserMedia = (c) => {
     window.__gum++;
+    if (window.__locked) return Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
     if (window.__gum === 1 && fake.failFirst) return Promise.reject(new DOMException('Could not start video source', 'NotReadableError'));
     return orig(c);
   };
@@ -149,6 +155,25 @@ try {
   await cam.getByRole('button', { name: '지켜보기 멈추기' }).click();
   await cam.waitForFunction(() => window.__fake.armed === false && !document.querySelector('.start-panel').hidden, null, { timeout: 3000 });
   ok('직접 멈추면 무장 해제 (재부팅 때 켜지지 않음)', true);
+
+  // ---------- 4-2. 잠금 화면 뒤에서 켜짐 → 잠금 풀면 바로 시작 ----------
+  await view.evaluate(() => {
+    const el = document.querySelector('#toast');
+    if (el) el.textContent = '';
+  });
+  const { page: cam3 } = await open('camera3', { ...base, role: 'camera', cam: { secret, name: '거실', started: true, autoStart: true } }, { fromBoot: true, blocked: false, failFirst: false, locked: true });
+  await cam3.waitForFunction(() => window.__gum >= 1 && !document.querySelector('.start-panel').hidden, null, { timeout: 5000 });
+  ok('잠금 화면 뒤에서는 카메라를 못 열고 기다림', (await cam3.evaluate(() => document.querySelector('.cam-preview video')?.videoWidth || 0)) === 0);
+  await cam3.evaluate(() => {
+    window.__locked = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await cam3.waitForFunction(() => document.querySelector('.cam-preview video')?.videoWidth > 0, null, { timeout: 8000 });
+  ok('잠금을 풀어 화면이 보이면 바로 지켜보기 시작', true);
+  await view.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('다시 켜져서'), null, { timeout: 15000 });
+  ok('그때 보는 폰에 재시작 알림', true);
+  await cam3.getByRole('button', { name: '설정' }).click();
+  await cam3.getByRole('button', { name: '지켜보기 멈추기' }).click();
 
   // ---------- 5. 지난 부팅 때 막혔던 경우 ----------
   const { page: cam2 } = await open('camera2', { ...base, role: 'camera', cam: { secret: crypto.randomBytes(32).toString('base64url'), started: false, autoStart: true } }, { fromBoot: false, blocked: true, failFirst: false });
