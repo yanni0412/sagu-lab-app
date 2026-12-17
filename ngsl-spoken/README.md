@@ -10,13 +10,14 @@
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | 조사 결과 + 721개 전체 단어장(검색·분류·발음 듣기). 브라우저로 열면 됨 (`ngsl-data.js`가 같은 자리에 있어야 함) |
+| `ngsl-spoken-report.html` | **HTML 보고서 (한 파일)**. 쉬운 설명, 기본 정보, 조사 결과, 데이터 문제, 721개 전체 단어장(검색·분류·발음 듣기)이 모두 들어 있어 이 파일 하나만 열면 됨 |
+| `index.html` | 위 보고서의 원본. 데이터는 `ngsl-data.js`를 따로 불러옴 (두 파일이 같은 자리에 있어야 함) |
 | `ngsl-spoken-721.csv` | 721개 통합 표 (엑셀에서 바로 열림, UTF-8) |
 | `ko_meanings.tsv` | 이 조사에서 붙인 한국어 뜻 (순위·단어·뜻) |
 | `build.py` | 원본 + 한국어 뜻을 합쳐 CSV와 `ngsl-data.js`를 만들고, 순위·단어가 서로 맞는지 검사 |
 | `source/` | 공식 사이트에서 받은 원본 파일 그대로 (NGSL-Spoken 1.2 파일 5개, 비교용 NGSL 1.2 통계, 보충 목록 SUP) |
 
-다시 만들기: `python3 ngsl-spoken/build.py`
+다시 만들기: `python3 ngsl-spoken/build.py` (CSV, `ngsl-data.js`, `ngsl-spoken-report.html`을 새로 만듦)
 
 ### `ngsl-spoken-721.csv` 열
 

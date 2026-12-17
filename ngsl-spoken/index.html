@@ -72,9 +72,18 @@ td.w button:hover{text-decoration:underline}
 details{font-size:14px;color:var(--sub);margin-top:4px}
 summary{cursor:pointer;font-size:13px}
 .pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.eli{border-left:6px solid var(--y);padding:2px 0 2px 18px}
+.eli p{font-size:17px}
+dl.info{display:grid;grid-template-columns:8em minmax(0,1fr);margin:10px 0 0}
+dl.info dt,dl.info dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+dl.info dt{font-weight:700;color:var(--sub);font-size:14px;padding-right:8px}
+.mix{display:grid;gap:12px;margin-top:10px}
+.mix div{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:12px;align-items:start;border-top:2px solid var(--ink);padding-top:8px}
+.mix b{font-size:28px;font-weight:800;line-height:1.1}
+.mix span{font-size:15px}
 footer{font-size:14px;color:var(--sub)}
 footer a{color:inherit}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}.bar{grid-template-columns:7em minmax(0,1fr) 2.8em}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}.bar{grid-template-columns:7em minmax(0,1fr) 2.8em}dl.info{grid-template-columns:6em minmax(0,1fr)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -102,10 +111,35 @@ footer a{color:inherit}
 </header>
 
 <div class="band" style="padding-block:0"><div class="wrap"><nav class="scroll" aria-label="섹션">
- <a href="#jump">구어에서 뜨는 단어</a><a href="#check">데이터 주의점</a><a href="#wm">Word Master 비교</a><a href="#list">721개 전체 목록</a><a href="#src">출처</a>
+ <a href="#about">쉬운 설명·기본 정보</a><a href="#jump">구어에서 뜨는 단어</a><a href="#mix-sec">구성</a><a href="#check">데이터 주의점</a><a href="#wm">Word Master 비교</a><a href="#list">721개 전체 목록</a><a href="#how">조사 방법</a><a href="#src">출처</a>
 </nav></div></div>
 
-<section class="band" id="jump">
+<section class="band" id="about">
+ <div class="wrap two">
+  <div>
+   <h2>쉽게 말하면</h2>
+   <div class="eli">
+    <p>영어로 수다를 떨 때 나오는 말 100개를 모아 보면, 그중 90개쯤은 이 721개 단어 안에 들어 있다는 뜻이에요.</p>
+    <p><code>be</code>(이다), <code>the</code>, <code>you</code>, <code>know</code>(있잖아), <code>yeah</code>(응)처럼 아주 쉬운 단어가 대부분입니다. 그래서 이 721개를 귀와 입에 익히면 "무슨 말인지 하나도 모르겠다"는 순간이 크게 줄어요.</p>
+    <p>단, 나머지 10%에는 이름이나 주제를 말하는 중요한 단어가 많아서, 721개만으로 모든 대화를 알아듣지는 못합니다.</p>
+   </div>
+  </div>
+  <div>
+   <h2>목록 기본 정보</h2>
+   <dl class="info">
+    <dt>이름</dt><dd>NGSL-Spoken (NGSL-S) 1.2</dd>
+    <dt>만든 사람</dt><dd>Charles Browne, Brent Culligan</dd>
+    <dt>단어 수</dt><dd>721개 (표제어 기준: <code>be</code> 하나에 am·is·are·was·were 등이 모두 들어감)</dd>
+    <dt>덮는 비율</dt><dd>대본 없는 구어 영어의 최대 90% ("up to 90%")</dd>
+    <dt>말뭉치</dt><dd>Cambridge English Corpus의 구어 부분 (NGSL 말뭉치의 구어 하위 영역 3개)</dd>
+    <dt>판 역사</dt><dd>1.0 (2013, 822개, 89%) → 1.1 (2016, 718개, 90%) → 1.2 (2017년 10월, 721개)</dd>
+    <dt>라이선스</dt><dd>CC BY-SA 4.0</dd>
+   </dl>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="jump">
  <div class="wrap">
   <h2>말할 때 순위가 크게 오르는 단어와 내려가는 단어</h2>
   <p class="lead">두 목록의 순위 차이를 보면 '말하기 영어'의 특징이 보입니다. 맞장구·감정·가족을 나타내는 단어는 올라가고, 글에서 자주 쓰는 딱딱한 단어는 내려갑니다.</p>
@@ -113,6 +147,17 @@ footer a{color:inherit}
    <div class="rows"><h3>회화에서 올라가는 단어 (회화 순위 ← 일반 순위)</h3><div class="jump" id="up"></div></div>
    <div class="rows"><h3>회화에서 내려가는 단어 (회화 순위 ← 일반 순위)</h3><div class="jump" id="down"></div>
     <p class="note" style="margin-top:12px">막대는 0~2,809위 축 위에서 두 순위 사이를 이은 것입니다. 길수록 차이가 큽니다.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="mix-sec">
+ <div class="wrap">
+  <h2>721개는 어떤 단어로 이루어졌나</h2>
+  <p class="lead">명사가 가장 많지만, 동사·부사·전치사 같은 문장의 뼈대 단어 비중이 큽니다. 분류 태그는 이 조사에서 붙인 것입니다.</p>
+  <div class="two">
+   <div class="rows"><h3>첫 번째 품사 기준 단어 수</h3><div class="bars" id="pos"></div></div>
+   <div class="rows"><h3>성격별 분류 (겹칠 수 있음)</h3><div class="mix" id="mix"></div></div>
   </div>
  </div>
 </section>
@@ -132,7 +177,7 @@ footer a{color:inherit}
  </div>
 </section>
 
-<section class="band" id="wm">
+<section class="band alt" id="wm">
  <div class="wrap">
   <h2>『Word Master 하이퍼 2000』과는 거의 겹치지 않는다</h2>
   <p class="lead">저장소의 영단어 깜빡이(DAY 01~07, 표제어와 파생어 280개)와 비교하면 겹치는 단어가 5개(1.8%)뿐입니다. Word Master는 독해·시험용 어려운 단어이고, NGSL-Spoken은 말하기의 뼈대가 되는 쉬운 단어입니다. 둘은 대신할 수 있는 관계가 아니라 서로 채워 주는 관계입니다.</p>
@@ -141,7 +186,7 @@ footer a{color:inherit}
  </div>
 </section>
 
-<section class="band alt" id="list">
+<section class="band" id="list">
  <div class="wrap">
   <h2>721개 전체 목록</h2>
   <p>단어를 누르면 발음을 들을 수 있습니다(브라우저 음성). 순위는 회화 순위, 'NGSL'은 일반 영어 목록에서의 순위입니다. 한국어 뜻과 분류 태그는 이 조사에서 붙였습니다.</p>
@@ -159,6 +204,20 @@ footer a{color:inherit}
    </table>
   </div>
   <div class="pager"><button id="prev" type="button">이전 100개</button><span id="info" class="note" aria-live="polite"></span><button id="next" type="button">다음 100개</button></div>
+ </div>
+</section>
+
+<section class="band alt" id="how">
+ <div class="wrap">
+  <h2>어떻게 조사했나</h2>
+  <ol class="warn">
+   <li><b>공식 파일을 직접 받았다.</b> newgeneralservicelist.com에서 NGSL-Spoken 1.2 파일 5개(알파벳순 목록, 통계, 쉬운 영어 풀이, 변화형 2종)와 비교용 NGSL 1.2 통계·보충 목록(SUP)을 2026-12-16에 내려받았습니다.</li>
+   <li><b>파일끼리 맞춰 봤다.</b> 5개 파일에 같은 721개가 들어 있는지, 순위가 1~721까지 한 번씩 있는지 검사했습니다. 그 과정에서 위의 데이터 문제를 찾았습니다.</li>
+   <li><b>한국어 뜻과 분류는 직접 붙였다.</b> 회화에서 자주 쓰는 뜻을 앞에 두고, 구어 표현은 괄호로 달았습니다. 뜻이 많은 기본 동사(get, take, make, put)는 대표 뜻만 넣었으니 사람이 한 번 검토하면 좋습니다.</li>
+   <li><b>일반 영어와 비교했다.</b> 같은 단어의 NGSL 순위와 회화 순위 차이로 '말할 때 뜨는 단어'를 골랐습니다.</li>
+   <li><b>저장소 단어장과 비교했다.</b> 영단어 깜빡이 DAY 01~07의 표제어·파생어 280개와 겹치는 단어를 셌습니다.</li>
+  </ol>
+  <p class="note" style="margin-top:12px">저장소의 <code>ngsl-spoken/</code> 폴더에 통합 표(<code>ngsl-spoken-721.csv</code>), 한국어 뜻(<code>ko_meanings.tsv</code>), 원본 파일(<code>source/</code>), 다시 만드는 스크립트(<code>build.py</code>)가 있습니다.</p>
  </div>
 </section>
 
@@ -213,6 +272,16 @@ $('next').addEventListener('click',()=>{page++;draw();$('list').scrollIntoView()
 $('tb').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;
  try{const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}});
 draw();
+
+// 품사 분포
+const PN={'n.':'명사','v.':'동사','a.':'형용사','ad.':'부사','prep.':'전치사','pron.':'대명사','num.':'수사','det.':'한정사','conj.':'접속사','aux.':'조동사','int.':'감탄사','art.':'관사'};
+const pc={};D.forEach(x=>{const p=x.ko.split(' ')[0];pc[p]=(pc[p]||0)+1});
+const pe=Object.entries(pc).sort((a,b)=>b[1]-a[1]);
+$('pos').innerHTML=pe.map(([p,n],i)=>`<div class="bar${i<2?' hi':''}"><span>${esc(PN[p]||p)}</span><i style="width:${n/pe[0][1]*100}%"></i><em>${n}</em></div>`).join('');
+
+// 성격별 분류
+const MX=[['회화표현','말을 잇거나 맞장구칠 때: well, like, right, yeah, okay, actually, basically, anyway …'],['숫자','one, 그리고 two ~ million (보충 목록 SUP)'],['영국식','pound, bloody, lovely, holiday, council, shall …'],['녹취표시','pause, unclear, laughter, breath, cough (laugh, noise는 의심)']];
+$('mix').innerHTML=MX.map(([k,d])=>`<div><b>${D.filter(x=>x.tags.some(t=>t.startsWith(k))).length}</b><span><strong>${k}</strong><br>${esc(d)}</span></div>`).join('');
 }
 </script>
 </body>

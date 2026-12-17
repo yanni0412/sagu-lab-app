@@ -1,7 +1,8 @@
 """NGSL-Spoken 1.2 (721개) 조사용 통합 표 만들기.
 
 공식 원본(source/)과 한국어 뜻(ko_meanings.tsv)을 합쳐서
-ngsl-spoken-721.csv(엑셀용 표)와 ngsl-data.js(index.html 보기 페이지용)를 만든다.
+ngsl-spoken-721.csv(엑셀용 표), ngsl-data.js(index.html 보기 페이지용),
+ngsl-spoken-report.html(데이터를 안에 넣은 한 파일짜리 보고서)을 만든다.
 
     python3 ngsl-spoken/build.py
 """
@@ -110,6 +111,14 @@ def main():
         "/* NGSL-Spoken 1.2 (Browne & Culligan, CC BY-SA 4.0) + 한국어 뜻. build.py가 만든 파일 */\n"
         "window.NGSL=[\n" + ",\n".join(json.dumps(s, ensure_ascii=False) for s in slim) + "\n];\n",
         encoding="utf-8")
+
+    # 한 파일로 열 수 있는 보고서: index.html의 데이터 스크립트를 안에 직접 넣는다
+    page = (HERE / "index.html").read_text(encoding="utf-8")
+    data = (HERE / "ngsl-data.js").read_text(encoding="utf-8")
+    tag = '<script src="ngsl-data.js"></script>'
+    assert page.count(tag) == 1 and "</script" not in data
+    (HERE / "ngsl-spoken-report.html").write_text(
+        page.replace(tag, "<script>\n" + data + "</script>"), encoding="utf-8")
 
     # 요약 통계 (보고서용)
     pos = collections.Counter(x["pos"] for x in rows)

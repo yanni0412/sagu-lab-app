@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NGSL-Spoken 721 조사</title>
+<meta name="claude:search" content="NGSL-Spoken 1.2 회화 영어 고빈도 단어 721개를 조사한 보고서 겸 단어장입니다. 일반 영어 순위와의 비교, 구어에서 순위가 크게 오르는 단어, 원본 데이터의 오류와 주의점을 보여 주고, 721개 전체를 한국어 뜻과 함께 검색·필터하고 발음을 들을 수 있습니다. 흰 바탕에 노란 강조가 들어간 리포트형 페이지입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--sub:light-dark(#4a5562,#a3adb8);--line:light-dark(#dfe3e8,#2a3139);--soft:light-dark(#f4f6f8,#171c22);--y:#ffd84a;--yink:#101418;--bar:light-dark(#3c4652,#c3ccd5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;font-weight:800;margin:0 0 14px;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:800;margin:0 0 10px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:17px;color:var(--sub)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.key{background:var(--y);color:var(--yink);padding:22px 24px;display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap;margin:18px 0}
+.key b{font-size:clamp(56px,9vw,88px);line-height:.9;font-weight:800}
+.key span{font-size:16px;font-weight:600;max-width:26ch}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.figs div{border-top:2px solid var(--ink);padding-top:8px}
+.figs b{display:block;font-size:28px;font-weight:800}
+.figs small{color:var(--sub);font-size:13px;line-height:1.35;display:block}
+.chart h3,.rows h3{font-size:16px;margin:0 0 4px}
+.note{font-size:13px;color:var(--sub)}
+.bars{display:grid;gap:8px;margin:14px 0 6px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:26px;background:var(--bar)}
+.bar.hi i{background:var(--y)}
+.bar em{font-style:normal;font-weight:700;text-align:right}
+nav.scroll{display:flex;gap:6px;white-space:nowrap;border-block:1px solid var(--line);padding-block:8px}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;font-weight:600;font-size:15px}
+nav.scroll a:hover{background:var(--soft)}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.jump{display:grid;gap:6px;margin-top:10px}
+.jump div{display:grid;grid-template-columns:6.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
+.jump .w{font-weight:700}
+.jump .track{position:relative;height:16px;background:var(--soft)}
+.jump .track i{position:absolute;top:0;bottom:0;background:var(--bar)}
+.jump .n{text-align:right;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.alt{background:var(--soft)}
+ol.warn{padding-left:1.3em;margin:10px 0 0;display:grid;gap:10px;max-width:80ch}
+ol.warn b{font-weight:700}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--soft);padding:1px 5px;overflow-wrap:anywhere}
+.alt code{background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips span{border:1px solid var(--line);padding:6px 10px;font-weight:700}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);min-height:44px;padding:8px 12px}
+input{flex:1 1 220px}
+button{cursor:pointer;font-weight:600}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--sub);font-weight:600}
+td.r,td.g{font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap}
+td.w button{border:0;padding:0;min-height:0;background:none;font-weight:800;font-size:17px;text-align:left}
+td.w button:hover{text-decoration:underline}
+.tg{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;margin:3px 4px 0 0;background:var(--soft);color:var(--sub)}
+.tg.t{background:var(--y);color:var(--yink)}
+details{font-size:14px;color:var(--sub);margin-top:4px}
+summary{cursor:pointer;font-size:13px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.eli{border-left:6px solid var(--y);padding:2px 0 2px 18px}
+.eli p{font-size:17px}
+dl.info{display:grid;grid-template-columns:8em minmax(0,1fr);margin:10px 0 0}
+dl.info dt,dl.info dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+dl.info dt{font-weight:700;color:var(--sub);font-size:14px;padding-right:8px}
+.mix{display:grid;gap:12px;margin-top:10px}
+.mix div{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:12px;align-items:start;border-top:2px solid var(--ink);padding-top:8px}
+.mix b{font-size:28px;font-weight:800;line-height:1.1}
+.mix span{font-size:15px}
+footer{font-size:14px;color:var(--sub)}
+footer a{color:inherit}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}.bar{grid-template-columns:7em minmax(0,1fr) 2.8em}dl.info{grid-template-columns:6em minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>대본 없는 영어 회화의 최대 90%를 단어 721개가 차지한다</h1>
+   <p class="lead">NGSL-Spoken 1.2(Browne &amp; Culligan, 2017년판)를 공식 원본 파일 5개로 직접 확인했습니다. 721개 모두에 한국어 뜻을 붙이고, 일반 영어 목록과 비교하고, 원본 데이터의 오류까지 점검했습니다.</p>
+   <div class="key"><b>721</b><span>단어(표제어)로 대본 없는 회화 영어의 최대 90%를 덮는다 (공식 설명)</span></div>
+   <div class="figs">
+    <div><b>89%</b><small>643개는 일반 영어(NGSL) 상위 1,000위 안의 단어</small></div>
+    <div><b>39</b><small>yeah·okay·actually처럼 말을 잇거나 맞장구칠 때 쓰는 회화 표현</small></div>
+    <div><b>7</b><small>pause·unclear처럼 녹음 기록 표시가 단어로 섞인 항목</small></div>
+   </div>
+  </div>
+  <div class="chart">
+   <h3>721개가 일반 영어 목록(NGSL 1.2, 2,809개)에서는 몇 위인가</h3>
+   <p class="note">대부분은 원래 아주 흔한 단어이고, 일부만 말할 때 유난히 많이 쓰여서 올라온 단어입니다.</p>
+   <div class="bars" id="bands"></div>
+   <p class="note">숫자 24개(two~million)는 NGSL 본 목록이 아니라 보충 목록(SUP)에 들어 있습니다.</p>
+  </div>
+ </div>
+</header>
+
+<div class="band" style="padding-block:0"><div class="wrap"><nav class="scroll" aria-label="섹션">
+ <a href="#about">쉬운 설명·기본 정보</a><a href="#jump">구어에서 뜨는 단어</a><a href="#mix-sec">구성</a><a href="#check">데이터 주의점</a><a href="#wm">Word Master 비교</a><a href="#list">721개 전체 목록</a><a href="#how">조사 방법</a><a href="#src">출처</a>
+</nav></div></div>
+
+<section class="band" id="about">
+ <div class="wrap two">
+  <div>
+   <h2>쉽게 말하면</h2>
+   <div class="eli">
+    <p>영어로 수다를 떨 때 나오는 말 100개를 모아 보면, 그중 90개쯤은 이 721개 단어 안에 들어 있다는 뜻이에요.</p>
+    <p><code>be</code>(이다), <code>the</code>, <code>you</code>, <code>know</code>(있잖아), <code>yeah</code>(응)처럼 아주 쉬운 단어가 대부분입니다. 그래서 이 721개를 귀와 입에 익히면 "무슨 말인지 하나도 모르겠다"는 순간이 크게 줄어요.</p>
+    <p>단, 나머지 10%에는 이름이나 주제를 말하는 중요한 단어가 많아서, 721개만으로 모든 대화를 알아듣지는 못합니다.</p>
+   </div>
+  </div>
+  <div>
+   <h2>목록 기본 정보</h2>
+   <dl class="info">
+    <dt>이름</dt><dd>NGSL-Spoken (NGSL-S) 1.2</dd>
+    <dt>만든 사람</dt><dd>Charles Browne, Brent Culligan</dd>
+    <dt>단어 수</dt><dd>721개 (표제어 기준: <code>be</code> 하나에 am·is·are·was·were 등이 모두 들어감)</dd>
+    <dt>덮는 비율</dt><dd>대본 없는 구어 영어의 최대 90% ("up to 90%")</dd>
+    <dt>말뭉치</dt><dd>Cambridge English Corpus의 구어 부분 (NGSL 말뭉치의 구어 하위 영역 3개)</dd>
+    <dt>판 역사</dt><dd>1.0 (2013, 822개, 89%) → 1.1 (2016, 718개, 90%) → 1.2 (2017년 10월, 721개)</dd>
+    <dt>라이선스</dt><dd>CC BY-SA 4.0</dd>
+   </dl>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="jump">
+ <div class="wrap">
+  <h2>말할 때 순위가 크게 오르는 단어와 내려가는 단어</h2>
+  <p class="lead">두 목록의 순위 차이를 보면 '말하기 영어'의 특징이 보입니다. 맞장구·감정·가족을 나타내는 단어는 올라가고, 글에서 자주 쓰는 딱딱한 단어는 내려갑니다.</p>
+  <div class="two">
+   <div class="rows"><h3>회화에서 올라가는 단어 (회화 순위 ← 일반 순위)</h3><div class="jump" id="up"></div></div>
+   <div class="rows"><h3>회화에서 내려가는 단어 (회화 순위 ← 일반 순위)</h3><div class="jump" id="down"></div>
+    <p class="note" style="margin-top:12px">막대는 0~2,809위 축 위에서 두 순위 사이를 이은 것입니다. 길수록 차이가 큽니다.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="mix-sec">
+ <div class="wrap">
+  <h2>721개는 어떤 단어로 이루어졌나</h2>
+  <p class="lead">명사가 가장 많지만, 동사·부사·전치사 같은 문장의 뼈대 단어 비중이 큽니다. 분류 태그는 이 조사에서 붙인 것입니다.</p>
+  <div class="two">
+   <div class="rows"><h3>첫 번째 품사 기준 단어 수</h3><div class="bars" id="pos"></div></div>
+   <div class="rows"><h3>성격별 분류 (겹칠 수 있음)</h3><div class="mix" id="mix"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="check">
+ <div class="wrap">
+  <h2>원본 데이터에서 찾은 문제 6가지</h2>
+  <p>그대로 외우거나 그대로 프로그램에 넣기 전에 알아 둘 점입니다. 공식 파일 5개를 서로 맞춰 보고 찾았습니다.</p>
+  <ol class="warn">
+   <li><b>녹음 기록 표시가 단어로 섞였다.</b> 말뭉치를 글로 옮길 때 넣는 <code>[pause]</code> <code>[unclear]</code> <code>[laughter]</code> <code>[breath]</code> <code>[cough]</code> 표시가 각각 24·26·131·307·438위에 올라 있습니다. <code>laugh</code>(80위)와 <code>noise</code>(646위)에도 섞였을 수 있습니다. pause·unclear 같은 단어 자체는 실제 영어지만, 이 순위는 녹음 표시 때문에 부풀려진 것이라 회화 필수 단어로 보기는 어렵습니다.</li>
+   <li><b>true가 엑셀에서 TRUE로 바뀌었다.</b> 통계 파일에서 순위·빈도 칸이 <code>#N/A</code>입니다. 1~721위 중 337위 한 자리만 비어 있어서 true를 337위로 넣었습니다(추정).</li>
+   <li><b>머리말 설명이 목록과 다르다.</b> 단어 목록 파일 머리말에는 mum, bye, ave, calculator가 들어 있다고 적혀 있지만 721개 안에 하나도 없습니다. 예전 판의 설명이 남은 것으로 보입니다.</li>
+   <li><b>a의 영어 풀이가 틀렸다.</b> 쉬운 영어 풀이 파일에서 관사 a의 뜻이 "something that is being considered"로 되어 있습니다.</li>
+   <li><b>빈도 숫자(SFI·U)가 순위와 맞지 않는다.</b> 이웃한 순위 719쌍 중 355쌍에서 아래 순위의 빈도가 더 큽니다. 순위는 회화 말뭉치 기준, 빈도 값은 다른 기준으로 보입니다. 순위만 믿고, 빈도 값으로 덮는 비율(커버리지)을 계산하면 안 됩니다.</li>
+   <li><b>'90%'는 최대치다.</b> 공식 표현이 "up to 90%"이고, 녹음 표시까지 단어로 셌으므로 실제로 알아듣는 체감은 그보다 낮을 수 있습니다. 또 표제어 기준이라 be 하나에 am·is·are·was·were 등이 모두 들어갑니다.</li>
+  </ol>
+ </div>
+</section>
+
+<section class="band alt" id="wm">
+ <div class="wrap">
+  <h2>『Word Master 하이퍼 2000』과는 거의 겹치지 않는다</h2>
+  <p class="lead">저장소의 영단어 깜빡이(DAY 01~07, 표제어와 파생어 280개)와 비교하면 겹치는 단어가 5개(1.8%)뿐입니다. Word Master는 독해·시험용 어려운 단어이고, NGSL-Spoken은 말하기의 뼈대가 되는 쉬운 단어입니다. 둘은 대신할 수 있는 관계가 아니라 서로 채워 주는 관계입니다.</p>
+  <div class="chips" id="wmchips"></div>
+  <p class="note">DAY 08 이후가 추가되면 겹치는 단어가 늘 수 있습니다.</p>
+ </div>
+</section>
+
+<section class="band" id="list">
+ <div class="wrap">
+  <h2>721개 전체 목록</h2>
+  <p>단어를 누르면 발음을 들을 수 있습니다(브라우저 음성). 순위는 회화 순위, 'NGSL'은 일반 영어 목록에서의 순위입니다. 한국어 뜻과 분류 태그는 이 조사에서 붙였습니다.</p>
+  <div class="ctrl">
+   <input id="q" type="search" placeholder="영어 또는 한국어로 찾기" aria-label="단어 찾기">
+   <select id="rg" aria-label="순위 범위">
+    <option value="0">전체 순위</option><option value="1">1–100위</option><option value="2">101–300위</option><option value="3">301–500위</option><option value="4">501–721위</option>
+   </select>
+  </div>
+  <div class="seg" id="tags" role="group" aria-label="분류"></div>
+  <div class="scroll" style="margin-top:12px">
+   <table class="stack">
+    <thead><tr><th>순위</th><th>단어</th><th>뜻</th><th>NGSL</th></tr></thead>
+    <tbody id="tb"></tbody>
+   </table>
+  </div>
+  <div class="pager"><button id="prev" type="button">이전 100개</button><span id="info" class="note" aria-live="polite"></span><button id="next" type="button">다음 100개</button></div>
+ </div>
+</section>
+
+<section class="band alt" id="how">
+ <div class="wrap">
+  <h2>어떻게 조사했나</h2>
+  <ol class="warn">
+   <li><b>공식 파일을 직접 받았다.</b> newgeneralservicelist.com에서 NGSL-Spoken 1.2 파일 5개(알파벳순 목록, 통계, 쉬운 영어 풀이, 변화형 2종)와 비교용 NGSL 1.2 통계·보충 목록(SUP)을 2026-12-16에 내려받았습니다.</li>
+   <li><b>파일끼리 맞춰 봤다.</b> 5개 파일에 같은 721개가 들어 있는지, 순위가 1~721까지 한 번씩 있는지 검사했습니다. 그 과정에서 위의 데이터 문제를 찾았습니다.</li>
+   <li><b>한국어 뜻과 분류는 직접 붙였다.</b> 회화에서 자주 쓰는 뜻을 앞에 두고, 구어 표현은 괄호로 달았습니다. 뜻이 많은 기본 동사(get, take, make, put)는 대표 뜻만 넣었으니 사람이 한 번 검토하면 좋습니다.</li>
+   <li><b>일반 영어와 비교했다.</b> 같은 단어의 NGSL 순위와 회화 순위 차이로 '말할 때 뜨는 단어'를 골랐습니다.</li>
+   <li><b>저장소 단어장과 비교했다.</b> 영단어 깜빡이 DAY 01~07의 표제어·파생어 280개와 겹치는 단어를 셌습니다.</li>
+  </ol>
+  <p class="note" style="margin-top:12px">저장소의 <code>ngsl-spoken/</code> 폴더에 통합 표(<code>ngsl-spoken-721.csv</code>), 한국어 뜻(<code>ko_meanings.tsv</code>), 원본 파일(<code>source/</code>), 다시 만드는 스크립트(<code>build.py</code>)가 있습니다.</p>
+ </div>
+</section>
+
+<footer class="band" id="src">
+ <div class="wrap">
+  <p><b>출처</b> Browne, C., &amp; Culligan, B. (2013). <i>The New General Service List – Spoken</i> (ver. 1.2, 2017). <a href="https://www.newgeneralservicelist.com/ngsl-spoken">newgeneralservicelist.com/ngsl-spoken</a> · 비교용 NGSL 1.2 순위와 보충 목록(SUP)도 같은 사이트의 파일입니다.</p>
+  <p><b>라이선스</b> 원본은 CC BY-SA 4.0입니다. 한국어 뜻, 분류 태그, 오류 점검은 이 조사에서 더했으며 같은 라이선스를 따릅니다. 분류 태그(회화표현·영국식·녹취표시)는 조사자의 판단입니다.</p>
+ </div>
+</footer>
+
+<script>
+/* NGSL-Spoken 1.2 (Browne & Culligan, CC BY-SA 4.0) + 한국어 뜻. build.py가 만든 파일 */
+window.NGSL=[
+[1, "be", "v. ~이다; 있다, 존재하다 aux. (진행형·수동태를 만듦)", "", 2, "used to show the identity of a thing", "am m is isn s are re aren ain been was wasn were weren being bein beings"],
+[2, "the", "art. 그 (정관사)", "", 1, "used to point to something already mentioned", ""],
+[3, "you", "pron. 너, 당신; (일반적인) 사람", "", 10, "used to refer to the person the speaker is addressing", "y ye your yours"],
+[4, "and", "conj. 그리고, ~와", "", 3, "used to join words or groups of words", "ands"],
+[5, "it", "pron. 그것; (날씨·시간·상황을 말할 때 쓰는) 비인칭 주어", "", 9, "a thing that has been previously mentioned", "its"],
+[6, "to", "prep. ~로, ~에게 (to부정사) ~하기, ~하려고", "", 5, "used to indicate place or direction", ""],
+[7, "a", "art. 하나의, 어떤 (부정관사, 모음 앞에서는 an)", "", 6, "something that is being considered", "an"],
+[8, "have", "v. 가지다; 먹다; 겪다 aux. (완료) ~했다 (have to ~해야 한다)", "", 8, "to own, possess, or hold something", "haven ve has hasn had hadn d having hafta"],
+[9, "of", "prep. ~의; ~ 중에서", "", 4, "belonging to or connected with something", ""],
+[10, "do", "v. 하다 aux. (의문문·부정문·강조)", "", 21, "to perform an action or activity; to work on something", "does don doesn did didn doing done doin"],
+[11, "not", "ad. ~ 아니다, ~ 않다", "", 14, "used to make an expression negative", "t"],
+[12, "that", "pron. 그것, 저것 conj. ~라는 것 (관계대명사) ~하는", "", 15, "used to identify a specific person, thing, fact or idea", "those"],
+[13, "they", "pron. 그들, 그것들; (일반적인) 사람들", "", 13, "used to refer to two or more people, animals, or things", "them em their theirs"],
+[14, "we", "pron. 우리", "", 16, "used to refer to the speaker and another person as the subject", "us our ours"],
+[15, "in", "prep. ~ 안에; (시간) ~에, ~ 후에", "", 7, "used to indicate being inside of or surrounded by something else", "ins"],
+[16, "he", "pron. 그, 그 남자", "", 11, "used to refer to a male person that is the subject", "him im his"],
+[17, "know", "v. 알다 (you know 있잖아, 말을 이어 갈 때)", "회화표현", 41, "to have in your mind, be aware of something", "knows knew knowing known"],
+[18, "get", "v. 얻다, 받다; ~하게 되다; 도착하다; 이해하다", "", 43, "to obtain, receive or be given something", "gets got getting gotten gettin gotta"],
+[19, "go", "v. 가다; ~하게 되다; (구어) 말하다 (and he goes ~ 그러니까 걔가 ~라고 해)", "", 31, "to move or travel from one place to another", "goes went going gone goin gonna"],
+[20, "so", "ad. 아주, 너무; 그렇게 conj. 그래서", "회화표현", 32, "to a  degree that is suggested or stated", ""],
+[21, "this", "pron. 이것 det. 이", "", 19, "used to identify a specific person, thing, or idea that is close", "these"],
+[22, "but", "conj. 하지만, 그런데", "", 25, "used to contrast a statement with a to previous one", "buts"],
+[23, "on", "prep. ~ 위에; (날짜·요일) ~에; ~에 관해 ad. 계속", "", 17, "touching and being supported or physically in contact by something", ""],
+[24, "pause", "n. 멈춤, (말의) 쉼 v. 잠시 멈추다 ※녹취 표시 [pause]", "녹취표시", 649, "a temporary stop : a period of time in which something is stopped before it is started again", "pauses paused pausing"],
+[25, "I", "pron. 나", "", 20, "the person who is speaking or writing", "me my"],
+[26, "unclear", "a. 불분명한, 확실치 않은 ※녹취 표시 [unclear]", "녹취표시", 887, "not easy to understand", ""],
+[27, "for", "prep. ~을 위해; ~ 동안; ~에 대해", "", 12, "indicating the purpose or need of something", ""],
+[28, "think", "v. 생각하다; ~인 것 같다 (I think ~)", "", 47, "to believe or have a particular idea", "thinks thought thinking thoughts"],
+[29, "like", "prep. ~처럼 v. 좋아하다 (구어) 막, 뭐랄까 (be like ~라고 하더라)", "회화표현", 45, "to find something agreeable or enjoyable", "likes liked liking"],
+[30, "there", "ad. 거기에 (there is/are ~이 있다)", "", 40, "in that place or position, at that location", ""],
+[31, "will", "aux. ~할 것이다; ~할게", "", 28, "expressing the future, to say something is expected to happen", "wills willed willing won ll"],
+[32, "say", "v. 말하다; (글·표지에) ~라고 쓰여 있다", "", 30, "to use your voice to express something with words", "says said saying sayings"],
+[33, "she", "pron. 그녀", "", 24, "used to refer to a female that is the subject", "her hers"],
+[34, "what", "pron. 무엇; ~하는 것 det. 무슨", "", 51, "asking for information about someone or something", ""],
+[35, "just", "ad. 그냥, 단지; 방금; 딱", "회화표현", 64, "exactly, to an exact degree or manner", ""],
+[36, "well", "ad. 잘 int. 음, 글쎄, 자 a. 건강한", "회화표현", 61, "in a successful way, in a good or satisfactory way", "wells welled welling"],
+[37, "one", "num. 하나 pron. (앞에 나온) 것; 사람", "숫자", 35, "the number 1, a single person or thing", "ones"],
+[38, "with", "prep. ~와 함께; ~을 가지고", "", 18, "used to express that people or things are together", ""],
+[39, "if", "conj. 만약 ~라면; ~인지 아닌지", "", 34, "introducing a condition for something to happen", "ifs"],
+[40, "at", "prep. (장소·시점) ~에서, ~에", "", 23, "used to indicate place, location, or arrival", ""],
+[41, "all", "det. 모든 pron. 전부 ad. 완전히", "", 33, "the whole, entire or total amount", ""],
+[42, "about", "prep. ~에 대해 ad. 약, 대략", "", 37, "on the subject of, or concerning something", ""],
+[43, "or", "conj. 또는; 그렇지 않으면", "", 29, "used to link alternatives, to introduce another choice", ""],
+[44, "as", "prep. ~로서 conj. ~할 때; ~ 때문에; ~처럼 (as ~ as ~만큼)", "", 22, "used to refer to the same degree or amount", ""],
+[45, "would", "aux. ~할 텐데; ~하곤 했다 (공손) ~해 주시겠어요?", "", 36, "indicating someone thinking about what will happen", "wouldn"],
+[46, "then", "ad. 그때; 그러고 나서; 그럼", "", 71, "at that time, at the time mentioned, after that", ""],
+[47, "because", "conj. ~ 때문에", "", 62, "for a reason", "cos"],
+[48, "right", "a. 옳은; 오른쪽의 ad. 바로 int. 그렇지, 좋아 (문장 끝) 그렇지?", "회화표현", 92, "to be true, correct or acceptable", "rights righted righting righter"],
+[49, "can", "aux. ~할 수 있다; ~해도 된다", "", 38, "to be able to do something", "cans canned canning cannot"],
+[50, "no", "det. ~이 없는 int. 아니(요)", "회화표현", 60, "not at all, in a way that shows a negative response", ""],
+[51, "up", "ad. 위로; 완전히 (eat up 다 먹다) prep. ~ 위쪽으로", "", 52, "to move towards a high place from a lower one", "ups upped upping"],
+[52, "mean", "v. 의미하다; ~할 작정이다 (I mean 내 말은)", "회화표현", 95, "to have in mind as your purpose or intention", "means meaning meant meanings meaner meanest"],
+[53, "out", "ad. 밖으로; 완전히; 없어져서", "", 55, "in a direction or movement away from the inside or center", "outs outed outing outings"],
+[54, "see", "v. 보다; 알다, 이해하다; 만나다 (I see 알겠어)", "", 50, "to notice or become aware of with the eyes", "sees saw seeing seen"],
+[55, "thing", "n. 것, 일, 물건; 상황", "", 87, "an object, animal, or quality doesn't have a specific name", "things"],
+[56, "yes", "int. 네, 응", "회화표현", 228, "used to give a positive answer or reply to a question, request, or offer", "yeses"],
+[57, "when", "ad. 언제 conj. ~할 때", "", 46, "at what time, at, in, during which, how soon", ""],
+[58, "really", "ad. 정말, 진짜로 (반응) 그래?", "회화표현", 104, "very or very much", ""],
+[59, "want", "v. 원하다, ~하고 싶다", "", 76, "to desire or wish for", "wants wanted wanting wanna"],
+[60, "come", "v. 오다; (상대 쪽으로) 가다", "", 65, "to move toward someone, to approach", "comes came coming cometh"],
+[61, "now", "ad. 지금; 자 (화제를 바꿀 때)", "", 70, "at the present time or moment", ""],
+[62, "some", "det. 약간의, 어떤 pron. 일부", "", 53, "used to refer to an unspecified amount or number", ""],
+[63, "good", "a. 좋은; 잘하는 n. 이익", "", 56, "of high quality", "goodest"],
+[64, "from", "prep. ~에서(부터); ~ 출신의", "", 26, "indicating the starting point of motion or action", ""],
+[65, "time", "n. 시간; 때; ~번, 회", "", 49, "something measured in minutes, hours, days, etc.", "times timed timing"],
+[66, "people", "n. 사람들", "", 57, "human beings in general, plural of person", "peoples peopled peopling"],
+[67, "very", "ad. 매우, 아주", "", 63, "to a high degree", ""],
+[68, "yeah", "int. 응, 그래 (yes의 구어)", "회화표현", 976, "yes", ""],
+[69, "make", "v. 만들다; ~하게 하다; (돈을) 벌다", "", 48, "to build, create, or produce something", "makes made making"],
+[70, "look", "v. 보다; ~해 보이다 n. 봄; 외모", "", 75, "to direct one's gaze in a particular direction", "looks looked looking"],
+[71, "two", "num. 둘, 2", "숫자", "", "the number 2", "twos"],
+[72, "take", "v. 가져가다, 데려가다; (시간이) 걸리다; 받다", "", 59, "to carry or move with one's hands, to reach for", "takes took taking taken"],
+[73, "here", "ad. 여기에; 자, 여기 있어", "", 98, "in this place, at this location or position", ""],
+[74, "which", "pron. 어느 것 (관계대명사) ~하는 det. 어느", "", 39, "what one or ones of a group, one or more people or things", ""],
+[75, "could", "aux. ~할 수 있었다; ~할 수도 있다 (공손) ~해 주실래요?", "", 66, "used as the past tense of can, to indicate possibility", "couldn coulda"],
+[76, "work", "v. 일하다; 작동하다; 효과가 있다 n. 일, 직장", "", 67, "to have a job or activity involving mental or physical effort", "works worked working workings"],
+[77, "more", "det. 더 많은 ad. 더", "", 42, "greater in amount, number, or size", ""],
+[78, "who", "pron. 누구 (관계대명사) ~하는 (사람)", "", 44, "what or which person or people, to ask about, talking about", "whom whose"],
+[79, "other", "det. 다른 pron. 다른 것[사람]", "", 54, "used to mention a person or thing is different from already mentioned", "others"],
+[80, "laugh", "v. 웃다 n. 웃음 ※녹취 표시 [laugh]가 섞였을 수 있음", "녹취표시?", 620, "to show that you are happy or that you think something is funny by smiling and making a sound from your throat", "laughs laughed laughing"],
+[81, "where", "ad. 어디에 conj. ~하는 곳", "", 86, "to be in at or in what place?", ""],
+[82, "use", "v. 사용하다 n. 사용; 쓸모 (used to ~하곤 했다)", "", 68, "to do something with another thing", "uses used using"],
+[83, "something", "pron. 무언가, 어떤 것", "", 138, "a thing that is not yet know, specified or named", ""],
+[84, "how", "ad. 어떻게; 얼마나", "", 93, "by what means or manner?", "hows"],
+[85, "back", "ad. 뒤로; 다시, 제자리로 n. 등; 뒤쪽", "", 94, "the rear surface of something", "backs backed backing"],
+[86, "year", "n. 해, 년; (나이) ~살", "", 58, "a unit of time equal to 12 months or 365 days", "years"],
+[87, "by", "prep. ~에 의해; ~ 옆에; ~까지", "", 27, "close to or next to, up to and beyond, beside a place", ""],
+[88, "any", "det. 어떤; 조금이라도; 아무 ~나", "", 83, "used to refer to something not particular or specific", ""],
+[89, "lot", "n. (a lot) 많음, 많이 (lots of 많은)", "", 123, "a small piece of land that is or could be used for building something or for some other purpose", "lots"],
+[90, "way", "n. 길; 방법; 방식 ad. (구어) 훨씬 (way too 너무)", "", 80, "a manner or characteristic of something", "ways"],
+[91, "put", "v. 놓다, 두다; 표현하다", "", 139, "to move or place in a particular position", "puts putted putting"],
+[92, "down", "ad. 아래로; (양·수준이) 줄어서 prep. ~ 아래로", "", 109, "going from a higher position to a lower position", "downs downed downing"],
+[93, "give", "v. 주다; (발표·파티 등을) 하다", "", 77, "to hand over or present something to another", "gives gave giving given"],
+[94, "sort", "n. 종류 (sort of 좀, 약간) v. 분류하다 (sort out 해결하다)", "회화표현", 316, "a group of people or things that have some shared quality", "sorts sorted sorting"],
+[95, "three", "num. 셋, 3", "숫자", "", "the number 3", "threes third thirds"],
+[96, "much", "det. 많은 ad. 많이, 훨씬", "", 91, "large in amount or extent", ""],
+[97, "actually", "ad. 사실은, 실제로", "회화표현", 291, "used when you are saying what is the truth of a situation", ""],
+[98, "need", "v. 필요하다; ~해야 하다 n. 필요", "", 90, "require because it is essential or important", "needs needed needing"],
+[99, "talk", "v. 말하다, 이야기하다 n. 대화; 강연", "", 137, "using words to express opinions or give information", "talks talked talking"],
+[100, "kind", "n. 종류 (kind of 좀, 약간) a. 친절한", "회화표현", 176, "having a friendly, gentle nature", "kinds kinder kindest"],
+[101, "tell", "v. 말하다, 알려 주다; 구별하다", "", 103, "to say or communicate information to someone", "tells told telling"],
+[102, "only", "ad. 오직, ~만 a. 유일한", "", 74, "alone in a class or category", ""],
+[103, "should", "aux. ~해야 한다; ~하는 게 좋겠다", "", 89, "used to indicate what is proper or reasonable", "shouldn shoulda"],
+[104, "over", "prep. ~ 위에; ~ 넘어; ~ 동안 ad. 끝나서", "", 82, "in an upward direction across something", "overs"],
+[105, "little", "a. 작은; 어린 det. 거의 없는 (a little 조금)", "", 132, "small in size, amount, or degree", "littler littlest"],
+[106, "day", "n. 날, 하루; 낮", "", 85, "each of the 24 hours beginning at midnight", "days"],
+[107, "into", "prep. ~ 안으로; ~으로 (변화) (구어) ~에 빠진, ~을 좋아하는", "", 73, "introduce movement toward the inside of something", ""],
+[108, "bit", "n. 조금 (a bit 약간); 조각", "", 352, "a small piece of something", "bits bitted"],
+[109, "try", "v. 노력하다; 시도하다, 해 보다", "", 125, "to make an effort, to attempt to do something", "tries tried trying"],
+[110, "why", "ad. 왜", "", 154, "for what reason or purpose", ""],
+[111, "okay", "int. 좋아, 알았어 a. 괜찮은", "회화표현", 925, "used when agreeing to do something or when allowing someone to do something", "okays okayed okaying ok"],
+[112, "off", "ad. 떨어져; 꺼져; 쉬는 prep. ~에서 떨어져", "", 150, "away from a place or at a distance", "offs offed offing"],
+[113, "first", "a. 첫 번째의 ad. 먼저, 처음에", "", 78, "coming before all others in time or place", "firsts"],
+[114, "than", "conj. ~보다 prep. ~보다", "", 69, "used to introduce a second part that is being compared", ""],
+[115, "too", "ad. 너무; ~도 또한", "", 118, "in addition, also", ""],
+[116, "five", "num. 다섯, 5", "숫자", "", "the number 5", "fives fifth fifths"],
+[117, "let", "v. ~하게 해 주다 (let's ~하자)", "", 174, "to allow or permit to do something", "lets letting lemme lettings"],
+[118, "call", "v. 전화하다; 부르다; ~라고 이름 짓다 n. 통화", "", 105, "to speak, announce or shout in a loud voice", "calls called calling"],
+[119, "four", "num. 넷, 4", "숫자", "", "the number 4", "fours fourth fourths"],
+[120, "last", "a. 지난; 마지막의 v. 지속되다", "", 101, "coming after others, final", "lasts lasted lasting"],
+[121, "start", "v. 시작하다 n. 시작", "", 136, "to begin doing something", "starts started starting"],
+[122, "quite", "ad. 꽤, 상당히; 완전히", "", 277, "to a very large degree, very", ""],
+[123, "still", "ad. 아직, 여전히; 그런데도 a. 가만히 있는", "", 119, "used to express that an action or condition continues", "stills stilled stilling stiller stillest"],
+[124, "find", "v. 찾다, 발견하다; ~라고 생각하다", "", 81, "to discover something", "finds finding findings"],
+[125, "probably", "ad. 아마", "", 328, "used to mean that something is very likely", ""],
+[126, "even", "ad. ~조차, 심지어; 훨씬", "", 96, "being flat, equal or smooth", "evens evened"],
+[127, "might", "aux. ~일지도 모른다", "", 159, "to say something is possible", "mightn mighta"],
+[128, "through", "prep. ~을 통해; ~ 내내; 끝까지", "", 108, "into one side and out of the other side", ""],
+[129, "point", "n. 요점; 점; 시점 v. 가리키다", "", 131, "an idea that you try to make others accept or understand", "points pointed pointing"],
+[130, "anything", "pron. 무엇이든 (의문문·부정문) 아무것도", "", 318, "a thing of any kind, used to refer to a thing, no matter what", ""],
+[131, "laughter", "n. 웃음(소리) ※녹취 표시 [laughter]", "녹취표시", 2011, "the action or sound of laughing", ""],
+[132, "week", "n. 주, 일주일", "", 157, "a period of seven days,  starts on Sunday and end on Saturday", "weeks"],
+[133, "before", "prep. ~ 전에 conj. ~하기 전에 ad. 전에", "", 106, "at an earlier time, in front of", ""],
+[134, "again", "ad. 다시, 한 번 더", "", 175, "one more time, once more", ""],
+[135, "problem", "n. 문제 (no problem 괜찮아)", "", 120, "something that is difficult to deal with or needs to overcome", "problems"],
+[136, "never", "ad. 결코 ~ 않다; 한 번도 ~ 않다", "", 162, "not ever, not at any time", ""],
+[137, "same", "a. 같은", "", 122, "identical, not different", ""],
+[138, "big", "a. 큰; 중요한", "", 184, "large in size or extent", "bigger biggest"],
+[139, "feel", "v. 느끼다; ~한 기분이 들다", "", 117, "to be aware of or experience an emotion or sensation", "feels felt feeling feelings"],
+[140, "ask", "v. 묻다; 부탁하다", "", 134, "to request", "asks asked asking"],
+[141, "question", "n. 질문; 문제 v. 질문하다", "", 181, "to ask for or elicit information", "questions questioned questioning questionings"],
+[142, "also", "ad. 또한", "", 72, "in addition, too, in a similar way", ""],
+[143, "different", "a. 다른", "", 149, "not of the same kind, unlike in nature", ""],
+[144, "sure", "a. 확실한 int. 물론이지", "회화표현", 279, "completely confident of being right, not having any doubt", "surer surest"],
+[145, "long", "a. 긴; 오래된 ad. 오래", "", 115, "extending a great distance", "longs longed longing longer longest"],
+[146, "always", "ad. 항상", "", 183, "at all times", ""],
+[147, "school", "n. 학교; 수업", "", 146, "a place where children go to learn", "schools schooled schooling schoolings"],
+[148, "happen", "v. 일어나다, 생기다", "", 236, "to take place or occur", "happens happened happening happenings"],
+[149, "course", "n. 과정, 강좌 (of course 물론)", "", 164, "the route or direction that something moves along", "courses coursed coursing"],
+[150, "keep", "v. 유지하다; 계속 ~하다; 보관하다", "", 177, "to continue holding or retaining possession of", "keeps keeping kept"],
+[151, "another", "det. 또 하나의; 다른", "", 140, "one more in addition", ""],
+[152, "nice", "a. 좋은, 멋진; 친절한", "", 506, "giving pleasure or joy : good and enjoyable", "nicer nicest"],
+[153, "read", "v. 읽다", "", 207, "to look at and comprehend the meaning of something written", "reads reading readings"],
+[154, "hundred", "num. 백, 100", "숫자", "", "the number 100", "hundreds hundredth hundredths"],
+[155, "leave", "v. 떠나다; 남기다, 두고 가다", "", 126, "to go away from, depart from", "leaves leaved leaving leavings"],
+[156, "many", "det. 많은", "", 99, "used to refer a large number of things", ""],
+[157, "after", "prep. ~ 후에 conj. ~한 후에", "", 84, "following in time, at a later time", ""],
+[158, "thank", "v. 감사하다 (thank you, thanks)", "회화표현", 244, "to tell (someone) that you are grateful for something that he or she has done or given", "thanks thanked thanking"],
+[159, "meet", "v. 만나다; 처음 알게 되다", "", 135, "to be introduced for the first time", "meets meeting met meetings"],
+[160, "stuff", "n. (구어) 것들, 물건, 일 (and stuff 기타 등등)", "회화표현", 752, "materials, supplies, or equipment", "stuffs stuffed stuffing"],
+[161, "end", "n. 끝 v. 끝나다 (end up 결국 ~하게 되다)", "", 152, "a point that marks the limit of something", "ends ended ending"],
+[162, "number", "n. 수, 숫자; 번호", "", 127, "a word or symbol that stands for a specific amount or quantity", "numbers numbered numbering numberings"],
+[163, "hear", "v. 듣다, 들리다", "", 178, "to be aware of sound, to perceive with the ear", "hears heard hearing hearings"],
+[164, "next", "a. 다음의 ad. 다음에", "", 151, "coming immediately after this time", ""],
+[165, "six", "num. 여섯, 6", "숫자", "", "the number 6", "sixs sixth sixths"],
+[166, "pay", "v. 지불하다 n. 급여", "", 220, "give money for goods or work done", "pays paid paying"],
+[167, "money", "n. 돈", "", 201, "something used to pay for goods and services", "moneys"],
+[168, "place", "n. 장소 (구어) 집 v. 두다", "", 114, "a particular area or region", "places placed placing"],
+[169, "remember", "v. 기억하다", "", 351, "to bring a previous image or idea to your mind", "remembers remembered remembering"],
+[170, "maybe", "ad. 아마, 어쩌면", "", 464, "possibly but not certainly : perhaps", ""],
+[171, "old", "a. 늙은; 오래된; ~살의", "", 144, "having lived for many years, no longer young", "older oldest olds"],
+[172, "test", "n. 시험, 검사 v. 시험하다", "", 332, "a set of questions designed to measure a person's ability", "tests tested testing"],
+[173, "home", "n. 집, 가정 ad. 집으로", "", 161, "the place where a person or a family lives", "homes homed homing"],
+[174, "change", "v. 바꾸다, 변하다 n. 변화; 거스름돈", "", 113, "to make or become different", "changes changed changing"],
+[175, "though", "conj. ~이지만 ad. (문장 끝에서) 그래도", "회화표현", 227, "although, despite the fact that", ""],
+[176, "house", "n. 집", "", 165, "a building in which a family lives", "houses housed housing housings"],
+[177, "new", "a. 새로운", "", 79, "not old, recently born, built or created", "newer newest"],
+[178, "live", "v. 살다", "", 153, "to be alive, to remain or continue to be alive", "lives lived living"],
+[179, "part", "n. 부분; 역할", "", 130, "one of the pieces of a whole", "parts parted parting"],
+[180, "kid", "n. (구어) 아이 v. 농담하다 (just kidding 농담이야)", "", 529, "a child or young person", "kids kidded kidding"],
+[181, "interest", "n. 관심, 흥미; 이자 v. 흥미를 끌다", "", 142, "a feeling of wanting to know or learn about something", "interests interested interesting"],
+[182, "around", "prep. ~ 주위에 ad. 대략; 여기저기", "", 170, "located on every side or along something", ""],
+[183, "write", "v. 쓰다", "", 121, "to compose letters and words on a surface", "writes wrote writing written writings"],
+[184, "most", "det. 대부분의 ad. 가장", "", 88, "almost all of something", ""],
+[185, "move", "v. 움직이다; 이사하다 n. 움직임", "", 200, "to cause to go in a specified direction or manner", "moves moved moving"],
+[186, "every", "det. 모든, ~마다", "", 180, "including each person or thing in a group", ""],
+[187, "today", "ad. 오늘; 요즘 n. 오늘", "", 246, "this day, this present day, at the present time", ""],
+[188, "twenty", "num. 스물, 20", "숫자", "", "the number 20", "twentys twenties twentieth twentieths"],
+[189, "else", "ad. 그 밖의, 다른 (something else 다른 것)", "", 466, "in a different or additional manner or place", ""],
+[190, "anyway", "ad. 어쨌든 (화제 전환) 아무튼", "회화표현", 893, "despite something that has been stated before", "anyways"],
+[191, "child", "n. 아이", "", 102, "a young person", "children"],
+[192, "buy", "v. 사다", "", 242, "to get something by paying money for it;  purchase", "buys bought buying"],
+[193, "fact", "n. 사실 (in fact 사실은)", "", 202, "something that is known or proved to be true", "facts"],
+[194, "play", "v. 놀다; (경기·악기를) 하다 n. 연극", "", 158, "to do activities for fun or enjoyment", "plays played playing"],
+[195, "great", "a. 대단한, 아주 좋은; 큰", "", 124, "very large in size, extent or amount", "greater greatest greats"],
+[196, "job", "n. 일, 직업; 할 일", "", 231, "the regular work of earning money", "jobs jobbing"],
+[197, "seem", "v. ~처럼 보이다, ~인 것 같다", "", 173, "to appear to be something", "seems seemed seeming"],
+[198, "man", "n. 남자; 사람 int. (구어) 이런, 와", "", 112, "an adult male human being", "mans manned manning men"],
+[199, "night", "n. 밤", "", 270, "the period of time of darkness between sunset and sunrise", "nights"],
+[200, "away", "ad. 떨어져서; 멀리", "", 234, "at a distance from a particular person or place", ""],
+[201, "pound", "n. 파운드 (영국 화폐·무게 단위)", "영국식", 984, "a unit of weight that is equal to 16 ounces or 0.4536 kilograms", "pounds pounded pounding poundings"],
+[202, "issue", "n. 문제, 쟁점; (잡지의) 호", "", 218, "problems that people are talking or thinking about", "issues issued issuing"],
+[203, "own", "a. 자기 자신의 v. 소유하다", "", 129, "when something belongs to someone", "owns owned owning"],
+[204, "area", "n. 지역; 분야", "", 204, "a part or section in a large place", "areas"],
+[205, "half", "n. 절반 det. 반의", "", 365, "one of two equal parts something can be divided into", "halves halved halving"],
+[206, "bad", "a. 나쁜; 심한", "", 268, "low or poor in quality, not correct or proper", "worse worst baddest"],
+[207, "round", "prep. (영) 빙 둘러, 주위에 (= around) a. 둥근 n. 한 판, 한 차례", "영국식", 519, "shaped like a circle or ball", "rounds rounded rounding rounder roundest"],
+[208, "eight", "num. 여덟, 8", "숫자", "", "the number 8", "eights eighth eighths"],
+[209, "help", "v. 돕다 n. 도움", "", 133, "to assist in order to make it easier for someone to do a job", "helps helped helping helpings"],
+[210, "ten", "num. 열, 10", "숫자", "", "the number 10", "tens tenth tenths"],
+[211, "whole", "a. 전체의, 모든", "", 310, "complete or full, all of something", "wholes"],
+[212, "everything", "pron. 모든 것", "", 422, "every thing there is or all that exists", ""],
+[213, "minute", "n. 분; 잠깐", "", 366, "a period of time equal to 60 seconds", "minutes"],
+[214, "may", "aux. ~일지도 모른다; ~해도 된다", "", 97, "used to express possibility or probability", ""],
+[215, "whether", "conj. ~인지 아닌지", "", 273, "expressing a doubt between alternatives", ""],
+[216, "student", "n. 학생", "", 248, "a person who attends a school", "students"],
+[217, "guess", "v. 추측하다 (I guess ~인 것 같다)", "회화표현", 901, "to form an opinion or give an answer about something when you do not know much or anything about it", "guesses guessed guessing"],
+[218, "whatever", "pron. 무엇이든 int. (구어) 뭐 어때, 아무래도 좋아", "회화표현", 675, "anything or everything that or no matter what", ""],
+[219, "car", "n. 차, 자동차", "", 260, "a vehicle with four wheels and engine that can carry things", "cars"],
+[220, "sit", "v. 앉다", "", 356, "to be in a resting position on a chair or couch", "sits sat sitting"],
+[221, "bring", "v. 가져오다, 데려오다", "", 196, "to take or go with to a place,", "brings brought bringing"],
+[222, "book", "n. 책 v. 예약하다", "", 171, "a printed or written work that is bound together and has a cover", "books booked booking bookings"],
+[223, "name", "n. 이름 v. 이름 짓다", "", 206, "a word that addressed or refers to a specific person", "names named naming"],
+[224, "run", "v. 달리다; 운영하다; 작동하다", "", 192, "to move with your legs at a speed that is faster than walking", "runs ran running"],
+[225, "show", "v. 보여 주다 n. 쇼, 프로그램", "", 110, "to cause or allow to be seen", "shows showed showing shown"],
+[226, "word", "n. 단어; 말", "", 217, "a unit of language that has a meaning", "words worded wording wordings"],
+[227, "suppose", "v. 생각하다, 추측하다 (be supposed to ~하기로 되어 있다)", "회화표현", 610, "to think of something as happening or being true in order to imagine what might happen", "supposes supposed supposing"],
+[228, "morning", "n. 아침, 오전", "", 434, "the early part of the day", "mornings"],
+[229, "must", "aux. ~해야 한다; ~임에 틀림없다", "", 160, "used to say that something is required or necessary", "mustn musta"],
+[230, "understand", "v. 이해하다", "", 243, "to know, to perceive or comprehend something", "understands understood understanding understandings"],
+[231, "month", "n. 달, 월", "", 209, "one of the 12 periods of time a year is broken into", "months"],
+[232, "both", "det. 둘 다의 pron. 둘 다", "", 128, "used to emphasis two things at the same time", ""],
+[233, "idea", "n. 생각, 아이디어", "", 251, "a thought, suggestion, opinion or plan", "ideas"],
+[234, "seven", "num. 일곱, 7", "숫자", "", "the number 7", "sevens seventh sevenths"],
+[235, "pretty", "ad. (구어) 꽤 a. 예쁜", "회화표현", 637, "large or impressive", "pretties prettying prettier prettiest"],
+[236, "somebody", "pron. 누군가", "", 983, "person who is not known, named, or specified", ""],
+[237, "able", "a. ~할 수 있는 (be able to)", "", 271, "having the power, skill, money, or means to do something", "abler ablest"],
+[238, "item", "n. 항목, 물품", "", 747, "an individual article, unit or piece of information", "items"],
+[239, "hour", "n. 시간 (60분)", "", 247, "a period of time equal to 60 minutes", "hours"],
+[240, "side", "n. 쪽, 면; 편", "", 276, "a position or direction that is away from the center", "sides sided siding sidings"],
+[241, "enough", "det. 충분한 ad. 충분히", "", 267, "equal to what is needed, as much as required", ""],
+[242, "ever", "ad. 언젠가, 한 번이라도", "", 317, "at any time, at all times", ""],
+[243, "important", "a. 중요한", "", 190, "having great significance", ""],
+[244, "late", "a. 늦은 ad. 늦게", "", 147, "happening near the end of a given time", "later latest"],
+[245, "turn", "v. 돌다, 돌리다; ~이 되다 n. 차례", "", 194, "to move around a central point", "turns turned turning"],
+[246, "between", "prep. ~ 사이에", "", 116, "in the space that separates to objects", ""],
+[247, "thousand", "num. 천, 1,000", "숫자", "", "the number 1000", "thousands thousandth thousandths"],
+[248, "few", "det. 거의 없는 (a few 몇몇)", "", 195, "not many, a small number", "fewer fewest"],
+[249, "term", "n. 용어; 학기; 기간", "", 280, "a word or phrase that describes something else", "terms termed terming"],
+[250, "life", "n. 삶, 인생; 생명", "", 111, "the existence of a human being or animal", ""],
+[251, "nine", "num. 아홉, 9", "숫자", "", "the number 9", "nines ninth ninths"],
+[252, "believe", "v. 믿다", "", 225, "to accept that something is true", "believes believed believing"],
+[253, "far", "ad. 멀리; 훨씬 (so far 지금까지)", "", 245, "to a great distance in space or time", "farther farthest"],
+[254, "sorry", "a. 미안한; 유감스러운 int. 뭐라고요?", "회화표현", 765, "feeling sorrow or regret", "sorrier sorriest"],
+[255, "set", "v. 놓다; 정하다 n. 세트", "", 185, "to put or stand something in a place or position", "sets setting settings"],
+[256, "thirty", "num. 서른, 30", "숫자", "", "the number 30", "thirtys thirties thirtieth thirtieths"],
+[257, "nothing", "pron. 아무것도 ~ 아님", "", 336, "not anything, no a single thing", ""],
+[258, "case", "n. 경우; 사건; 상자 (in case ~할 경우에 대비해)", "", 168, "an example or instance of something", "cases cased casing casings"],
+[259, "real", "a. 진짜의, 실제의", "", 354, "actually existing or happening, not imagined or supposed", "realer"],
+[260, "second", "a. 두 번째의 n. 초; 잠깐", "", 226, "a unit of time, one sixtieth of a minute", "seconds seconded seconding sec"],
+[261, "mind", "n. 마음, 정신 v. 꺼리다 (Do you mind ~?; never mind 신경 쓰지 마)", "", 341, "the part of person that enables us to think, feel, and reason", "minds minded minding"],
+[262, "woman", "n. 여자", "", 169, "an adult female human being", "women"],
+[263, "guy", "n. (구어) 남자, 녀석 (you guys 너희들)", "", 701, "a man", "guys guyed guying"],
+[264, "each", "det. 각각의 pron. 각각", "", 145, "every one of two more things", ""],
+[265, "hard", "a. 어려운; 단단한 ad. 열심히", "", 298, "something that is firm or difficult to bend", "harder hardest"],
+[266, "couple", "n. 둘, 몇 개 (a couple of); 커플", "", 514, "two people or things being together", "couples coupled coupling"],
+[267, "love", "v. 사랑하다; 아주 좋아하다 n. 사랑", "", 229, "feel great affection for", "loves loved loving"],
+[268, "speak", "v. 말하다; 연설하다", "", 284, "to use words to tell information or express thoughts", "speaks spoke speaking spoken"],
+[269, "group", "n. 무리, 그룹", "", 167, "a number of people or things located or gathered together", "groups grouped grouping"],
+[270, "together", "ad. 함께", "", 294, "to be with each other or in one group", ""],
+[271, "high", "a. 높은 ad. 높이", "", 148, "rising upward a great distance", "higher highest highs"],
+[272, "friend", "n. 친구", "", 208, "a person who you like and enjoy being with", "friends"],
+[273, "build", "v. 짓다, 세우다", "", 221, "to construct by putting parts or materials together", "builds building buildings built"],
+[274, "family", "n. 가족", "", 172, "a group of people who are related to each other", "families"],
+[275, "watch", "v. 보다, 지켜보다 n. 손목시계", "", 326, "to pay attention to what is happening", "watches watched watching"],
+[276, "country", "n. 나라; 시골", "", 143, "an area, nation that is controlled by government", "countries"],
+[277, "plan", "n. 계획 v. 계획하다", "", 232, "a set of actions as a way to do, detailed proposal for doing", "plans planned planning"],
+[278, "fifty", "num. 쉰, 50", "숫자", "", "the number 50", "fiftys fifties fiftieth fiftieths"],
+[279, "send", "v. 보내다", "", 323, "to cause to go to another destination", "sends sending sent"],
+[280, "obviously", "ad. 분명히, 당연히", "회화표현", 886, "in a way that is easy to understand or see", ""],
+[281, "reason", "n. 이유", "", 256, "a cause for an action or event", "reasons reasoned reasoning"],
+[282, "yet", "ad. (부정문·의문문) 아직; 벌써 conj. 그렇지만", "", 311, "until now, up until the present", ""],
+[283, "walk", "v. 걷다 n. 산책", "", 339, "to move with your legs, to go on foot", "walks walked walking"],
+[284, "either", "det. 어느 한쪽의 ad. (부정문) ~도 역시", "", 371, "one or the other of two", ""],
+[285, "wait", "v. 기다리다", "", 403, "to stay or remain until an expected event happens", "waits waited waiting"],
+[286, "already", "ad. 이미, 벌써", "", 302, "before this time", ""],
+[287, "person", "n. 사람", "", 263, "a human being", "persons"],
+[288, "open", "v. 열다 a. 열린", "", 214, "not closed", "opens opened opening openings"],
+[289, "once", "ad. 한 번; 한때 conj. 일단 ~하면", "", 265, "one time only", ""],
+[290, "deal", "n. 거래; 일 (a great deal 많이; big deal 큰일) v. 다루다 (deal with)", "", 321, "to trade or do business with someone", "deals dealing dealt"],
+[291, "report", "n. 보고서 v. 보고하다", "", 166, "a story given about a particular matter", "reports reported reporting"],
+[292, "stop", "v. 멈추다, 그만하다 n. 정류장", "", 347, "to not move or come to an end", "stops stopped stopping"],
+[293, "hand", "n. 손 v. 건네주다", "", 198, "the body parts at the end of a person's arm", "hands handed handing"],
+[294, "alright", "int. 좋아 a. 괜찮은 (= all right)", "회화표현", 2801, "good enough, although not very good; safe or well", ""],
+[295, "example", "n. 예, 보기 (for example 예를 들면)", "", 235, "a thing which is seen as a model", "examples"],
+[296, "cause", "v. 일으키다 n. 원인 conj. (구어 'cause) ~ 때문에", "회화표현", 319, "something that produces an effect", "causes caused causing"],
+[297, "information", "n. 정보", "", 213, "facts or data about a situation, person, event, etc.", ""],
+[298, "please", "ad. 부디, ~해 주세요 v. 기쁘게 하다", "회화표현", 471, "used to ask for something in a polite way", "pleases pleased pleasing"],
+[299, "exactly", "ad. 정확히 (대답) 바로 그거야", "회화표현", 670, "completely correct", ""],
+[300, "ago", "ad. ~ 전에", "", 372, "in the past", ""],
+[301, "room", "n. 방; 공간", "", 254, "a space that can be occupied which has its own floor and ceiling", "rooms roomed rooming"],
+[302, "answer", "n. 대답 v. 대답하다", "", 355, "a reaction to a question someone asks", "answers answered answering"],
+[303, "spend", "v. (돈·시간을) 쓰다, 보내다", "", 258, "to use money to pay for something", "spends spending spent"],
+[304, "stay", "v. 머무르다", "", 345, "to continue to be in the same place;  remain", "stays stayed staying"],
+[305, "rather", "ad. 오히려; 꽤 (would rather 차라리 ~하겠다)", "", 292, "to a certain extent", ""],
+[306, "certainly", "ad. 확실히 (대답) 물론이죠", "회화표현", 536, "used to emphasize something and show that there is no doubt about it; used to agree to a request", ""],
+[307, "breath", "n. 숨, 호흡 ※녹취 표시 [breath]", "녹취표시", 1611, "the air that you take into your lungs and send out from your lungs when you breathe", "breaths"],
+[308, "while", "conj. ~하는 동안; 반면에 n. 잠시", "", 155, "during the time that, at the same time", "whiles whiled whiling"],
+[309, "everybody", "pron. 모든 사람", "", 933, "every person;  everyone", ""],
+[310, "clear", "a. 분명한; 맑은 v. 치우다", "", 369, "very obvious or easy to perceive", "clears cleared clearing clearer clearest"],
+[311, "eat", "v. 먹다", "", 476, "to take food into your mouth and swallow it", "eats ate eating eaten"],
+[312, "perhaps", "ad. 아마, 어쩌면", "", 413, "possibly but not certainly, maybe", ""],
+[313, "early", "a. 이른 ad. 일찍", "", 197, "at or near the beginning of time, done before the expected time", "earlier earliest"],
+[314, "care", "v. 신경 쓰다 n. 돌봄 (take care 잘 지내)", "", 313, "effort made to do something correctly or well", "cares cared caring"],
+[315, "pick", "v. 고르다; 따다 (pick up 줍다, 차로 데리러 가다)", "", 583, "to choose or select (someone or something) from a group", "picks picked picking"],
+[316, "type", "n. 유형, 종류 v. 타자 치다", "", 389, "a particular category of people or objects with a common characteristic", "types typed typing"],
+[317, "matter", "n. 문제, 일 v. 중요하다 (What's the matter? 무슨 일이야?)", "", 340, "the physical substance things are made of", "matters mattered mattering"],
+[318, "such", "det. 그런; 아주 ~한", "", 100, "like or similar", ""],
+[319, "until", "prep. ~까지 conj. ~할 때까지", "", 255, "up to, to indicate the point in time when a particular situation", "til"],
+[320, "hope", "v. 바라다 n. 희망", "", 250, "a feeling of expectation, to want something to happen", "hopes hoped hoping"],
+[321, "level", "n. 수준, 단계", "", 262, "a specific height or line", "levels leveled leveling levelled levelling"],
+[322, "small", "a. 작은", "", 186, "little in size, not great in amount", "smaller smallest"],
+[323, "line", "n. 선; 줄; (대사) 한 줄", "", 274, "a long narrow mark or band on a surface", "lines lined lining"],
+[324, "close", "v. 닫다 a. 가까운", "", 239, "to move so that things cannot path through", "closes closed closing closer closest"],
+[325, "phone", "n. 전화 v. 전화하다", "", 479, "a communication system that is used to talk to someone who is in another place", "phones phoned phoning"],
+[326, "least", "ad. 가장 적게 (at least 적어도)", "", 281, "smallest in amount, extent or degree", ""],
+[327, "under", "prep. ~ 아래에; ~ 미만", "", 193, "to be below something", ""],
+[328, "someone", "pron. 누군가", "", 439, "some person;  somebody", ""],
+[329, "system", "n. 체계, 시스템", "", 179, "a set of related parts that move or work together", "systems"],
+[330, "cost", "v. (비용이) 들다 n. 비용", "", 252, "the price of something", "costs costing"],
+[331, "state", "n. 상태; 주(州); 국가 v. 진술하다", "", 199, "a way of living or existing", "states stated stating"],
+[332, "sometimes", "ad. 가끔", "", 444, "occasionally; only at certain times,", ""],
+[333, "paper", "n. 종이; 신문; 논문, 리포트", "", 425, "the material that is used in the form of thin sheets for writing", "papers papered papering"],
+[334, "top", "n. 맨 위 a. 최고의", "", 375, "the highest part, point, or level of something", "tops topped topping toppings"],
+[335, "concern", "n. 걱정; 관심사 v. 걱정시키다; 관련되다", "", 303, "a feeling of worry or anxiety", "concerns concerned concerning"],
+[336, "since", "prep. ~ 이후로 conj. ~한 이후로; ~ 때문에", "", 191, "because, for the reason that", ""],
+[337, "true", "a. 사실인, 진짜의", "", 478, "agreeing with the facts, not false, real or actual", "trues trued truing truer truest"],
+[338, "order", "n. 순서; 주문; 명령 v. 주문하다", "", 215, "an instruction or direction that must be obeyed", "orders ordered ordering"],
+[339, "government", "n. 정부", "", 216, "the group of people who officially control a country", "governments"],
+[340, "sound", "v. ~하게 들리다 n. 소리", "", 390, "something that is heard", "sounds sounded sounding"],
+[341, "tomorrow", "ad. 내일 n. 내일", "", 726, "the day after today", "tomorrows"],
+[342, "service", "n. 서비스, 봉사; 예배", "", 223, "the action of helping or doing work for someone", "services serviced servicing"],
+[343, "wrong", "a. 틀린, 잘못된 (What's wrong? 무슨 일 있어?)", "", 575, "not agreeing with the facts or truth : incorrect", "wrongs wronged wronging"],
+[344, "lose", "v. 잃다; 지다", "", 305, "to be unable to find something you once had", "loses lost losing"],
+[345, "easy", "a. 쉬운; 편한", "", 408, "not hard to do, not difficult", "easier easiest"],
+[346, "water", "n. 물", "", 322, "the clear liquid which forms the seas, rivers and rain", "waters watered watering"],
+[347, "program", "n. 프로그램", "", 240, "a plan of things that are done to achieve a result", "programs programmed programming programme programmes programed programing"],
+[348, "parent", "n. 부모", "", 297, "a person who is a father or mother", "parents parented parenting"],
+[349, "break", "v. 깨다; 고장 나다 n. 휴식", "", 368, "to separate into pieces", "breaks broke breaking broken"],
+[350, "agree", "v. 동의하다", "", 420, "to  the same opinion about something", "agrees agreed agreeing"],
+[351, "business", "n. 사업, 일; 볼일", "", 211, "the activity of making, buying, selling or providing goods", "businesses"],
+[352, "within", "prep. ~ 이내에, ~ 안에", "", 285, "inside something", ""],
+[353, "door", "n. 문", "", 490, "a movable entrance to a building or room", "doors"],
+[354, "drive", "v. 운전하다 n. 드라이브", "", 387, "to control the movement of a car", "drives drove driving driven"],
+[355, "sense", "n. 감각; 의미 (make sense 말이 되다)", "", 412, "one of our natural abilities for receiving information", "senses sensed sensing"],
+[356, "stand", "v. 서다; 참다 (can't stand 못 참다)", "", 309, "to be in an upright position supported by on your feet", "stands stood standing"],
+[357, "basically", "ad. 기본적으로 (구어) 그러니까, 요컨대", "회화표현", 1435, "in the most important or fundamental ways", ""],
+[358, "process", "n. 과정 v. 처리하다", "", 286, "a series of actions that produce achievement", "processes processed processing"],
+[359, "hold", "v. 잡다, 들다; (행사를) 열다 (hold on 잠깐만)", "", 222, "to have or keep in your hand", "holds held holding holdings"],
+[360, "cut", "v. 자르다; 줄이다 n. 상처; 삭감", "", 456, "to use a sharp tool or object to open or divide something", "cuts cutting cuttings"],
+[361, "moment", "n. 순간, 잠깐 (at the moment 지금)", "", 397, "a very short or brief period of time", "moments"],
+[362, "girl", "n. 소녀, 여자아이", "", 463, "a female child,  a young woman", "girls"],
+[363, "past", "n. 과거 prep. ~을 지나서 (half past two 2시 반)", "", 330, "a time before the present", ""],
+[364, "without", "prep. ~ 없이", "", 212, "not having or including something, in the absence of", ""],
+[365, "learn", "v. 배우다", "", 261, "to acquire knowledge by study or experience", "learns learned learning learnt"],
+[366, "young", "a. 젊은, 어린", "", 238, "in an early stage of life  or growth", "younger youngest"],
+[367, "anybody", "pron. 누구든 (부정문·의문문) 아무도", "", 1431, "any person : anyone", ""],
+[368, "teacher", "n. 선생님", "", 496, "someone whose job is to teach in a school, college, etc.", "teachers"],
+[369, "become", "v. ~이 되다", "", 141, "to begin to be, grow to be, develop into", "becomes became becoming"],
+[370, "member", "n. 회원, 구성원", "", 266, "a person or country belonging to a group or team", "members"],
+[371, "train", "n. 기차 v. 훈련하다", "", 289, "a group of connected vehicles traveling on railways", "trains trained training trainings"],
+[372, "class", "n. 수업; 반; 계층", "", 362, "a group of students who often meet and are taught together", "classes classed classing"],
+[373, "forty", "num. 마흔, 40", "숫자", "", "the number 40", "fortys forties fortieth fortieths"],
+[374, "company", "n. 회사; 함께 있음", "", 107, "a business that sells thing or provides services", "companies"],
+[375, "begin", "v. 시작하다", "", 189, "to do the first part of an action, to start", "begins began beginning begun beginnings"],
+[376, "fine", "a. 좋은, 괜찮은 n. 벌금", "", 597, "good, acceptable, or satisfactory", "fines fined fining finer finest"],
+[377, "support", "v. 지지하다, 돕다 n. 지원", "", 272, "to give assistance to", "supports supported supporting"],
+[378, "head", "n. 머리 v. ~로 향하다", "", 259, "the upper part of the body", "heads headed heading headings"],
+[379, "world", "n. 세계", "", 156, "the earth and all people and things on it", "worlds"],
+[380, "nineteen", "num. 열아홉, 19 (연도 nineteen eighty = 1980년)", "숫자", "", "the number 19", "nineteens nineteenth nineteenths"],
+[381, "dad", "n. (구어) 아빠", "", 1632, "father", "dads daddy daddies"],
+[382, "view", "n. 견해; 경치 v. 보다", "", 293, "an opinion or way of thinking", "views viewed viewing"],
+[383, "decide", "v. 결정하다", "", 359, "to make a choice about something or choose after thinking", "decides decided deciding"],
+[384, "finish", "v. 끝내다", "", 609, "to reach the end of (something) : to stop doing (something) because it is completed", "finishes finished finishing"],
+[385, "expect", "v. 기대하다, 예상하다", "", 314, "to be regarded as likely to happen", "expects expected expecting"],
+[386, "particular", "a. 특정한; 까다로운 (in particular 특히)", "", 467, "used to single out an individual member", "particulars"],
+[387, "percent", "n. 퍼센트", "", 549, "a certain part of a whole", "percents"],
+[388, "shop", "n. 가게 v. 쇼핑하다", "", 437, "a building or room where goods and services are sold", "shops shopped shopping"],
+[389, "situation", "n. 상황", "", 430, "a condition, location or position", "situations"],
+[390, "involve", "v. 포함하다; 관련시키다", "", 379, "to have or include in a part of something", "involves involved involving"],
+[391, "check", "v. 확인하다 n. 확인; 수표", "", 580, "to look at (something) carefully to find mistakes, problems, etc.", "checks checked checking"],
+[392, "along", "prep. ~을 따라 ad. 함께", "", 388, "at a point on something", ""],
+[393, "full", "a. 가득 찬; 배부른", "", 410, "containing or holding as much as possible", "fuller fullest"],
+[394, "form", "n. 형태; 서식 v. 형성하다", "", 257, "a type or kind of something, the visible shape, style", "forms formed forming"],
+[395, "sell", "v. 팔다", "", 418, "to exchange (something) for money", "sells sold selling"],
+[396, "story", "n. 이야기; (건물의) 층", "", 306, "a description of how something happened", "stories storied storey storys"],
+[397, "certain", "a. 확신하는; 어떤", "", 451, "not having any doubt about something", ""],
+[398, "local", "a. 지역의, 동네의", "", 300, "relating or restricted to a particular area, city, or town", "locals"],
+[399, "ring", "v. (영) 전화하다; 울리다 n. 반지", "영국식", 945, "a piece of jewelry that is worn usually on a finger", "rings ringed rang ringing rung"],
+[400, "figure", "n. 숫자; 모습 v. 생각하다 (figure out 알아내다)", "", 357, "a an amount that is expressed in numbers", "figures figured figuring"],
+[401, "twelve", "num. 열둘, 12", "숫자", "", "the number 12", "twelves twelfth twelfths"],
+[402, "wonder", "v. 궁금해하다 (I wonder if ~일까)", "", 665, "something that is very surprising or amazing", "wonders wondered wondering wonderings"],
+[403, "boy", "n. 소년 int. (구어) 이런, 와", "", 510, "a male child or youth, a young man", "boys"],
+[404, "usually", "ad. 보통, 대개", "", 555, "in the way that most often happens", ""],
+[405, "public", "a. 공공의 n. 대중", "", 287, "concerning or affecting all or most of the people in a group", "publics"],
+[406, "less", "det. 더 적은 ad. 덜", "", 253, "not so much, a smaller amount of", ""],
+[407, "worry", "v. 걱정하다 (Don't worry. 걱정 마)", "", 653, "to think about problems or fears", "worries worried worrying"],
+[408, "funny", "a. 웃기는; 이상한", "", 1237, "causing laughter", "funnier funniest"],
+[409, "yesterday", "ad. 어제 n. 어제", "", 703, "the day before today", "yesterdays"],
+[410, "road", "n. 길, 도로", "", 521, "a hard flat surface for people or vehicles can use", "roads"],
+[411, "discussion", "n. 토론, 논의", "", 764, "the act of talking about something with another person or a group of people : a conversation about something", "discussions"],
+[412, "front", "n. 앞 (in front of ~ 앞에)", "", 488, "the forward part of an object", "fronts fronted fronting"],
+[413, "record", "n. 기록; 음반 v. 기록하다, 녹음하다", "", 344, "an official piece of evidence or document about past events", "records recorded recording recordings"],
+[414, "across", "prep. ~을 가로질러; ~ 건너편에", "", 383, "from one side to the other of something", ""],
+[415, "absolutely", "ad. 전적으로 (대답) 물론이지", "회화표현", 1078, "completely", ""],
+[416, "short", "a. 짧은; 키가 작은", "", 419, "a small distance from one end to the other", "shorts shorted shorting shorter shortest"],
+[417, "policy", "n. 정책, 방침", "", 399, "a course of action proposed by an organization", "policies"],
+[418, "difficult", "a. 어려운", "", 470, "not easy : requiring much work or skill to do or make", ""],
+[419, "teach", "v. 가르치다", "", 539, "to instruct or help to learn", "teaches taught teaching teachings"],
+[420, "mine", "pron. 나의 것", "", 937, "that which belongs to me : my one : my ones", "mines mined mining"],
+[421, "piece", "n. 조각, 한 개", "", 608, "a part that is cut or separated from a whole", "pieces pieced piecing"],
+[422, "provide", "v. 제공하다", "", 205, "to make available, to supply for use", "provides provided providing"],
+[423, "comment", "n. 논평, 의견 v. 의견을 말하다", "", 716, "to discuss or write an opinion on something", "comments commented commenting"],
+[424, "cover", "v. 덮다; 다루다 n. 덮개, 표지", "", 424, "put something over or on top of something else", "covers covered covering coverings"],
+[425, "mother", "n. 어머니", "", 338, "a female who has a child or children", "mothers mothered mothering"],
+[426, "almost", "ad. 거의", "", 307, "only a little less than, nearly, not quite", ""],
+[427, "list", "n. 목록", "", 523, "a series of written names, words or numbers", "lists listed listing listings"],
+[428, "difference", "n. 차이", "", 473, "a quality that is unlike something else", "differences differenced differencing"],
+[429, "ninety", "num. 아흔, 90", "숫자", "", "the number 90", "ninetys nineties ninetieth ninetieths"],
+[430, "against", "prep. ~에 반대하여; ~에 기대어", "", 224, "in opposition to", ""],
+[431, "forget", "v. 잊다", "", 651, "to be unable to think of or remember (something)", "forgets forgot forgetting forgotten"],
+[432, "page", "n. 쪽, 페이지", "", 652, "one side of a sheet of paper especially in a book, magazine, etc.", "pages paged paging"],
+[433, "light", "n. 빛; 전등 a. 가벼운; 밝은", "", 349, "the form of energy that makes things visible", "lights lighted lit lighting lightest"],
+[434, "happy", "a. 행복한; 기쁜", "", 513, "feeling pleasure and enjoyment because of your life", "happier happiest"],
+[435, "yourself", "pron. 너 자신", "", 813, "the reflexive form of the pronoun 'you'", "yourselves"],
+[436, "myself", "pron. 나 자신", "", 669, "the reflexive form of the pronouns 'me' or 'I'", ""],
+[437, "dollar", "n. 달러", "", 971, "a basic unit of money in the U.S., Canada, Australia, and other countries that is equal to 100 cents", "dollars"],
+[438, "cough", "v. 기침하다 n. 기침 ※녹취 표시 [cough]", "녹취표시", 2774, "to force air through your throat with a short, loud noise often because you are sick", "coughs coughed coughing"],
+[439, "tape", "n. 테이프; 녹음(테이프)", "", 1371, "a long, narrow piece of material used to stick things", "tapes taped taping"],
+[440, "allow", "v. 허락하다", "", 324, "to permit or treat as acceptable", "allows allowed allowing"],
+[441, "wear", "v. 입다, 착용하다", "", 526, "to use or have as clothing over part of your body", "wears wore wearing worn"],
+[442, "forward", "ad. 앞으로 (look forward to ~을 기대하다)", "", 452, "toward the front : to or toward what is ahead or in front", "forwards forwarded forwarding"],
+[443, "follow", "v. 따라가다; (말을) 이해하다", "", 188, "to come after, to move or travel behind", "follows followed following followings"],
+[444, "experience", "n. 경험 v. 경험하다", "", 264, "the act of having things happen to you", "experiences experienced experiencing"],
+[445, "clock", "n. 시계 (o'clock ~시)", "", 932, "a device that shows what time it is and that is usually placed in a room or attached to a wall", "clocks clocked clocking"],
+[446, "listen", "v. 듣다 (listen to ~을 듣다)", "", 573, "to pay attention to someone or something in order to hear what is being said, sung, played, etc.", "listens listened listening"],
+[447, "decision", "n. 결정", "", 449, "a choice that you make about something after thinking about it", "decisions"],
+[448, "mention", "v. 언급하다", "", 564, "to talk about, write about, or refer to (something or someone) especially in a brief way", "mentions mentioned mentioning"],
+[449, "somewhere", "ad. 어딘가에", "", 1320, "in, at, or to a place not known, named, or specified", ""],
+[450, "eighty", "num. 여든, 80", "숫자", "", "the number 80", "eightys eighties eightieth eightieths"],
+[451, "bloody", "ad. (영·속어) 엄청, 지독하게 (강조하는 말, 무례하게 들릴 수 있음)", "영국식", 2265, "covered in blood; violent and involving a lot of blood and injuries", "bloodies bloodied bloodying bloodier bloodiest"],
+[452, "age", "n. 나이; 시대", "", 282, "the amount of time a person has lived", "ages aged aging ageing"],
+[453, "outside", "prep. ~ 밖에 ad. 밖에", "", 491, "an area around or near something such as a building", "outsides"],
+[454, "letter", "n. 편지; 글자", "", 358, "a written, typed or printed message", "letters lettering letterings"],
+[455, "during", "prep. ~ 동안", "", 182, "throughout the entire time", ""],
+[456, "language", "n. 언어", "", 360, "the system of words or signs that people use to express thoughts and feelings to each other", "languages"],
+[457, "card", "n. 카드", "", 781, "a small piece of stiff paper that is marked with symbols or pictures to show its value, comes in a set, and is used for playing games", "cards carded carding"],
+[458, "large", "a. 큰", "", 210, "great in size, extent, or capacity", "larger largest"],
+[459, "stick", "v. 붙이다; 고수하다 (stick to) n. 막대기", "", 1010, "a cut or broken branch or twig", "sticks stuck sticking"],
+[460, "base", "n. 기초 v. ~에 근거를 두다 (be based on)", "", 327, "the bottom or lowest part of something : the part on which something rests or is supported", "bases based basing baser basest"],
+[461, "picture", "n. 그림, 사진", "", 509, "a painting, drawing or photograph on paper or screen", "pictures pictured picturing"],
+[462, "table", "n. 탁자; 표", "", 450, "a piece of furniture with a flat top and legs", "tables tabled"],
+[463, "enjoy", "v. 즐기다", "", 504, "to take pleasure in (something)", "enjoys enjoyed enjoying"],
+[464, "party", "n. 파티; 정당", "", 299, "an organization of people who have the same political beliefs", "parties partied partying"],
+[465, "continue", "v. 계속하다", "", 308, "to do something without stopping", "continues continued continuing"],
+[466, "pass", "v. 지나가다; 건네주다; 합격하다", "", 416, "to move past something", "passes passed passing"],
+[467, "add", "v. 더하다", "", 414, "to put something together with another thing", "adds added adding"],
+[468, "sixty", "num. 예순, 60", "숫자", "", "the number 60", "sixtys sixties sixtieth sixtieths"],
+[469, "often", "ad. 자주", "", 288, "many times, frequently, on many occasions", ""],
+[470, "fall", "v. 떨어지다, 넘어지다 n. (미) 가을", "", 320, "to come or go down from a higher to a lower place", "falls fell falling fallen"],
+[471, "grow", "v. 자라다; 기르다", "", 335, "to become larger", "grows grew growing grown"],
+[472, "general", "a. 일반적인 (in general 대체로)", "", 404, "widespread, normal or usual", "generals"],
+[473, "drink", "v. 마시다 n. 음료", "", 655, "to take a liquid into your mouth and swallow it", "drinks drank drinking"],
+[474, "carry", "v. 나르다, 가지고 다니다", "", 446, "to move something from one place to another", "carries carried carrying"],
+[475, "response", "n. 반응, 대답", "", 606, "an answer or reaction to something that has been said or done", "responses"],
+[476, "price", "n. 가격", "", 296, "the amount of money that you pay for something or that something costs", "prices priced pricing pricings"],
+[477, "include", "v. 포함하다", "", 163, "to have as a part of a group", "includes included including"],
+[478, "bed", "n. 침대", "", 694, "a piece of furniture that people sleep on", "beds bedded bedding beddings"],
+[479, "position", "n. 위치; 입장; 직위", "", 426, "the place something is located in", "positions positioned positioning"],
+[480, "soon", "ad. 곧", "", 325, "at a time not long from now", "sooner soonest"],
+[481, "suggest", "v. 제안하다", "", 329, "to mention something as a possible thing to be done", "suggests suggested suggesting"],
+[482, "office", "n. 사무실", "", 343, "a building of set of rooms used to do business or professional activities", "offices"],
+[483, "possible", "a. 가능한", "", 290, "to be able to be done", ""],
+[484, "fifteen", "num. 열다섯, 15", "숫자", "", "the number 15", "fifteens fifteenth fifteenths"],
+[485, "sign", "n. 표지판; 징후 v. 서명하다", "", 500, "something which shows that something else exists, is true, or will happen", "signs signed signing"],
+[486, "face", "n. 얼굴 v. 마주하다", "", 249, "the front part of a person's head, the surface of a thing", "faces faced facing"],
+[487, "draw", "v. 그리다; 끌다", "", 481, "to produce by making lines on a paper", "draws drew drawing drawn drawings"],
+[488, "low", "a. 낮은", "", 283, "not rising or extending upward", "lows lowed lowing lower lowest lowers lowered lowering"],
+[489, "although", "conj. 비록 ~이지만", "", 278, "despite the fact that, however,", ""],
+[490, "dog", "n. 개", "", 895, "a type of animal that is often kept as a pet or trained to work for people by guarding buildings, hunting, etc.", "dogs dogged dogging"],
+[491, "present", "n. 선물; 현재 v. 발표하다 a. 출석한", "", 275, "existing or happening now, not in the past or future", "presents presented presenting"],
+[492, "amount", "n. 양", "", 507, "a quantity of something", "amounts amounted"],
+[493, "market", "n. 시장", "", 219, "a place that products are bought and sold", "markets marketed marketing"],
+[494, "sing", "v. 노래하다", "", 873, "to use your voice to make musical sounds in the form of a song or tune", "sings sang singing sung"],
+[495, "save", "v. 구하다; 저축하다; 저장하다", "", 566, "to keep (someone or something) safe : to stop (someone or something) from dying or being hurt, damaged, or lost", "saves saved saving savings"],
+[496, "game", "n. 게임, 경기", "", 393, "one of the games that are part of a larger contest", "games gamed gaming"],
+[497, "lovely", "a. (영·구어) 멋진, 아주 좋은", "영국식", 1600, "attractive or beautiful especially in a graceful way", "lovelier loveliest"],
+[498, "choice", "n. 선택", "", 565, "the act of choosing : the act of picking or deciding between two or more possibilities", "choices choicer choicest"],
+[499, "ready", "a. 준비된", "", 774, "prepared to do something", "readies readied readying readier readiest"],
+[500, "food", "n. 음식", "", 367, "the things that people and animals eat", "foods"],
+[501, "die", "v. 죽다", "", 454, "to stop living or end life", "dies died dying"],
+[502, "health", "n. 건강", "", 475, "the condition of being well or free from disease", ""],
+[503, "color", "n. 색깔", "", 378, "a quality such as red, blue, green, etc.", "colors colored coloring colorings colour colours coloured colouring"],
+[504, "community", "n. 공동체, 지역 사회", "", 465, "a group of people who share a common idea or area", "communities"],
+[505, "mathematics", "n. 수학 ※수학 강의 녹음이 많아 순위가 올라간 것으로 보임", "", 1927, "the study or science of numbers and shapes", "mathematic math maths"],
+[506, "miss", "v. 놓치다; 그리워하다", "", 645, "to fail to hit, catch, reach, or get (something)", "misses missed missing"],
+[507, "address", "n. 주소 v. (문제를) 다루다", "", 558, "the words and numbers that are used to describe the location of a building and that are written on letters, envelopes, and packages so that they can be mailed to that location", "addresses addressed addressing"],
+[508, "town", "n. 마을, 시내", "", 364, "a place people live, larger than a village, smaller than a city", "towns"],
+[509, "win", "v. 이기다", "", 377, "to achieve victory in a fight or game", "wins winning winnings"],
+[510, "foot", "n. 발; 피트 (길이 단위)", "", 576, "the part of the leg below ankle", "foots footed footing feet"],
+[511, "raise", "v. 올리다; 기르다; (문제를) 제기하다", "", 486, "to lift or move something to a higher position", "raises raised raising raisings"],
+[512, "discuss", "v. 논의하다", "", 605, "to talk about (something) with another person or group", "discusses discussed discussing"],
+[513, "committee", "n. 위원회", "", 1038, "a group of people who are chosen to make decisions about something", "committees"],
+[514, "pull", "v. 당기다", "", 799, "to hold onto and move (someone or something) in a particular direction and especially toward yourself", "pulls pulled pulling"],
+[515, "box", "n. 상자", "", 861, "a container that is made of a hard material (such as wood, metal, or cardboard) and that usually has four straight sides", "boxes boxed boxing"],
+[516, "dear", "a. 사랑하는 int. (oh dear) 저런, 어머나", "회화표현", 1401, "loved or valued very much", "dears dearer dearest"],
+[517, "consider", "v. 고려하다", "", 295, "to think about carefully", "considers considered considering"],
+[518, "rest", "n. 휴식; 나머지 v. 쉬다", "", 528, "not at work, to have time to relax, sleep or do nothing", "rests rested resting"],
+[519, "increase", "v. 증가하다 n. 증가", "", 230, "to become larger or greater in size, amount, or degree", "increases increased increasing"],
+[520, "nobody", "pron. 아무도 ~ 않다", "", 1103, "no person, no one", "nobodies"],
+[521, "computer", "n. 컴퓨터", "", 429, "an electronic machine that can store and process large amounts of information", "computers"],
+[522, "budget", "n. 예산", "", 1016, "a plan of how you will spend your money; the amount of money you have for something", "budgets budgeted budgeting"],
+[523, "fun", "n. 재미 a. 재미있는", "", 902, "someone or something that is amusing or enjoyable", ""],
+[524, "depend", "v. 의존하다 (It depends. 경우에 따라 달라)", "", 731, "to need (someone or something) for support, help, etc.", "depends depended depending"],
+[525, "particularly", "ad. 특히", "", 601, "especially", ""],
+[526, "study", "v. 공부하다 n. 연구", "", 187, "devoting time to learn about something", "studies studied studying"],
+[527, "tonight", "ad. 오늘 밤 n. 오늘 밤", "", 1414, "this night or the night following this day", ""],
+[528, "everyone", "pron. 모든 사람", "", 650, "every person;  everybody", ""],
+[529, "afternoon", "n. 오후", "", 948, "the middle part of the day : the part of the day between noon and evening", "afternoons"],
+[530, "notice", "v. 알아차리다 n. 공지", "", 664, "to become aware of (something or someone) by seeing, hearing, etc.", "notices noticed noticing"],
+[531, "baby", "n. 아기", "", 871, "a very young child", "babies babied babying"],
+[532, "chance", "n. 기회; 가능성", "", 560, "an opportunity to do something;  an amount of time or a situation in which something can be done", "chances chanced chancing"],
+[533, "standard", "n. 기준 a. 표준의", "", 547, "a level of quality or achievement that is considered acceptable", "standards"],
+[534, "especially", "ad. 특히", "", 460, "more than usually;  very, extremely", ""],
+[535, "middle", "n. 중간, 가운데", "", 836, "equally distant from the ends or sides : halfway between two points", "middles middled middling"],
+[536, "press", "v. 누르다 n. 언론", "", 674, "newspapers, magazines, and TV news reports", "presses pressed pressing pressings"],
+[537, "till", "prep. (구어) ~까지 conj. ~할 때까지 (= until)", "회화표현", 1571, "until", "tills tilled tilling"],
+[538, "million", "num. 백만", "숫자", "", "the number 1000000", "millions millionth millionths"],
+[539, "seventy", "num. 일흔, 70", "숫자", "", "the number 70", "seventys seventies seventieth seventieths"],
+[540, "city", "n. 도시", "", 269, "many people living in a place larger than a town", "cities"],
+[541, "realize", "v. 깨닫다", "", 554, "to understand or become aware of something", "realizes realized realizing realise realises realised realising"],
+[542, "score", "n. 점수 v. 득점하다", "", 823, "the number of points someone gets in a game or test", "scores scored scoring scorings"],
+[543, "weekend", "n. 주말", "", 934, "Saturday and Sunday", "weekends weekending"],
+[544, "black", "a. 검은", "", 411, "having the very dark color of coal or the night sky", "blacks blacked blacking blacker blackest"],
+[545, "lead", "v. 이끌다; (~로) 이어지다", "", 241, "to guide someone to a place , to go with, be in charge", "leads led leading"],
+[546, "result", "n. 결과", "", 233, "a thing that is caused by something else that happened", "results resulted resulting"],
+[547, "fit", "v. (크기가) 맞다 a. 건강한", "", 700, "proper or acceptable : morally or socially correct", "fits fitted fitting fitter fittest fittings"],
+[548, "staff", "n. 직원", "", 431, "a group of people who work for an organization or business", "staffs staffed staffing"],
+[549, "control", "n. 통제 v. 통제하다", "", 301, "to direct or influence the behavior of something or someone", "controls controlled controlling"],
+[550, "definitely", "ad. 확실히 (대답) 당연하지", "회화표현", 1557, "without any doubt", ""],
+[551, "conversation", "n. 대화", "", 982, "an informal talk involving two people or a small group of people", "conversations"],
+[552, "further", "ad. 더 나아가 a. 추가의", "", 400, "at a more distant place than here", "furthers furthered furthering"],
+[553, "straight", "ad. 곧장; 똑바로 a. 곧은", "", 1072, "not having curves, bends, or angles", "straighter straightest"],
+[554, "free", "a. 자유로운; 무료의; 한가한", "", 395, "without control by others", "frees freed freeing freer freest"],
+[555, "shall", "aux. (Shall I/we ~?) ~할까요?", "영국식", 807, "expressing the future tense, to expect to happen", ""],
+[556, "develop", "v. 발달하다, 개발하다", "", 350, "to cause to grow or bigger or more advanced", "develops developed developing"],
+[557, "college", "n. 대학", "", 739, "an school or educational institution for adults", "colleges"],
+[558, "opportunity", "n. 기회", "", 520, "an amount of time or a situation in which something can be done", "opportunities"],
+[559, "near", "prep. ~ 가까이에", "", 427, "close to something", "nears neared nearing nearer nearest"],
+[560, "ought", "aux. (ought to) ~해야 한다", "", 1477, "used to indicate what is expected", "oughtn oughta outta"],
+[561, "per", "prep. ~당, ~마다", "", 373, "for each one, by means of, as directed by or stated in", ""],
+[562, "bear", "v. 참다 (can't bear 못 견디다) n. 곰", "", 455, "to accept or endure difficulties", "bears bearing borne bearings"],
+[563, "date", "n. 날짜; 데이트", "", 483, "a particular day of a month or year", "dates dated dating"],
+[564, "offer", "v. 제공하다, 제안하다 n. 제안", "", 237, "to give someone the opportunity to accept something", "offers offered offering offerings"],
+[565, "grade", "n. 성적; 학년; 등급", "", 1559, "a level of study that is completed by a student", "grades graded grading"],
+[566, "toward", "prep. ~ 쪽으로; ~에 대해", "", 406, "in the direction of", "towards"],
+[567, "war", "n. 전쟁", "", 435, "a period of fighting or conflict between countries,", "wars warred warring"],
+[568, "throw", "v. 던지다", "", 853, "to cause (something) to move out of your hand and through the air by quickly moving your arm forward", "throws threw throwing thrown"],
+[569, "major", "a. 주요한 n. 전공", "", 438, "important, serious,  or large in number", "majors majored majoring"],
+[570, "charge", "n. 요금; 책임 (in charge of ~을 맡은) v. 청구하다; 충전하다", "", 498, "to ask for money as a price for a service or goods", "charges charged charging"],
+[571, "rate", "n. 비율; 요금", "", 312, "the measure of speed or frequency over a particular period of time", "rates rated rating ratings"],
+[572, "individual", "a. 개인의 n. 개인", "", 409, "existing as just one member", "individuals"],
+[573, "music", "n. 음악", "", 392, "the art of making sounds that are sung or played", ""],
+[574, "doctor", "n. 의사", "", 763, "a person who skilled to treat people who are ill, sick and injured", "doctors doctored doctoring"],
+[575, "husband", "n. 남편", "", 801, "a married man : the man someone is married to", "husbands husbanded husbanding"],
+[576, "force", "n. 힘 v. 강요하다", "", 346, "to use physical strength, power, or energy used on something", "forces forced forcing"],
+[577, "load", "n. 짐 (구어 a load of / loads of 많은)", "", 1455, "something that is lifted and carried", "loads loaded loading"],
+[578, "effect", "n. 영향, 효과", "", 315, "a change or results of something being done", "effects effected effecting"],
+[579, "wish", "v. 바라다 n. 소원", "", 524, "to want something to be true or to happen", "wishes wished wishing"],
+[580, "team", "n. 팀", "", 407, "a group of people who compete in a sport, game", "teams teamed teaming"],
+[581, "eleven", "num. 열하나, 11", "숫자", "", "the number 11", "elevens eleventh elevenths"],
+[582, "worth", "a. ~의 가치가 있는", "", 816, "used to indicate the value of something", ""],
+[583, "brief", "a. 짧은, 간단한", "", 1270, "lasting , having only a short period of time", "briefs briefed briefing briefer briefest briefings"],
+[584, "law", "n. 법", "", 421, "the system or rules made by the government", "laws"],
+[585, "unless", "conj. ~하지 않는 한", "", 1005, "used to say what will happen, be done, or be true if something else does not happen, is not done, or is not true", ""],
+[586, "future", "n. 미래", "", 370, "the period of time coming after the present", "futures"],
+[587, "behind", "prep. ~ 뒤에", "", 492, "in or toward the back", ""],
+[588, "site", "n. 장소, 현장; 웹사이트", "", 494, "the place where something is, was, or will be located", "sites sited"],
+[589, "white", "a. 흰", "", 482, "having the color of snow, to be light or pale in color", "whiter whitest whites"],
+[590, "special", "a. 특별한", "", 443, "different from what is usual, better or greater than normal", "specials"],
+[591, "main", "a. 주요한", "", 453, "most important", ""],
+[592, "trouble", "n. 문제, 곤란", "", 832, "problems or difficulties", "troubles troubled troubling"],
+[593, "project", "n. 프로젝트, 과제", "", 518, "a planned piece of work for specific purpose", "projects projected projecting"],
+[594, "father", "n. 아버지", "", 448, "a male parent", "fathers fathered fathering"],
+[595, "quality", "n. 질, 품질", "", 517, "how good or bad something is", "qualities"],
+[596, "themselves", "pron. 그들 자신", "", 480, "the reflexive form of the pronoun 'they'", ""],
+[597, "sleep", "v. 자다 n. 잠", "", 827, "to rest your mind and body by closing your eyes and becoming unconscious", "sleeps slept sleeping"],
+[598, "share", "v. 나누다, 공유하다", "", 353, "to have or use something with others", "shares shared sharing"],
+[599, "available", "a. 이용할 수 있는; (사람이) 시간이 되는", "", 459, "when something is there to be used easily", ""],
+[600, "hit", "v. 치다, 때리다 n. 히트, 인기작", "", 695, "to move your hand, a bat, etc., quickly so that it touches someone or something in a forceful or violent way", "hits hitting"],
+[601, "fair", "a. 공정한", "", 1080, "agreeing with what is thought to be right or acceptable", "fairs faired fairing fairer fairest"],
+[602, "news", "n. 뉴스, 소식", "", 546, "new information or a report about something that has happened recently", ""],
+[603, "bottom", "n. 맨 아래, 바닥", "", 1242, "the lowest part, point, or level of something", "bottoms bottomed bottoming"],
+[604, "strong", "a. 강한", "", 461, "having physical power or strength", "stronger strongest"],
+[605, "note", "n. 메모; 음표 v. 주목하다", "", 384, "a brief, short record of something", "notes noted noting"],
+[606, "step", "n. 걸음; 단계", "", 477, "moving by lifting  a foot and putting it down in a different place", "steps stepped stepping"],
+[607, "subject", "n. 주제; 과목", "", 361, "the thing being discussed or described", "subjects subjected subjecting"],
+[608, "clean", "a. 깨끗한 v. 청소하다", "", 842, "free from dirt, marks, etc. : not dirty", "cleans cleaned cleaning cleanings"],
+[609, "wife", "n. 아내", "", 602, "a married woman", "wives"],
+[610, "machine", "n. 기계", "", 745, "a piece of equipment with moving parts that does work when it is given power from electricity, gasoline, etc.", "machines machined machining"],
+[611, "cool", "a. 시원한 (구어) 멋진; 좋아", "회화표현", 1156, "somewhat cold : not warm or hot", "cools cooled cooling coolest"],
+[612, "drop", "v. 떨어뜨리다; (차로) 내려 주다", "", 640, "to let something fall", "drops dropped dropping"],
+[613, "land", "n. 땅, 육지 v. 착륙하다", "", 497, "the solid part of the surface of the Earth", "lands landed landing landings"],
+[614, "period", "n. 기간; 시기", "", 382, "a length or portion of time during a series of events", "periods"],
+[615, "bother", "v. 귀찮게 하다; 애써 ~하다 (Don't bother. 신경 쓰지 마)", "", 1844, "to make someone feel worried or upset", "bothers bothered bothering"],
+[616, "development", "n. 발달, 개발", "", 363, "when someone or something grows or changes and becomes more advanced", "developments"],
+[617, "detail", "n. 세부 사항", "", 472, "a small part of something", "details detailed detailing"],
+[618, "marry", "v. 결혼하다", "", 775, "to become the husband or wife of (someone)", "marries married marrying"],
+[619, "power", "n. 힘; 권력; 전력", "", 331, "the ability, capacity or right to control things", "powers powered powering"],
+[620, "tax", "n. 세금", "", 787, "money that a government requires people to pay", "taxes taxed taxing"],
+[621, "benefit", "n. 이익, 혜택", "", 543, "a good result or effect, something helpful", "benefits benefited benefiting benefitted benefitting"],
+[622, "cold", "a. 추운, 차가운 n. 감기", "", 867, "having a very low temperature", "colder coldest colds"],
+[623, "imagine", "v. 상상하다", "", 924, "to think of or create something in one's mind that is not real", "imagines imagined imagining imaginings"],
+[624, "vote", "v. 투표하다 n. 투표", "", 548, "to make an official choice for or against someone or something", "votes voted voting"],
+[625, "hang", "v. 걸다 (hang on 잠깐만; hang out 어울려 놀다)", "", 1085, "to attach or place something so that it is held up without support from below", "hangs hung hanging hanged hangings"],
+[626, "education", "n. 교육", "", 531, "the process of giving or receiving instruction", "educations"],
+[627, "anyone", "pron. 누구든 (부정문·의문문) 아무도", "", 754, "any person", ""],
+[628, "national", "a. 국가의", "", 537, "relating to the whole of a country", "nationals"],
+[629, "fire", "n. 불 v. 해고하다", "", 613, "the light, heat and the flame produced by burning something", "fires fired firing firings"],
+[630, "council", "n. (지방) 의회", "영국식", 1422, "a group of people who are chosen to make rules, laws, or decisions about something", "councils"],
+[631, "instead", "ad. 대신에", "", 553, "used to say that one thing is done or is chosen when another is not chosen", ""],
+[632, "bill", "n. 계산서; 법안", "", 888, "a document that says how much money you owe for something you have bought or used", "bills billed billing"],
+[633, "catch", "v. 잡다; (버스 등을) 타다; 알아듣다", "", 683, "to use your hands to stop and hold", "catches caught catching"],
+[634, "tend", "v. ~하는 경향이 있다 (tend to)", "", 843, "used to describe what often happens or what someone often does or is likely to do", "tends tended tending"],
+[635, "account", "n. 계좌; 설명", "", 436, "a story or report about something", "accounts accounted accounting"],
+[636, "statement", "n. 진술, 성명", "", 769, "something that someone says or writes officially", "statements"],
+[637, "board", "n. 판, 게시판; 이사회", "", 741, "a long, thin, flat piece of wood", "boards boarded boarding"],
+[638, "summer", "n. 여름", "", 654, "the warmest season of the year that is after spring and before autumn", "summers summered"],
+[639, "text", "n. 글, 본문; 문자 메시지 v. 문자를 보내다", "", 1048, "the original words in main writing or speech", "texts"],
+[640, "brother", "n. 형제", "", 821, "a boy or man who has one or both of the same parents as you", "brothers"],
+[641, "fairly", "ad. 꽤; 공정하게", "", 1466, "more than average, but less than very; something done in a fair way", ""],
+[642, "holiday", "n. 휴일; (영) 휴가", "영국식", 742, "a special day of celebration", "holidays holidayed holidaying"],
+[643, "dinner", "n. 저녁 식사", "", 1117, "the main meal of the day", "dinners"],
+[644, "fund", "n. 기금, 자금", "", 527, "a sum of money that is used for a special purpose", "funds funded funding"],
+[645, "sister", "n. 자매", "", 964, "a girl or woman who has one or both of the same parents as you", "sisters"],
+[646, "noise", "n. 소음 ※녹취 표시 [noise]가 섞였을 수 있음", "녹취표시?", 1440, "a loud or unpleasant sound", "noises"],
+[647, "push", "v. 밀다", "", 868, "to use force to move (someone or something) forward or away from you", "pushes pushed pushing"],
+[648, "accept", "v. 받아들이다", "", 561, "to receive or take something that is offered", "accepts accepted accepting"],
+[649, "police", "n. 경찰", "", 616, "the people or the department of people who enforce laws, investigate crimes, and make arrests", "polices policed policing"],
+[650, "kill", "v. 죽이다", "", 533, "to cause the death of a person, animal or plant", "kills killed killing killings"],
+[651, "travel", "v. 여행하다", "", 503, "to go on a trip or journey : to go to a place and especially one that is far away", "travels traveled traveling travelled travelling"],
+[652, "explain", "v. 설명하다", "", 489, "to make clear or easy to understand by describing", "explains explained explaining"],
+[653, "movie", "n. 영화", "", 762, "a film or video", "movies"],
+[654, "hair", "n. 머리카락", "", 913, "a thin threadlike growth from the skin of a person or animal", "hairs haired"],
+[655, "specific", "a. 구체적인, 특정한", "", 791, "special or particular, clearly presented or stated", "specifics"],
+[656, "tea", "n. 차", "", 1599, "a drink that is made by soaking the dried leaves of an Asian plant in hot water", "teas"],
+[657, "hate", "v. 싫어하다", "", 1380, "a very strong feeling of dislike", "hates hated hating"],
+[658, "center", "n. 중심, 센터", "", 334, "the middle point or part", "centers centered centering centre centres centred"],
+[659, "degree", "n. (온도·각도) 도; 학위; 정도", "", 798, "a unit for measuring temperature or the size of an angle", "degrees"],
+[660, "choose", "v. 고르다", "", 447, "to decide that a particular person or thing is the one that you want", "chooses chose choosing chosen"],
+[661, "research", "n. 연구", "", 423, "careful study to find and report new knowledge", "researches researched researching"],
+[662, "body", "n. 몸", "", 401, "a person's physical self", "bodies bodied bodying"],
+[663, "rule", "n. 규칙", "", 415, "something that is not allowed in some situations", "rules ruled ruling rulings"],
+[664, "produce", "v. 생산하다", "", 417, "to use machines to make something from raw materials", "produces produced producing"],
+[665, "size", "n. 크기", "", 705, "the total amount of physical space that a person or thing occupies", "sizes sized sizing"],
+[666, "ahead", "ad. 앞에, 앞으로 (go ahead 그렇게 해)", "", 974, "in or toward the front", ""],
+[667, "fill", "v. 채우다 (fill in/out 작성하다)", "", 845, "to make something full or to spread through", "fills filled filling fillings"],
+[668, "extra", "a. 추가의", "", 1058, "more than is usual or necessary : additional", "extras"],
+[669, "value", "n. 가치", "", 342, "the amount of money something is worth", "values valued valuing"],
+[670, "bag", "n. 가방", "", 1252, "a container made of thin material (such as paper, plastic, or cloth) that opens at the top and is used for holding or carrying things", "bags bagged bagging"],
+[671, "stage", "n. 단계; 무대", "", 551, "a particular point in a process", "stages staged staging"],
+[672, "eye", "n. 눈", "", 391, "the part of the body that you see with", "eyes eyed eyeing"],
+[673, "window", "n. 창문", "", 734, "an opening in a wall or door that usually contains a sheet of glass", "windows windowed windowing"],
+[674, "park", "n. 공원 v. 주차하다", "", 657, "a piece of public land in or near a city that can be used for pleasure and exercise", "parks parked parking"],
+[675, "hot", "a. 뜨거운, 더운", "", 885, "having a high temperature", "hots hotter hottest"],
+[676, "document", "n. 문서", "", 882, "an official record that gives information", "documents documented documenting"],
+[677, "relate", "v. 관련시키다; 공감하다 (relate to)", "", 642, "to show or make a connection between (two or more things)", "relates related relating"],
+[678, "evening", "n. 저녁", "", 679, "the last part of the day and early part of the night", "evenings"],
+[679, "itself", "pron. 그것 자체", "", 538, "the reflexive form of the pronoun 'it'", ""],
+[680, "several", "det. 몇몇의", "", 348, "more than two but not many", ""],
+[681, "product", "n. 제품", "", 304, "something that is made or grown to be sold or used", "products"],
+[682, "wonderful", "a. 훌륭한, 멋진", "", 1076, "very good", ""],
+[683, "relationship", "n. 관계", "", 502, "a connection between two or more people or things", "relationships"],
+[684, "floor", "n. 바닥; 층", "", 751, "the part of a room on which you stand", "floors floored flooring floorings"],
+[685, "hospital", "n. 병원", "", 782, "a place where sick or injured people are given care or treatment and where children are often born", "hospitals"],
+[686, "plus", "prep. ~을 더하여 conj. (구어) 게다가", "", 1256, "having a value that is above zero", "pluses"],
+[687, "quick", "a. 빠른", "", 1195, "done or happening in a short amount of time", "quicker quickest"],
+[688, "lady", "n. 숙녀, 여성", "", 1261, "a woman who behaves in a polite way", "ladies"],
+[689, "mile", "n. 마일", "", 777, "a unit of measurement used in the US that is about 1600 meters", "miles"],
+[690, "aware", "a. 알고 있는 (be aware of)", "", 1039, "knowing or feeling that something exists", ""],
+[691, "contact", "n. 연락 v. 연락하다", "", 600, "the state or condition where two things are touching", "contacts contacted contacting"],
+[692, "single", "a. 단 하나의; 독신의", "", 557, "not having or including another, only one", "singles singled singling"],
+[693, "copy", "n. 복사본; (책) 한 부 v. 복사하다", "", 1037, "something that is or looks exactly or almost exactly like something else", "copies copied copying"],
+[694, "effort", "n. 노력", "", 577, "work done by the mind or body", "efforts"],
+[695, "review", "n. 검토; 후기 v. 복습하다", "", 730, "an act of carefully looking at or examining the quality or condition of something or someone", "reviews reviewed reviewing"],
+[696, "trade", "n. 무역, 거래", "", 544, "the activity of buying, selling, or exchanging", "trades traded trading"],
+[697, "sale", "n. 판매; 할인 판매", "", 398, "the act of selling something or exchanging for money", "sales"],
+[698, "totally", "ad. 완전히 (대답) 완전 그래", "회화표현", 1396, "completely", ""],
+[699, "therefore", "ad. 그러므로", "", 525, "for that reason or because of that", ""],
+[700, "air", "n. 공기", "", 542, "the invisible mixture of gases that we breathe", "airs aired airing"],
+[701, "church", "n. 교회", "", 744, "a building used for Christian religious worship or services", "churches churched churching"],
+[702, "visit", "v. 방문하다", "", 333, "to go somewhere to spend time with", "visits visited visiting"],
+[703, "awful", "a. 끔찍한, 지독한", "", 2206, "very bad, of low quality, or unpleasant", ""],
+[704, "action", "n. 행동", "", 474, "something that a person does", "actions"],
+[705, "completely", "ad. 완전히", "", 960, "in every way or as much as possible", ""],
+[706, "affect", "v. 영향을 미치다", "", 639, "to make an effect on someone or something", "affects affected affecting"],
+[707, "cheap", "a. 값싼", "", 1095, "not costing a lot of money", "cheaper cheapest"],
+[708, "receive", "v. 받다", "", 396, "to get or be presented with something", "receives received receiving"],
+[709, "require", "v. 필요로 하다", "", 402, "to need something, to make it necessary", "requires required requiring"],
+[710, "street", "n. 거리", "", 598, "a public road in a city or town", "streets"],
+[711, "red", "a. 빨간", "", 800, "having the color of blood", "reds redder reddest"],
+[712, "focus", "v. 집중하다 n. 초점", "", 550, "the main purpose or center of interest or activity", "focuses focused focusing focussed focuss focusses focussing"],
+[713, "surprise", "n. 놀람 v. 놀라게 하다", "", 634, "an unexpected event, piece of information, etc.", "surprises surprised surprising"],
+[714, "apply", "v. 지원하다; 적용하다", "", 611, "to ask formally for something such as a job", "applies applied applying"],
+[715, "correct", "a. 맞는 v. 고치다", "", 1032, "true or accurate;  agreeing with facts", "corrects corrected correcting"],
+[716, "various", "a. 다양한", "", 682, "used to refer to several different or many different things", ""],
+[717, "bet", "v. 돈을 걸다 (I bet 분명 ~일 거야; You bet. 물론이지)", "회화표현", 1958, "to risk money on the result of a game, competition, etc.", "bets betted betting"],
+[718, "normally", "ad. 보통", "", 1424, "usually", ""],
+[719, "purpose", "n. 목적 (on purpose 일부러)", "", 735, "the reason for which something is done", "purposes purposed purposing"],
+[720, "bus", "n. 버스", "", 810, "a large vehicle that is used for carrying passengers especially along a particular route at particular times", "buses bused busing"],
+[721, "create", "v. 만들다, 창조하다", "", 386, "to make, cause, or bring into existence", "creates created creating"]
+];
+</script>
+<script>
+{
+const D=(window.NGSL||[]).map(r=>({rank:r[0],word:r[1],ko:r[2],tags:r[3]?r[3].split(' '):[],g:r[4]===''?null:r[4],en:r[5],forms:r[6]}));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+// 일반 NGSL 순위 구간
+const B=[['1–500위',x=>x.g&&x.g<=500],['501–1000위',x=>x.g>500&&x.g<=1000],['1001–1500위',x=>x.g>1000&&x.g<=1500],['1501–2000위',x=>x.g>1500&&x.g<=2000],['2001위 이후',x=>x.g>2000],['숫자(SUP)',x=>x.g===null]];
+const cnt=B.map(([l,f])=>[l,D.filter(f).length]);
+const mx=Math.max(...cnt.map(c=>c[1]));
+$('bands').innerHTML=cnt.map(([l,n],i)=>`<div class="bar${i<2?' hi':''}"><span>${l}</span><i style="width:${n/mx*100}%"></i><em>${n}</em></div>`).join('');
+
+// 순위 변화
+const by=w=>D.find(x=>x.word===w);
+const row=w=>{const x=by(w);if(!x)return'';const a=Math.min(x.rank,x.g),b=Math.max(x.rank,x.g);
+ return `<div><span class="w">${esc(w)}</span><span class="track"><i style="left:${a/2809*100}%;width:${(b-a)/2809*100}%"></i></span><span class="n">${x.rank} ← ${x.g}</span></div>`};
+$('up').innerHTML=['alright','bloody','awful','dad','bet','bother','lovely','basically','anybody','till','definitely','yeah','okay','guess'].map(row).join('');
+$('down').innerHTML=['include','study','offer','result','lead','increase','visit','product','create','several','value','receive','require','sale'].map(row).join('');
+
+// Word Master 겹침
+$('wmchips').innerHTML=['stuff','present','further','rate','specific'].map(w=>`<span>${esc(w)} · ${by(w).rank}위</span>`).join('');
+
+// 목록
+const T=[['전체',''],['회화표현','회화표현'],['숫자','숫자'],['영국식','영국식'],['녹취표시','녹취표시']];
+const R=[[1,721],[1,100],[101,300],[301,500],[501,721]];
+let tag='',page=0;
+$('tags').innerHTML=T.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="${v===''}">${l}</button>`).join('');
+const list=()=>{const q=$('q').value.trim().toLowerCase(),[lo,hi]=R[+$('rg').value];
+ return D.filter(x=>x.rank>=lo&&x.rank<=hi&&(!tag||x.tags.some(t=>t.startsWith(tag)))&&(!q||x.word.toLowerCase().includes(q)||x.ko.includes(q)||x.forms.toLowerCase().split(' ').includes(q)))};
+const draw=()=>{const L=list(),pages=Math.max(1,Math.ceil(L.length/100));page=Math.min(page,pages-1);
+ const S=L.slice(page*100,page*100+100);
+ $('tb').innerHTML=S.map(x=>`<tr><td class="r">${x.rank}</td><td class="w"><button type="button" data-say="${esc(x.word)}">${esc(x.word)}</button><br>${x.tags.map(t=>`<span class="tg${t.startsWith('녹취')?' t':''}">${esc(t)}</span>`).join('')}</td><td>${esc(x.ko)}<details><summary>영어 풀이·변화형</summary>${esc(x.en)}${x.forms?`<br>변화형: ${esc(x.forms)}`:''}</details></td><td class="g">${x.g===null?'SUP':x.g}</td></tr>`).join('')||'<tr><td colspan="4">맞는 단어가 없습니다.</td></tr>';
+ $('info').textContent=`${L.length}개 중 ${L.length?page*100+1:0}–${page*100+S.length}`;
+ $('prev').disabled=page===0;$('next').disabled=page>=pages-1};
+$('q').addEventListener('input',()=>{page=0;draw()});
+$('rg').addEventListener('change',()=>{page=0;draw()});
+$('tags').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tag=b.dataset.v;page=0;
+ for(const o of $('tags').children)o.setAttribute('aria-pressed',o===b);draw()});
+$('prev').addEventListener('click',()=>{page--;draw();$('list').scrollIntoView()});
+$('next').addEventListener('click',()=>{page++;draw();$('list').scrollIntoView()});
+$('tb').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;
+ try{const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}});
+draw();
+
+// 품사 분포
+const PN={'n.':'명사','v.':'동사','a.':'형용사','ad.':'부사','prep.':'전치사','pron.':'대명사','num.':'수사','det.':'한정사','conj.':'접속사','aux.':'조동사','int.':'감탄사','art.':'관사'};
+const pc={};D.forEach(x=>{const p=x.ko.split(' ')[0];pc[p]=(pc[p]||0)+1});
+const pe=Object.entries(pc).sort((a,b)=>b[1]-a[1]);
+$('pos').innerHTML=pe.map(([p,n],i)=>`<div class="bar${i<2?' hi':''}"><span>${esc(PN[p]||p)}</span><i style="width:${n/pe[0][1]*100}%"></i><em>${n}</em></div>`).join('');
+
+// 성격별 분류
+const MX=[['회화표현','말을 잇거나 맞장구칠 때: well, like, right, yeah, okay, actually, basically, anyway …'],['숫자','one, 그리고 two ~ million (보충 목록 SUP)'],['영국식','pound, bloody, lovely, holiday, council, shall …'],['녹취표시','pause, unclear, laughter, breath, cough (laugh, noise는 의심)']];
+$('mix').innerHTML=MX.map(([k,d])=>`<div><b>${D.filter(x=>x.tags.some(t=>t.startsWith(k))).length}</b><span><strong>${k}</strong><br>${esc(d)}</span></div>`).join('');
+}
+</script>
+</body>
+</html>
