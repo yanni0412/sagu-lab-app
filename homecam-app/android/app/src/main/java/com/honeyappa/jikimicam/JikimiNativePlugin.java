@@ -2,10 +2,14 @@ package com.honeyappa.jikimicam;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.os.PowerManager;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.WebView;
@@ -31,6 +35,7 @@ import java.io.OutputStream;
  *  - 화면 밝기 낮추기 (화면 가리기 때 발열·배터리 보호)
  *  - 받은 영상/사진을 '다운로드/JikimiCam' 폴더에 저장
  *  - 뒤로 가기를 웹 화면이 먼저 처리
+ *  - 재부팅 후 자동 시작 (켜기/끄기, 필요한 권한 상태, 설정 화면 열기)
  */
 @CapacitorPlugin(name = "JikimiNative")
 public class JikimiNativePlugin extends Plugin {
@@ -88,6 +93,75 @@ public class JikimiNativePlugin extends Plugin {
             getActivity().getWindow().setAttributes(lp);
             call.resolve();
         });
+    }
+
+    // ---------- 재부팅 후 자동 시작 ----------
+
+    private JSObject autoStatus() {
+        SharedPreferences p = AutoStart.prefs(getContext());
+        JSObject r = new JSObject();
+        r.put("armed", p.getBoolean(AutoStart.KEY_ARMED, false));
+        r.put("sdk", Build.VERSION.SDK_INT);
+        r.put("overlayNeeded", Build.VERSION.SDK_INT >= 29);
+        r.put("overlayGranted", Settings.canDrawOverlays(getContext()));
+        PowerManager pm = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
+        r.put("batteryIgnored", pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName()));
+        return r;
+    }
+
+    /** armed=true: 지금 지켜보는 중이니, 폰이 다시 켜지면 앱을 연다 */
+    @PluginMethod
+    public void setAutoStart(PluginCall call) {
+        boolean armed = Boolean.TRUE.equals(call.getBoolean("armed", false));
+        AutoStart.prefs(getContext()).edit().putBoolean(AutoStart.KEY_ARMED, armed).apply();
+        call.resolve(autoStatus());
+    }
+
+    @PluginMethod
+    public void autoStartStatus(PluginCall call) {
+        call.resolve(autoStatus());
+    }
+
+    /** 이번 실행이 재부팅 자동 시작인지, 지난 재부팅 때 권한 때문에 막혔는지 (한 번 읽으면 지워짐) */
+    @PluginMethod
+    public void launchInfo(PluginCall call) {
+        SharedPreferences p = AutoStart.prefs(getContext());
+        JSObject r = new JSObject();
+        r.put("fromBoot", AutoStart.fromBoot);
+        AutoStart.fromBoot = false;
+        long blocked = p.getLong(AutoStart.KEY_BLOCKED_AT, 0);
+        r.put("blockedOnBoot", blocked > 0);
+        if (blocked > 0) p.edit().remove(AutoStart.KEY_BLOCKED_AT).apply();
+        call.resolve(r);
+    }
+
+    private void openSettings(Intent primary) {
+        primary.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getActivity().startActivity(primary);
+        } catch (Exception e) {
+            Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            details.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                getActivity().startActivity(details);
+            } catch (Exception ignored) {
+                // 설정 화면을 열 수 없는 기기
+            }
+        }
+    }
+
+    /** '다른 앱 위에 표시' 권한 화면 (안드로이드 10 이상에서 재부팅 후 화면을 열려면 필요) */
+    @PluginMethod
+    public void openOverlaySettings(PluginCall call) {
+        openSettings(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName())));
+        call.resolve();
+    }
+
+    /** 배터리 최적화 예외 목록 (일부 제조사는 최적화된 앱에 부팅 신호를 안 보냄) */
+    @PluginMethod
+    public void openBatterySettings(PluginCall call) {
+        openSettings(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        call.resolve();
     }
 
     // ---------- 파일 저장 ----------

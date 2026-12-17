@@ -11,10 +11,20 @@ import { MotionRecorder } from './recorder.js';
 import { listClips, getClip, deleteClip, clearClips, enforce, usage, persist } from './clips.js';
 import { dcSend, sendBlob, capBitrate } from './rtc.js';
 import { renderQr } from './qr.js';
-import { keepAwake, setBrightness, onBack } from './native.js';
+import {
+  keepAwake,
+  setBrightness,
+  onBack,
+  setAutoStart,
+  autoStartStatus,
+  launchInfo,
+  openOverlaySettings,
+  openBatterySettings,
+} from './native.js';
 
 const MAX_VIEWERS = 4;
 const ALERT_GAP = 2 * 60 * 1000; // 같은 종류 알림 사이 최소 간격
+const RETRY_WAITS = [5, 10, 20, 30, 60, 60]; // 재부팅 직후 카메라가 아직 준비 안 됐을 때 다시 시도하는 간격(초)
 
 export async function mountCamera(root, { switchRole }) {
   let s = load();
@@ -38,6 +48,11 @@ export async function mountCamera(root, { switchRole }) {
   let relayTotal = 0;
   const lastAlert = {};
   let lastViewerSeen = 0; // 보는 폰 앱이 최근에 열려 있었는지 (아니면 알림을 중계 서버로 보내지 않음)
+  let pendingNote = ''; // 카메라를 다시 켜려고 기다리는 중일 때 상태 글
+  let retryTimer = null;
+  let retryCount = 0;
+  let bootLaunch = false; // 이번 실행이 재부팅 후 자동 시작인지
+  let autoInfo = null; // 자동 시작 권한 상태 (브라우저에서는 null)
   const peers = new Map();
   const earlyIce = new Map();
 
@@ -84,6 +99,13 @@ export async function mountCamera(root, { switchRole }) {
     )
   );
 
+  const autoNotice = h(
+    'div',
+    { class: 'notice', hidden: true, role: 'status' },
+    h('p', { text: '폰이 재부팅되면 자동으로 다시 켜지도록 하려면 ‘다른 앱 위에 표시’ 권한이 필요해요.' }),
+    h('button', { class: 'btn small', text: '권한 허용하러 가기', onclick: () => openOverlaySettings() })
+  );
+
   const screen = h(
     'section',
     { class: 'screen cam' },
@@ -93,6 +115,7 @@ export async function mountCamera(root, { switchRole }) {
       h('div', {}, nameEl, h('p', { class: 'cam-state' }, lamp, stateEl)),
       h('button', { class: 'btn ghost small', text: '설정', onclick: showSettings })
     ),
+    autoNotice,
     startPanel,
     livePanel,
     h('p', { class: 'safety' }, '안전 코드 ', safetyEl, h('span', { text: ' 보는 폰에도 같은 코드가 보이면 제대로 짝지어진 거예요.' }))
@@ -121,7 +144,7 @@ export async function mountCamera(root, { switchRole }) {
   function refresh() {
     nameEl.textContent = s.cam.name;
     safetyEl.textContent = derived.safety;
-    stateEl.textContent = !watching ? '꺼져 있음' : !s.cam.motion ? '실시간 보기만 (움직임 감지 꺼짐)' : '지켜보는 중';
+    stateEl.textContent = pendingNote || (!watching ? '꺼져 있음' : !s.cam.motion ? '실시간 보기만 (움직임 감지 꺼짐)' : '지켜보는 중');
     lamp.classList.toggle('on', watching);
     boLamp.classList.toggle('on', watching);
     fViewers.textContent = `${peers.size}명`;
@@ -187,7 +210,7 @@ export async function mountCamera(root, { switchRole }) {
   }
 
   /** 알림: 보는 폰(앱이 열려 있을 때) + 선택한 경우 ntfy 푸시 */
-  function alert(kind, text) {
+  function alert(kind, text, { force = false } = {}) {
     const now = Date.now();
     if (now - (lastAlert[kind] || 0) < ALERT_GAP) return;
     lastAlert[kind] = now;
@@ -196,7 +219,8 @@ export async function mountCamera(root, { switchRole }) {
     refresh();
     // 공개 중계 서버에서 '언제 움직임이 있었는지' 같은 시간 정보조차 새지 않도록,
     // 보는 폰 앱이 최근 3분 안에 열려 있었을 때만 중계 서버로 알린다 (앱이 닫혀 있으면 어차피 못 받음)
-    if (ch && (peers.size || now - lastViewerSeen < 3 * 60000)) ch.send({ t: 'event', kind, at: now, text, name: s.cam.name });
+    // (재시작 알림은 예외: 카메라가 켜질 때 보내는 상태 쪽지와 같은 시각이라 새로 드러나는 정보가 없다)
+    if (ch && (force || peers.size || now - lastViewerSeen < 3 * 60000)) ch.send({ t: 'event', kind, at: now, text, name: s.cam.name });
     broadcast({ op: 'event', kind, at: now, text });
     pushNtfy(kind, text);
   }
@@ -256,15 +280,33 @@ export async function mountCamera(root, { switchRole }) {
 
   async function start(byUser) {
     if (watching) return;
-    if (byUser) ensureAudio();
+    clearTimeout(retryTimer);
+    if (byUser) {
+      ensureAudio();
+      retryCount = 0;
+    }
     try {
       stream = await openStream();
     } catch (e) {
       startPanel.hidden = false;
       livePanel.hidden = true;
-      toast(e && e.name === 'NotAllowedError' ? '카메라 권한이 필요해요. 설정에서 허용해 주세요.' : '카메라를 켜지 못했어요. 다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요.', 'bad');
+      const denied = e && e.name === 'NotAllowedError';
+      if (!byUser && !denied && retryCount < RETRY_WAITS.length) {
+        // 재부팅 직후에는 카메라가 아직 준비 안 됐을 수 있어서 조금씩 기다렸다가 다시 시도
+        const wait = RETRY_WAITS[retryCount++];
+        pendingNote = `카메라 준비를 기다리는 중 (${wait}초 뒤 다시 시도)`;
+        refresh();
+        retryTimer = setTimeout(() => start(false), wait * 1000);
+        return;
+      }
+      pendingNote = '';
+      refresh();
+      if (bootLaunch) pushNtfy('start-failed', '폰이 다시 켜졌지만 카메라를 켜지 못했어요. 카메라 폰을 확인해 주세요.');
+      toast(denied ? '카메라 권한이 필요해요. 설정에서 허용해 주세요.' : '카메라를 켜지 못했어요. 다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요.', 'bad');
       return;
     }
+    retryCount = 0;
+    pendingNote = '';
     video.srcObject = stream;
     video.play().catch(() => {});
     watching = true;
@@ -286,6 +328,11 @@ export async function mountCamera(root, { switchRole }) {
       relayTotal = hub.conns.length;
     }
     await joinChannel();
+    setAutoStart(s.cam.autoStart);
+    if (bootLaunch) {
+      bootLaunch = false;
+      alert('restarted', `${fmtClock()} 폰이 다시 켜져서 카메라를 자동으로 다시 시작했어요.`, { force: true });
+    }
     watchBattery();
     storage = await usage();
     await enforce({ keepDays: s.cam.keepDays, maxMB: s.cam.maxMB });
@@ -293,6 +340,9 @@ export async function mountCamera(root, { switchRole }) {
   }
 
   async function stop() {
+    clearTimeout(retryTimer);
+    pendingNote = '';
+    setAutoStart(false); // 직접 멈췄으면 재부팅 때도 켜지 않는다
     watching = false;
     recorder.stop();
     motion.stop();
@@ -315,6 +365,15 @@ export async function mountCamera(root, { switchRole }) {
     livePanel.hidden = true;
     refresh();
   }
+
+  /** 자동 시작에 필요한 권한 상태를 다시 읽고, 빠진 게 있으면 첫 화면에 안내 */
+  async function checkAutoStart() {
+    autoInfo = await autoStartStatus();
+    autoNotice.hidden = !(autoInfo && s.cam.autoStart && autoInfo.overlayNeeded && !autoInfo.overlayGranted);
+    return autoInfo;
+  }
+  // 안드로이드 설정 화면에서 권한을 주고 돌아오면 바로 반영
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checkAutoStart());
 
   async function joinChannel() {
     if (ch) ch.leave();
@@ -652,6 +711,7 @@ export async function mountCamera(root, { switchRole }) {
   // ---------- 설정 ----------
   async function showSettings() {
     storage = await usage();
+    await checkAutoStart();
     const nameIn = h('input', { type: 'text', maxlength: '20', value: s.cam.name, 'aria-label': '카메라 이름' });
     const sens = select([['1', '낮게 (큰 움직임만)'], ['2', '보통'], ['3', '높게 (작은 움직임도)']], String(s.cam.sensitivity));
     const keep = select([['1', '1일'], ['3', '3일'], ['7', '7일'], ['14', '14일'], ['30', '30일']], String(s.cam.keepDays));
@@ -663,6 +723,39 @@ export async function mountCamera(root, { switchRole }) {
     const ntfyChk = check(s.cam.ntfyOn);
     const ntfyServer = h('input', { type: 'url', value: s.cam.ntfyServer, 'aria-label': 'ntfy 서버 주소' });
     const ntfyTopicOut = h('code', { class: 'topic', text: s.cam.ntfyTopic || '(켜면 만들어져요)' });
+    const autoChk = check(s.cam.autoStart);
+    const overlayLine = h('p', { class: 'status-line' });
+    const overlayBtn = h('button', { class: 'btn small', text: '‘다른 앱 위에 표시’ 허용하러 가기', onclick: () => openOverlaySettings() });
+    const batteryLine = h('p', { class: 'status-line' });
+    const batteryBtn = h('button', { class: 'btn small', text: '배터리 최적화 예외로 두기', onclick: () => openBatterySettings() });
+    const renderAuto = () => {
+      if (!autoInfo) {
+        overlayLine.textContent = '안드로이드 앱에서만 쓸 수 있어요. 브라우저에서는 동작하지 않아요.';
+        overlayLine.className = 'status-line';
+        overlayBtn.hidden = batteryBtn.hidden = batteryLine.hidden = true;
+        return;
+      }
+      const needOverlay = autoInfo.overlayNeeded && !autoInfo.overlayGranted;
+      overlayLine.textContent = !autoInfo.overlayNeeded
+        ? '이 폰은 추가 권한 없이 자동으로 다시 켤 수 있어요.'
+        : autoInfo.overlayGranted
+          ? '다른 앱 위에 표시: 허용됨'
+          : '다른 앱 위에 표시: 꺼져 있음. 이대로면 재부팅 뒤 자동으로 켜지지 않아요.';
+      overlayLine.className = `status-line ${needOverlay ? 'bad' : 'good'}`;
+      overlayBtn.hidden = !needOverlay;
+      batteryLine.textContent = autoInfo.batteryIgnored
+        ? '배터리 최적화: 예외로 되어 있음'
+        : '배터리 최적화: 켜져 있음. 일부 폰은 이 상태면 부팅 신호를 막아요.';
+      batteryLine.className = `status-line ${autoInfo.batteryIgnored ? 'good' : 'warn'}`;
+      batteryBtn.hidden = !!autoInfo.batteryIgnored;
+    };
+    renderAuto();
+    const onVisible = async () => {
+      if (document.visibilityState !== 'visible') return;
+      await checkAutoStart();
+      renderAuto();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     const relaysIn = h('textarea', { rows: '3', 'aria-label': '중계 서버 주소' });
     relaysIn.value = (s.relays.length ? s.relays : DEFAULT_RELAYS).join('\n');
 
@@ -687,6 +780,13 @@ export async function mountCamera(root, { switchRole }) {
       field('ntfy 서버', ntfyServer),
       h('div', { class: 'field' }, h('span', { class: 'label', text: '구독할 주제' }), ntfyTopicOut),
       h('button', { class: 'btn small', text: '시험 알림 보내기', onclick: () => { lastAlert.test = 0; alert('test', '시험 알림이에요. 잘 도착했나요?'); } }),
+      h('h3', { text: '재부팅 후 자동 시작' }),
+      toggleRow('폰이 다시 켜지면 자동으로 지켜보기', autoChk),
+      overlayLine,
+      overlayBtn,
+      batteryLine,
+      batteryBtn,
+      h('p', { class: 'muted', text: '화면 잠금(PIN·패턴)이 있으면, 안드로이드는 누군가 잠금을 풀기 전까지 어떤 앱도 켜 주지 않아요. 잠금을 풀면 그때 바로 켜져요. 아무도 없을 때도 다시 켜지길 원하면 이 폰의 화면 잠금을 ‘없음’으로 두세요. 개인 정보가 하나도 없는 카메라 전용 폰일 때만 그렇게 하세요.' }),
       h('h3', { text: '고급: 중계 서버' }),
       h('label', { class: 'field' }, h('span', { class: 'label', text: '한 줄에 하나, wss:// 주소만' }), relaysIn,
         h('span', { class: 'help', text: '두 폰이 서로를 찾는 암호 쪽지만 지나가는 곳이에요(영상은 안 지나감). 직접 운영하는 MQTT 서버로 바꿀 수 있어요. 바꾸면 보는 폰에서 카메라를 지우고 새 연결 코드로 다시 추가해야 해요.' })),
@@ -735,8 +835,10 @@ export async function mountCamera(root, { switchRole }) {
 
     const close = sheet('카메라 설정', body, {
       onClose: async () => {
+        document.removeEventListener('visibilitychange', onVisible);
         const prev = { ...s.cam };
         s = update((x) => {
+          x.cam.autoStart = autoChk.checked;
           x.cam.name = nameIn.value.trim().slice(0, 20) || '카메라';
           x.cam.sensitivity = Number(sens.value);
           x.cam.keepDays = Number(keep.value);
@@ -755,6 +857,10 @@ export async function mountCamera(root, { switchRole }) {
         if (prev.keepDays !== s.cam.keepDays || prev.maxMB !== s.cam.maxMB) enforce({ keepDays: s.cam.keepDays, maxMB: s.cam.maxMB });
         if (prev.audio !== s.cam.audio || prev.quality !== s.cam.quality) await restartStream({ renegotiate: prev.audio !== s.cam.audio });
         if (prev.name !== s.cam.name) announce();
+        if (prev.autoStart !== s.cam.autoStart) {
+          if (watching) setAutoStart(s.cam.autoStart);
+          checkAutoStart();
+        }
         if (s.cam.ntfyOn && !prev.ntfyOn) toast(`ntfy 주제: ${s.cam.ntfyTopic} (설정에서 다시 볼 수 있어요)`);
         const relays = relaysIn.value.split(/\s+/).filter(Boolean).filter(isAllowedRelay);
         const nextRelays = !relays.length || relays.join(' ') === DEFAULT_RELAYS.join(' ') ? [] : relays;
@@ -793,6 +899,12 @@ export async function mountCamera(root, { switchRole }) {
   });
 
   refresh();
+  const li = await launchInfo();
+  if (li && li.fromBoot) bootLaunch = true;
+  if (li && li.blockedOnBoot) {
+    toast('지난번 재부팅 때 권한이 없어서 자동으로 켜지 못했어요. 설정에서 ‘다른 앱 위에 표시’를 허용해 주세요.', 'bad');
+  }
+  checkAutoStart();
   if (s.cam.started) start(false);
   return { stop };
 }

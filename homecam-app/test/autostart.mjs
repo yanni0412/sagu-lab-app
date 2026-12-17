@@ -1,0 +1,168 @@
+// 재부팅 후 자동 시작 시험 (안드로이드 쪽은 가짜 네이티브 브리지로 흉내)
+//  1. 부팅으로 열린 앱: 첫 카메라 열기가 실패해도(카메라 준비 전) 다시 시도해서 손대지 않고 시작
+//  2. 보는 폰에 "다시 켜져서 자동으로 시작" 알림
+//  3. 지켜보는 중이면 자동 시작 '무장', 멈추면 '해제', 설정에서 끄면 '해제'
+//  4. '다른 앱 위에 표시' 권한이 없으면 첫 화면 안내 → 허용하고 돌아오면 안내 사라짐
+//  5. 지난 부팅 때 권한 때문에 막혔으면 다음에 열 때 알려 줌
+// 실행: node test/autostart.mjs
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { startServers } from './servers.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(here, 'out');
+fs.mkdirSync(OUT, { recursive: true });
+const Y4M = path.join(here, 'fake.y4m');
+if (!fs.existsSync(Y4M)) {
+  console.error('먼저 python3 test/make-y4m.py test/fake.y4m 를 실행하세요');
+  process.exit(1);
+}
+
+const results = [];
+function ok(name, cond, detail = '') {
+  results.push({ name, pass: !!cond, detail });
+  console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+}
+
+const srv = await startServers({ webPort: 18081, mqttPort: 18831 });
+const secret = crypto.randomBytes(32).toString('base64url');
+const args = [
+  '--use-fake-ui-for-media-stream',
+  '--use-fake-device-for-media-stream',
+  '--autoplay-policy=no-user-gesture-required',
+  '--allow-loopback-in-peer-connection',
+  '--disable-features=WebRtcHideLocalIpsWithMdns',
+];
+const browser = await chromium.launch({ args: [...args, `--use-file-for-fake-video-capture=${Y4M}`] });
+const phone = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'ko-KR' };
+const errors = [];
+
+/** 앱 설정 미리 넣기 + (camera 일 때) 가짜 안드로이드 브리지 */
+function boot({ settings, fake }) {
+  const s = JSON.parse(localStorage.getItem('jikimicam.settings.v1') || '{}');
+  localStorage.setItem('jikimicam.settings.v1', JSON.stringify(Object.assign(s, settings, { cam: Object.assign(s.cam || {}, settings.cam || {}) })));
+  if (!fake) return;
+  const state = { armed: false, overlayGranted: false, fromBoot: fake.fromBoot, blocked: fake.blocked };
+  window.__fake = state;
+  window.__nativeCalls = [];
+  window.androidBridge = {};
+  window.Capacitor = {
+    nativePromise: async (plugin, method, opts) => {
+      window.__nativeCalls.push({ plugin, method, opts: opts || {} });
+      const status = () => ({ armed: state.armed, overlayNeeded: true, overlayGranted: state.overlayGranted, batteryIgnored: false, sdk: 34 });
+      if (method === 'setAutoStart') {
+        state.armed = !!opts.armed;
+        return status();
+      }
+      if (method === 'autoStartStatus') return status();
+      if (method === 'launchInfo') {
+        const r = { fromBoot: state.fromBoot, blockedOnBoot: state.blocked };
+        state.fromBoot = false;
+        state.blocked = false;
+        return r;
+      }
+      if (method === 'openOverlaySettings') {
+        state.overlayGranted = true; // 사용자가 설정에서 허용했다고 치기
+        return {};
+      }
+      return {};
+    },
+  };
+  // 부팅 직후 첫 번째 카메라 열기는 실패 (카메라 서비스가 아직 준비 안 된 상황)
+  const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  window.__gum = 0;
+  navigator.mediaDevices.getUserMedia = (c) => {
+    window.__gum++;
+    if (window.__gum === 1 && fake.failFirst) return Promise.reject(new DOMException('Could not start video source', 'NotReadableError'));
+    return orig(c);
+  };
+}
+
+async function open(role, settings, fake) {
+  const ctx = await browser.newContext(phone);
+  await ctx.grantPermissions(['camera', 'microphone'], { origin: srv.web });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(`[${role}] ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && errors.push(`[${role} console] ${m.text()}`));
+  await page.addInitScript(boot, { settings, fake });
+  await page.goto(srv.web);
+  return { ctx, page };
+}
+
+const base = { relays: [srv.relay], stun: [] };
+const calls = (page, method) => page.evaluate((m) => window.__nativeCalls.filter((c) => c.method === m).map((c) => c.opts), method);
+
+try {
+  // 보는 폰 (이미 짝지어 둔 상태)
+  const { page: view } = await open('viewer', { ...base, role: 'viewer', viewer: { cams: [{ secret, name: '거실', relays: [srv.relay], addedAt: Date.now() }] } });
+  await view.waitForSelector('.cam-row');
+
+  // ---------- 1. 부팅으로 열린 카메라 ----------
+  const { page: cam } = await open('camera', { ...base, role: 'camera', cam: { secret, name: '거실', started: true, autoStart: true } }, { fromBoot: true, blocked: false, failFirst: true });
+  await cam.waitForFunction(() => document.querySelector('.cam-state')?.textContent.includes('카메라 준비를 기다리는 중'), null, { timeout: 5000 });
+  ok('첫 카메라 열기 실패 → 기다렸다 다시 시도 안내', true);
+  await cam.waitForFunction(() => document.querySelector('.cam-preview video')?.videoWidth > 0, null, { timeout: 15000 });
+  ok('손대지 않아도 다시 시도해서 지켜보기 시작', (await cam.evaluate(() => window.__gum)) === 2, `카메라 열기 ${await cam.evaluate(() => window.__gum)}번`);
+  const armed1 = await calls(cam, 'setAutoStart');
+  ok('지켜보기 시작하면 자동 시작 무장', armed1.length && armed1[armed1.length - 1].armed === true);
+  ok('화면 켜두기 요청', (await calls(cam, 'keepAwake')).some((o) => o.on === true));
+
+  // ---------- 2. 보는 폰 알림 ----------
+  await view.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('다시 켜져서'), null, { timeout: 15000 });
+  ok('보는 폰에 재시작 알림 도착', true, await view.locator('#toast').textContent());
+  await view.waitForFunction(() => [...document.querySelectorAll('.cam-sub')].some((e) => e.textContent.includes('자동 재시작')), null, { timeout: 5000 });
+  ok('카메라 목록에 "자동 재시작" 표시', true);
+  await view.screenshot({ path: path.join(OUT, 'auto-1-viewer.png') });
+
+  // ---------- 4. 권한 안내 ----------
+  ok('권한 없으면 첫 화면에 안내', await cam.locator('.notice').isVisible());
+  await cam.screenshot({ path: path.join(OUT, 'auto-2-camera-notice.png') });
+  await cam.getByRole('button', { name: '권한 허용하러 가기' }).click();
+  await cam.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await cam.waitForFunction(() => document.querySelector('.notice')?.hidden === true, null, { timeout: 3000 });
+  ok('권한을 주고 돌아오면 안내가 사라짐', true);
+
+  // ---------- 3. 설정에서 끄기/켜기, 멈추기 ----------
+  await cam.getByRole('button', { name: '설정' }).click();
+  await cam.getByText('재부팅 후 자동 시작').scrollIntoViewIfNeeded();
+  ok('설정에 권한 상태 표시', (await cam.locator('.status-line').first().textContent()).includes('허용됨'));
+  await cam.screenshot({ path: path.join(OUT, 'auto-3-settings.png') });
+  await cam.getByText('폰이 다시 켜지면 자동으로 지켜보기').click();
+  await cam.getByRole('button', { name: '닫기' }).click();
+  await cam.waitForFunction(() => window.__fake.armed === false, null, { timeout: 3000 });
+  ok('설정에서 끄면 무장 해제', true);
+  await cam.getByRole('button', { name: '설정' }).click();
+  await cam.getByText('폰이 다시 켜지면 자동으로 지켜보기').click();
+  await cam.getByRole('button', { name: '닫기' }).click();
+  await cam.waitForFunction(() => window.__fake.armed === true, null, { timeout: 3000 });
+  ok('다시 켜면 무장', true);
+  await cam.getByRole('button', { name: '설정' }).click();
+  await cam.getByRole('button', { name: '지켜보기 멈추기' }).click();
+  await cam.waitForFunction(() => window.__fake.armed === false && !document.querySelector('.start-panel').hidden, null, { timeout: 3000 });
+  ok('직접 멈추면 무장 해제 (재부팅 때 켜지지 않음)', true);
+
+  // ---------- 5. 지난 부팅 때 막혔던 경우 ----------
+  const { page: cam2 } = await open('camera2', { ...base, role: 'camera', cam: { secret: crypto.randomBytes(32).toString('base64url'), started: false, autoStart: true } }, { fromBoot: false, blocked: true, failFirst: false });
+  await cam2.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('자동으로 켜지 못했어요'), null, { timeout: 5000 });
+  ok('지난 재부팅 때 막혔으면 다음에 열 때 안내', true);
+
+  // ---------- 6. 브라우저(앱 아님)에서는 조용히 꺼져 있음 ----------
+  const { page: web } = await open('web', { ...base, role: 'camera', cam: { secret: crypto.randomBytes(32).toString('base64url'), started: false } });
+  await web.getByRole('button', { name: '설정' }).click();
+  ok('브라우저에서는 "앱에서만" 안내', (await web.locator('.status-line').first().textContent()).includes('안드로이드 앱에서만'));
+} catch (e) {
+  ok('예상치 못한 오류', false, e.message.split('\n')[0]);
+} finally {
+  const real = errors.filter((e) => !/favicon|ERR_CONNECTION_REFUSED|stun/i.test(e));
+  ok('페이지 오류 없음', real.length === 0, real.slice(0, 5).join(' | '));
+  await browser.close();
+  await srv.close();
+  const failed = results.filter((r) => !r.pass);
+  console.log(`\n${results.length - failed.length}/${results.length} 통과`);
+  process.exit(failed.length ? 1 : 0);
+}

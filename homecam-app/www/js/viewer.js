@@ -15,6 +15,7 @@ const EVENT_TEXT = {
   'power-off': '전원이 끊겼어요',
   'power-on': '전원이 다시 들어왔어요',
   'battery-low': '배터리가 얼마 안 남았어요',
+  restarted: '카메라 폰이 다시 켜져서 자동으로 시작했어요',
   test: '시험 알림',
 };
 
@@ -24,6 +25,7 @@ const EVENT_LABEL = {
   'power-off': '전원 끊김',
   'power-on': '전원 다시 들어옴',
   'battery-low': '배터리 부족',
+  restarted: '자동 재시작',
   test: '시험 알림',
 };
 

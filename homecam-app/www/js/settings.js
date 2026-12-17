@@ -11,6 +11,7 @@ const DEFAULTS = {
     secret: '',
     name: '거실',
     started: false,
+    autoStart: true, // 폰이 다시 켜지면 자동으로 지켜보기 (안드로이드 앱에서만)
     audio: false, // 소리 전송/녹음: 법적 이유로 기본 꺼짐
     quality: 'sd', // sd: 640x480, hd: 1280x720
     facing: 'environment',

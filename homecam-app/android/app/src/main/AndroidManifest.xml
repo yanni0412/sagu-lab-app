@@ -33,6 +33,18 @@
 
         </activity>
 
+        <!-- 폰이 다시 켜지면 카메라 화면을 다시 연다 (카메라 모드에서 '자동 시작'이 켜져 있을 때만) -->
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -53,6 +65,10 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- 움직임 알림 진동 -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 재부팅 후 자동 시작: 부팅 완료 신호 받기 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 재부팅 후 자동 시작: 안드로이드 10 이상에서 뒤에서 화면을 열 때 필요 (사용자가 설정에서 직접 허용) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />

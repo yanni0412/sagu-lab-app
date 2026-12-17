@@ -149,6 +149,14 @@ h1, h2, h3, p { margin: 0; }
 .safety { color: var(--dim); font-size: 14px; }
 .safety strong { color: var(--paper); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
 
+/* 꼭 알아야 할 안내 (예: 자동 시작 권한이 빠짐) */
+.notice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px;
+  border-radius: var(--radius-s); border: 1.5px solid var(--lamp); background: rgba(242, 181, 68, 0.08); font-size: 15px;
+}
+.status-line { font-size: 14px; font-weight: 700; }
+.status-line.good { color: var(--paper); }
+
 /* 화면 가리기: 진짜 검정 (OLED 화면은 꺼진 것과 비슷하게 전기를 아낀다) */
 .blackout {
   position: fixed; inset: 0; z-index: 50; background: #000; color: #4a505a;

@@ -75,6 +75,26 @@ export async function saveFile(blob, name, mime) {
   return '다운로드 폴더';
 }
 
+// ---------- 재부팅 후 자동 시작 (앱에서만) ----------
+
+async function tryN(method, opts) {
+  if (!isNative) return null;
+  try {
+    return await N(method, opts);
+  } catch {
+    return null;
+  }
+}
+
+/** armed=true: 지금 지켜보는 중 → 폰이 다시 켜지면 앱을 연다 */
+export const setAutoStart = (armed) => tryN('setAutoStart', { armed: !!armed });
+/** {armed, overlayNeeded, overlayGranted, batteryIgnored, sdk} 또는 브라우저면 null */
+export const autoStartStatus = () => tryN('autoStartStatus');
+/** {fromBoot, blockedOnBoot} — 한 번 읽으면 지워진다 */
+export const launchInfo = () => tryN('launchInfo');
+export const openOverlaySettings = () => tryN('openOverlaySettings');
+export const openBatterySettings = () => tryN('openBatterySettings');
+
 /** 안드로이드 뒤로 가기: 처리했으면 true 를 돌려주면 앱이 닫히지 않는다 */
 export function onBack(fn) {
   window.__jikimiBack = () => {
