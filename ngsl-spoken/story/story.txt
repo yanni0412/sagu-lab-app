@@ -1,0 +1,313 @@
+# 형식: 한 줄 = 한 문장, "영어 | 한국어". 빈 줄 = 문단 나눔. '# '로 시작하면 장 제목.
+# 사용 단어: NGSL-Spoken 1.2의 721개(변화형 포함)와 이름(Ben, Mia, Max, Sam, Anna, Lee)만. check_story.py가 검사한다.
+
+# 1. The Clock | 1. 시계
+Ben opened his eyes. | 벤은 눈을 떴다.
+He looked at the clock. | 그는 시계를 보았다.
+The clock said nine. | 시계는 아홉 시를 가리키고 있었다.
+
+"Nine?" he said. | "아홉 시라고?" 그가 말했다.
+"No, no, no!" | "안 돼, 안 돼, 안 돼!"
+
+School started at eight. | 학교는 여덟 시에 시작한다.
+Ben got out of bed and ran to the door. | 벤은 침대에서 일어나 문으로 달려갔다.
+
+"Dad?" he said. | "아빠?" 그가 말했다.
+Nobody answered. | 아무도 대답하지 않았다.
+
+There was a paper on the door. | 문에 종이 한 장이 붙어 있었다.
+Ben read it. | 벤은 그것을 읽었다.
+"Ben, I tried to get you up," it said. | "벤, 너를 깨우려고 했단다."라고 쓰여 있었다.
+"I have to go to work." | "아빠는 일하러 가야 한다."
+"Mia is with me." | "미아는 아빠와 함께 있다."
+"Take the bus." | "버스를 타고 가렴."
+
+"I can't believe it," he said. | "믿을 수가 없어." 그가 말했다.
+
+Max came to the door. | 맥스가 문으로 다가왔다.
+He wanted his food. | 맥스는 밥을 먹고 싶어 했다.
+"Okay, okay," said Ben. | "알았어, 알았어." 벤이 말했다.
+He gave Max some food and some water. | 그는 맥스에게 먹이와 물을 조금 주었다.
+Then he took his bag. | 그러고는 가방을 집어 들었다.
+There was no time to eat. | 먹을 시간은 없었다.
+"See you later, Max!" he said. | "나중에 보자, 맥스!" 그가 말했다.
+He ran out of the house. | 그는 집 밖으로 뛰어나갔다.
+
+# 2. The Bus | 2. 버스
+There was no one in the street. | 거리에는 아무도 없었다.
+The bus was at the end of the road. | 버스는 길 끝에 있었다.
+"Wait!" said Ben. | "기다려요!" 벤이 말했다.
+But the bus did not wait. | 하지만 버스는 기다려 주지 않았다.
+It went away. | 버스는 떠나 버렸다.
+
+"That was the last bus," he said. | "저게 마지막 버스였는데." 그가 말했다.
+
+School was far away. | 학교는 멀리 있었다.
+It would take an hour to walk. | 걸어가면 한 시간이 걸릴 것이었다.
+Then Ben had an idea. | 그때 벤에게 좋은 생각이 떠올랐다.
+He could run through the park. | 공원을 가로질러 뛰어가면 된다.
+
+Ben ran and ran. | 벤은 달리고 또 달렸다.
+His feet were not happy. | 그의 발은 별로 기뻐하지 않았다.
+Then he saw something on the road. | 그때 길 위에서 무언가가 눈에 띄었다.
+
+It was a small red bag. | 작은 빨간 가방이었다.
+He picked it up. | 그는 가방을 집어 들었다.
+There was a name on it. | 가방에는 이름이 적혀 있었다.
+It said "Anna." | "Anna"라고 쓰여 있었다.
+
+Ben opened the bag. | 벤은 가방을 열었다.
+There was a phone, a book, and a card. | 안에는 전화기와 책과 카드가 들어 있었다.
+The card had an address on it. | 카드에는 주소가 적혀 있었다.
+"Someone lost this," said Ben. | "누가 이걸 잃어버렸구나." 벤이 말했다.
+
+He was already late. | 그는 이미 늦은 상태였다.
+If he took the bag to the address, he would be later. | 가방을 그 주소로 가져다주면 더 늦을 것이다.
+But it was not his bag. | 하지만 그건 그의 가방이 아니었다.
+Someone was looking for it. | 누군가 그 가방을 찾고 있을 것이다.
+A phone has a lot of things in it. | 전화기에는 많은 것이 들어 있다.
+"This is a big problem for her," he said. | "이건 그 애한테 큰 문제야." 그가 말했다.
+"I have to help." | "도와줘야 해."
+
+The address was near the park. | 주소는 공원 근처였다.
+Ben turned around. | 벤은 몸을 돌렸다.
+He ran to the house on the card. | 그는 카드에 적힌 집으로 달려갔다.
+
+# 3. Anna | 3. 안나
+The house was small and white. | 집은 작고 하얬다.
+A girl was sitting at the door. | 한 여자아이가 문 앞에 앉아 있었다.
+She had a worried face. | 걱정스러운 얼굴이었다.
+
+Ben stopped in front of her. | 벤은 그 아이 앞에 멈춰 섰다.
+"Are you Anna?" he asked. | "네가 안나니?" 그가 물었다.
+"Yes," said the girl. | "응." 여자아이가 말했다.
+"How do you know my name?" | "내 이름을 어떻게 알아?"
+
+Ben held up the bag. | 벤은 가방을 들어 올렸다.
+Her face changed. | 안나의 표정이 바뀌었다.
+"My bag!" she said. | "내 가방!" 그 아이가 말했다.
+"Where did you find it?" | "어디서 찾았어?"
+"It was on the road in the park," said Ben. | "공원 길 위에 있었어." 벤이 말했다.
+
+"I looked for it all morning," she said. | "아침 내내 찾았어." 안나가 말했다.
+"My phone is in there, and my book." | "내 전화기가 거기 들어 있어. 책도."
+Anna looked in the bag. | 안나는 가방 안을 들여다보았다.
+"Everything is here," she said. | "다 있네." 안나가 말했다.
+"Thank you. Thank you so much!" | "고마워. 정말 고마워!"
+
+"Are you late for school?" asked Anna. | "너 학교에 늦은 거야?" 안나가 물었다.
+"Yes, very late," he said. | "응, 아주 많이." 그가 말했다.
+"Is it the school near the church?" asked Anna. | "그 학교, 교회 근처에 있는 거 맞지?" 안나가 물었다.
+"Today is my first day there," she said. | "오늘이 거기 첫날이야." 안나가 말했다.
+
+"Then we can go together," said Ben. | "그럼 같이 가자." 벤이 말했다.
+"My father can take us," said Anna. | "우리 아빠가 데려다주실 수 있어." 안나가 말했다.
+She ran into the house. | 안나는 집 안으로 뛰어 들어갔다.
+
+A minute later, a man came out. | 잠시 후 한 남자가 나왔다.
+He was her father. | 안나의 아버지였다.
+"Anna told me about you," he said. | "안나한테 얘기 들었단다." 그가 말했다.
+"You are a good boy." | "넌 착한 아이구나."
+"Get in the car, and I will take you to school." | "차에 타렴. 학교까지 데려다주마."
+
+Ben was happy. | 벤은 기뻤다.
+He did not have to run. | 이제 뛰지 않아도 됐다.
+In the car, Anna asked, "Why did you stop?" | 차 안에서 안나가 물었다. "너 왜 멈춘 거야?"
+Ben thought for a moment. | 벤은 잠시 생각했다.
+"I don't know," he said. | "글쎄." 그가 말했다.
+"It was your bag, and you needed it." | "네 가방이잖아. 네가 필요했을 거 아냐."
+Anna did not say anything. | 안나는 아무 말도 하지 않았다.
+She looked out of the window. | 안나는 창밖을 바라보았다.
+
+# 4. Miss Lee | 4. 리 선생님
+The car stopped in front of the school. | 차가 학교 앞에 멈췄다.
+The door of the school was closed. | 학교 문은 닫혀 있었다.
+"We are very late," said Anna. | "우린 아주 많이 늦었어." 안나가 말했다.
+
+They went in together. | 둘은 함께 안으로 들어갔다.
+The room was full of students. | 교실은 학생들로 가득했다.
+Everyone looked at them. | 모두가 둘을 쳐다보았다.
+Miss Lee, the teacher, stopped talking. | 선생님인 리 선생님이 말을 멈췄다.
+
+"Ben," said Miss Lee. | "벤." 리 선생님이 말했다.
+"You are late." | "늦었구나."
+"This is not the first time." | "이번이 처음이 아니야."
+"I know, Miss Lee," said Ben. | "알아요, 리 선생님." 벤이 말했다.
+"I'm sorry." | "죄송해요."
+"What happened?" | "무슨 일이 있었니?"
+
+Ben did not know what to say. | 벤은 무슨 말을 해야 할지 몰랐다.
+Then Anna spoke. | 그때 안나가 입을 열었다.
+"Miss Lee, please listen," she said. | "리 선생님, 제 말 좀 들어 주세요." 안나가 말했다.
+"Ben picked up my bag in the park." | "벤이 공원에서 제 가방을 주웠어요."
+"He took it to my house." | "그걸 우리 집까지 가져다줬어요."
+"That is why we are late." | "그래서 저희가 늦은 거예요."
+
+Miss Lee looked at Anna. | 리 선생님은 안나를 바라보았다.
+"You are the new student?" | "네가 새로 온 학생이니?"
+"Yes, my name is Anna." | "네, 제 이름은 안나예요."
+"It is good to meet you, Anna," said Miss Lee. | "만나서 반갑구나, 안나." 리 선생님이 말했다.
+
+Miss Lee did not say anything for a moment. | 리 선생님은 잠시 아무 말도 하지 않았다.
+"Okay," she said. | "좋아." 선생님이 말했다.
+"Sit down, both of you." | "둘 다 앉으렴."
+
+Ben and Anna sat down. | 벤과 안나는 자리에 앉았다.
+A boy next to Ben looked at him. | 벤 옆에 앉은 남자아이가 벤을 쳐다보았다.
+His name was Sam. | 그 아이의 이름은 샘이었다.
+"She was not so bad this time," said Sam. | "이번엔 선생님이 그렇게 심하지 않으셨네." 샘이 말했다.
+"Who is the new girl?" | "새로 온 여자애는 누구야?"
+"Her name is Anna," said Ben. | "이름이 안나야." 벤이 말했다.
+"She lost her bag in the park." | "공원에서 가방을 잃어버렸대."
+
+# 5. The Test | 5. 시험
+"Now," said Miss Lee, "let's start the test." | "자," 리 선생님이 말했다. "시험을 시작하자."
+Ben's face went white. | 벤의 얼굴이 하얗게 질렸다.
+"A test?" he said to Sam. | "시험?" 벤이 샘에게 말했다.
+"Yes! Miss Lee told us yesterday," said Sam. | "응! 리 선생님이 어제 말씀하셨잖아." 샘이 말했다.
+He did not study at all. | 공부를 전혀 하지 않았다.
+
+The test was about numbers. | 시험은 수에 관한 것이었다.
+It had twenty questions. | 문제는 스무 개였다.
+Ben looked at the first question. | 벤은 첫 번째 문제를 보았다.
+He did not understand it. | 이해가 되지 않았다.
+He looked at the second one. | 두 번째 문제를 보았다.
+He did not understand that one, too. | 그것도 이해가 되지 않았다.
+
+Ben looked at Anna. | 벤은 안나를 보았다.
+She was writing a lot. | 안나는 많이 쓰고 있었다.
+Ben thought, "I can't ask her." | 벤은 생각했다. '안나한테 물어볼 수는 없어.'
+"That is not right." | '그건 옳지 않아.'
+He tried again. | 그는 다시 해 보았다.
+He read the first question three times. | 그는 첫 번째 문제를 세 번 읽었다.
+Then he began to see it. | 그러자 서서히 보이기 시작했다.
+It was like a game with numbers. | 수를 가지고 하는 게임 같았다.
+
+Ben wrote an answer. | 벤은 답을 하나 적었다.
+It was hard, but he did not stop. | 어려웠지만 그는 멈추지 않았다.
+After an hour, Miss Lee said, "Stop writing." | 한 시간이 지나자 리 선생님이 말했다. "그만 쓰렴."
+Ben had ten answers. | 벤은 답을 열 개 적었다.
+"Ten out of twenty," he said. | "스무 개 중에 열 개야." 그가 말했다.
+"That's fifty percent." | "오십 퍼센트네."
+
+Miss Lee came for the papers. | 리 선생님이 답안지를 걷으러 왔다.
+"I will tell you the results tomorrow," she said. | "결과는 내일 알려 줄게." 선생님이 말했다.
+Ben was worried. | 벤은 걱정이 되었다.
+"Don't worry," said Anna. | "걱정하지 마." 안나가 말했다.
+
+# 6. Time to Eat | 6. 먹는 시간
+After the test, it was time to eat. | 시험이 끝나자 먹는 시간이 되었다.
+Ben, Sam, and Anna sat at one table. | 벤과 샘과 안나는 한 테이블에 앉았다.
+Ben had no food. | 벤은 먹을 것이 없었다.
+"You have nothing?" she asked. | "아무것도 없어?" 안나가 물었다.
+"I ran out of the house," said Ben. | "집에서 막 뛰어나왔거든." 벤이 말했다.
+"Take half," said Anna. | "반 먹어." 안나가 말했다.
+She gave him half of her food. | 안나는 자기 음식의 반을 벤에게 주었다.
+"Thank you," said Ben. | "고마워." 벤이 말했다.
+"Now we are the same," said Anna. | "이제 비긴 거야." 안나가 말했다.
+"You helped me, and I help you." | "네가 날 도왔고, 이제 내가 널 돕는 거지."
+
+Sam looked at Anna. | 샘은 안나를 바라보았다.
+"Why did you come to this school?" he asked. | "너 왜 이 학교로 왔어?" 그가 물었다.
+"My father has a new job," said Anna. | "아빠가 새 일을 구하셨거든." 안나가 말했다.
+"We moved to this city last week." | "우리는 지난주에 이 도시로 이사 왔어."
+"I don't know anyone." | "아는 사람이 아무도 없거든."
+"Now you know us," said Sam. | "이제 우리를 알잖아." 샘이 말했다.
+
+Anna looked at her bag. | 안나는 자기 가방을 바라보았다.
+"My phone has all my old pictures," she said. | "내 전화기에는 옛날 사진이 전부 들어 있어." 안나가 말했다.
+"If I lost it, I would lose everything." | "그걸 잃어버렸다면 전부 잃었을 거야."
+"But you didn't," said Ben. | "하지만 안 잃었잖아." 벤이 말했다.
+"Because of you," said Anna. | "너 덕분이야." 안나가 말했다.
+
+Miss Lee came into the room. | 리 선생님이 교실로 들어왔다.
+"I have a project for you," she said. | "너희에게 과제가 있어." 선생님이 말했다.
+"Make a plan for our park." | "우리 공원을 위한 계획을 만들어 보렴."
+"Ben, Sam, and Anna, you are a group." | "벤, 샘, 안나는 한 모둠이야."
+"You have one week." | "일주일을 줄게."
+Ben looked at Anna, and Anna looked at Ben. | 벤은 안나를 보았고, 안나도 벤을 보았다.
+They both laughed. | 둘은 함께 웃었다.
+
+# 7. Home | 7. 집
+That evening, Ben's father came home. | 그날 저녁, 벤의 아빠가 집에 돌아왔다.
+Mia ran to the door. | 미아가 문으로 달려갔다.
+"Ben!" said his father. | "벤!" 아빠가 말했다.
+"Are you okay?" | "괜찮니?"
+"I was worried." | "걱정했단다."
+"I'm fine," said Ben. | "괜찮아요." 벤이 말했다.
+"I have a long story for you." | "아빠한테 해 드릴 긴 얘기가 있어요."
+
+They sat at the table for dinner. | 가족은 저녁을 먹으려고 식탁에 앉았다.
+He told them about the clock and the bus. | 시계와 버스 이야기를 했다.
+He told them about the bag in the park. | 공원에서 주운 가방 이야기를 했다.
+His father listened to every word. | 아빠는 한 마디도 빼놓지 않고 들었다.
+Max sat near Ben's feet and waited for food. | 맥스는 벤의 발 옆에 앉아 먹을 것을 기다렸다.
+
+"So you were late because you helped someone?" said Mia. | "그러니까 오빠는 누군가를 도와서 늦은 거야?" 미아가 말했다.
+"That is not a bad reason," said his father. | "나쁜 이유는 아니구나." 아빠가 말했다.
+"But I have a question." | "하지만 물어볼 게 있다."
+"Why did you not get up?" | "왜 일어나지 못했니?"
+"The clock did not ring," said Ben. | "시계가 울리지 않았어요." 벤이 말했다.
+
+His father went to the door. | 아빠는 문으로 갔다.
+He came back with a box. | 아빠는 상자 하나를 들고 돌아왔다.
+Ben opened the box. | 벤은 상자를 열었다.
+There was a new clock in it. | 안에는 새 시계가 들어 있었다.
+"It makes a big sound," said his father. | "소리가 아주 크단다." 아빠가 말했다.
+"I think you will hear it." | "이번에는 들릴 거야."
+Everyone laughed. | 모두가 웃었다.
+
+Then the phone rang. | 그때 전화벨이 울렸다.
+It was Anna's father. | 안나의 아버지였다.
+"He says thank you," said Ben's father after the call. | 통화가 끝나고 아빠가 말했다. "고맙다고 하시는구나."
+"He says Anna had a good first day." | "안나가 첫날을 잘 보냈다고 하더구나."
+His father looked at Ben. | 아빠는 벤을 바라보았다.
+"I am very happy with you," he said. | "네가 정말 자랑스럽다." 아빠가 말했다.
+
+That night, Ben put the new clock near his bed. | 그날 밤, 벤은 새 시계를 침대 옆에 놓았다.
+Max sat on the bed. | 맥스는 침대 위에 앉았다.
+"Tomorrow I will get up early," said Ben. | "내일은 일찍 일어날 거야." 벤이 말했다.
+Max looked at him. | 맥스가 벤을 쳐다보았다.
+"Well, maybe," said Ben. | "음, 아마도." 벤이 말했다.
+He laughed and went to sleep. | 벤은 웃으며 잠이 들었다.
+
+# 8. The Results | 8. 결과
+The next day, Miss Lee came in with the papers. | 다음 날, 리 선생님이 답안지를 들고 들어왔다.
+"Ben, come here," she said. | "벤, 이리 오렴." 선생님이 말했다.
+Ben went to her, and his feet were not happy again. | 벤은 선생님께 갔다. 그의 발은 또다시 별로 기뻐하지 않았다.
+"Twelve out of twenty," said Miss Lee. | "스무 문제 중 열두 개구나." 리 선생님이 말했다.
+"That is sixty percent." | "육십 퍼센트야."
+"It is not a great result," she said. | "대단한 결과는 아니야." 선생님이 말했다.
+"But it was a hard test, and you did well." | "하지만 어려운 시험이었는데 잘했어."
+"You have a good head, Ben." | "넌 머리가 좋구나, 벤."
+"Now you have to come on time." | "이제는 제시간에 와야 해."
+"I will," said Ben. | "그럴게요." 벤이 말했다.
+"I have a new clock." | "새 시계가 생겼거든요."
+After class, Anna came to Ben. | 수업이 끝나고 안나가 벤에게 왔다.
+"Do you want to study together this week?" | "이번 주에 같이 공부할래?"
+"Yes," said Ben. | "좋아." 벤이 말했다.
+"Yes, please!" | "응, 꼭 하자!"
+
+# 9. The Plan | 9. 계획
+One week later, the three friends stood in front of the class. | 일주일 뒤, 세 친구는 반 앞에 섰다.
+"This is our plan for the park," said Sam. | "이게 우리가 세운 공원 계획이에요." 샘이 말했다.
+"First, a place for dogs." | "첫째, 개들을 위한 곳이에요."
+Ben held up a box. | 벤이 상자 하나를 들어 올렸다.
+"This is a clock," he said. | "이건 시계예요." 벤이 말했다.
+"People in the park can see the time." | "공원에 있는 사람들이 시간을 볼 수 있어요."
+"No one has to be late again." | "이제 아무도 늦지 않아도 돼요."
+The class laughed. | 반 아이들이 웃었다.
+
+Then Anna spoke. | 이어서 안나가 말했다.
+"Our last idea is a box for lost things," she said. | "마지막 아이디어는 잃어버린 물건을 모아 두는 상자예요." 안나가 말했다.
+"If someone loses a bag or a phone, they can look there." | "누가 가방이나 전화기를 잃어버리면 거기서 찾아볼 수 있어요."
+"Good people can put things in the box." | "착한 사람들이 그 상자에 물건을 넣어 둘 수 있고요."
+"I know it can work," she said. | "분명히 잘될 거예요." 안나가 말했다.
+"A good boy did it for me." | "착한 남자아이가 저한테 그렇게 해 줬거든요."
+Ben felt his face go hot. | 벤은 얼굴이 뜨거워지는 것을 느꼈다.
+"That's my friend," said Sam. | "쟤가 제 친구예요." 샘이 말했다.
+
+"This is a wonderful plan," said Miss Lee. | "정말 멋진 계획이구나." 리 선생님이 말했다.
+"I will show it to the people who work for the city." | "시에서 일하는 분들께 보여 드려야겠다."
+From that day, Ben was never late again. | 그날부터 벤은 다시는 지각하지 않았다.
+Well, almost never. | 음, 거의 그랬다.

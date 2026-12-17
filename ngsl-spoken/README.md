@@ -123,6 +123,22 @@ Word Master는 독해·시험용 어려운 단어, NGSL-Spoken은 말하기 기�
 - 한국어 뜻·품사·분류 태그는 이 조사에서 직접 붙였습니다. 회화에서 자주 쓰는 뜻을 앞에 두고, 구어 표현(you know, I mean, kind of 등)은 괄호로 넣었습니다.
 - 사람이 한 번 더 검토하면 좋습니다. 특히 뜻이 많은 기본 동사(get, take, make, put)는 대표 뜻만 넣었습니다.
 
+## NGSL-Spoken 721개로 쓴 짧은 이야기
+
+`story/` 폴더에 721개 단어(변화형 포함)와 이름 여섯 개(Ben, Mia, Max, Sam, Anna, Lee)만으로 쓴 이야기 *The Day Ben Was Late*가 있습니다.
+9장, **253문장**(문장부호로 세면 268개), 단어 1,401개이고, 721개 중 251개를 썼습니다.
+
+| 파일 | 내용 |
+|---|---|
+| `story/ben-was-late.html` | **읽기용 HTML (한 파일)**. 영어 단어를 누르면 뜻, 문단마다 한국어 번역과 듣기, 어려운 단어(300위 밖) 표시, 안 나온 단어 목록 |
+| `story/story.txt` | 원고. 한 줄이 한 문장이고 `영어 | 한국어` 모양, 빈 줄이 문단 나눔 |
+| `story/check_story.py` | 원고의 모든 단어가 721개 목록 안에 있는지 검사 (목록 밖 단어가 있으면 줄 번호와 함께 알려 주고 실패) |
+| `story/build_story.py`, `story/story_template.html` | 검사한 뒤 `ben-was-late.html`을 만드는 스크립트와 틀 |
+
+고칠 때: `story.txt`를 고치고 `python3 ngsl-spoken/story/build_story.py`를 실행하면 됩니다(목록 밖 단어가 있으면 만들지 않음).
+
+검사하면서 알게 된 점: 공식 변화형 목록에 `found`(find의 과거형)가 빠져 있어서 `picked up`으로 바꿨습니다. 목록에 없는 흔한 말도 많아서(hello, breakfast, wake, smile, pen 등) 이야기를 이런 말 없이 풀어야 했습니다.
+
 ## 출처와 라이선스
 
 - 원본: Browne, C., & Culligan, B. *The New General Service List - Spoken* 1.2, https://www.newgeneralservicelist.com/ngsl-spoken (2026-12-16 내려받음)

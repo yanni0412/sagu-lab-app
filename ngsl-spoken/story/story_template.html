@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>벤이 지각한 날</title>
+<meta name="claude:search" content="영어 회화 고빈도 단어 721개(NGSL-Spoken)만으로 쓴 짧은 영어 이야기 'The Day Ben Was Late'입니다. 늦잠 잔 소년이 길에서 가방을 주워 주인에게 돌려주느라 지각하는 9장짜리 이야기로, 단어를 누르면 한국어 뜻이 나오고 문단마다 번역과 발음 듣기가 있습니다. 노란 바탕의 시계 그림이 있는 읽기용 페이지이며 영어 학습용 쉬운 영어 독본 같은 형식입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--sub:light-dark(#4a5562,#a3adb8);--line:light-dark(#dfe3e8,#2a3139);--soft:light-dark(#f1f3f6,#1b2128);--y:#ffd84a;--yink:#101418}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(5vw,16px)}
+.hd{background:var(--y);color:var(--yink);padding-block:clamp(28px,5vw,56px)}
+.hd .in{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,5vw,60px);align-items:center}
+@media(max-width:720px){.hd .in{grid-template-columns:minmax(0,1fr)}.hd svg{max-width:200px;order:-1}}
+h1{font-size:clamp(34px,6vw,56px);line-height:1.05;font-weight:800;margin:0 0 10px}
+.sub{font-size:20px;font-weight:700;margin:0 0 16px}
+.hd p{margin:0 0 8px;max-width:52ch}
+.hd small{font-size:14px}
+.hd svg{width:100%;height:auto;display:block}
+.bar{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .in{max-width:680px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding-block:4px}
+.bar label{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}
+.bar input{width:20px;height:20px;accent-color:#101418}
+button{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:var(--soft);border:0;min-height:44px;min-width:44px;padding:8px 14px;cursor:pointer}
+button:hover{background:var(--line)}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+main{max-width:680px;margin:0 auto;padding-block:20px 120px}
+.ch{margin-top:44px}
+.ch:first-child{margin-top:20px}
+.ch h2{margin:0 0 6px;line-height:1.15}
+.ch h2 span{display:block;font-size:clamp(26px,4vw,32px);font-weight:800}
+.ch h2 small{display:block;font-size:16px;font-weight:600;color:var(--sub);margin-top:2px}
+.lis{margin-bottom:12px}
+.pg{margin:0 0 20px}
+.pg p{margin:0}
+.en{font-size:19px;line-height:1.85}
+.ko{display:none;color:var(--sub);font-size:16px;line-height:1.7;margin-top:6px;padding-left:12px;border-left:3px solid var(--line)}
+body.kon .ko,.pg.open .ko{display:block}
+.pt{display:flex;gap:6px;margin-top:2px}
+.pt button{background:none;color:var(--sub);font-size:13px;padding:6px 10px}
+.pt button:hover{background:var(--soft);color:var(--ink)}
+.w{cursor:pointer;border-bottom:1px dotted transparent}
+.w:hover{border-bottom-color:currentColor}
+body.hl .w.h{background:var(--y);color:var(--yink);padding:0 2px}
+#card{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:4px solid var(--y);padding:14px max(5vw,16px) 18px;box-shadow:0 -8px 24px rgb(0 0 0/.12)}
+#card[hidden]{display:none}
+#card>div{max-width:680px;margin:0 auto}
+#card b{font-size:24px;font-weight:800}
+#card small{color:var(--sub);font-size:15px}
+#card .rk{float:right;font-size:13px;color:var(--sub)}
+#card p{margin:4px 0 0}
+#card .def{color:var(--sub);font-size:14px}
+#card button{margin-top:10px}
+.stat{background:var(--soft);padding-block:36px}
+.stat .in{max-width:680px;margin:0 auto}
+.stat h2{margin:0 0 8px;font-size:26px;font-weight:800}
+.stat .big{font-size:48px;font-weight:800;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips span{border:1px solid var(--line);background:var(--bg);padding:3px 9px;font-size:14px;font-weight:600}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+footer{padding-block:24px;font-size:14px;color:var(--sub)}
+footer .in{max-width:680px;margin:0 auto}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+
+<header class="hd band">
+ <div class="in">
+  <div>
+   <h1>The Day Ben Was Late</h1>
+   <p class="sub">벤이 지각한 날</p>
+   <p>회화에서 가장 많이 쓰는 영어 단어 721개(NGSL-Spoken)만으로 쓴 짧은 이야기입니다. 이름 여섯 개(Ben, Mia, Max, Sam, Anna, Lee)를 빼면 목록 밖 단어가 없습니다.</p>
+   <p><small>__N_CH__장 · __N_SENT__문장 · 단어 __N_WORDS__개 · 영어 단어를 누르면 뜻이 나옵니다 · '어려운 단어'는 회화 순위 300위 밖의 단어</small></p>
+  </div>
+  __CLOCK__
+ </div>
+</header>
+
+<div class="bar band"><div class="in">
+ <label><input type="checkbox" id="kon"> 번역 전체</label>
+ <label><input type="checkbox" id="hl"> 어려운 단어</label>
+ <button type="button" id="stop">소리 끄기</button>
+</div></div>
+
+<main class="band" id="story"></main>
+
+<section class="stat band"><div class="in">
+ <h2>이 이야기에서 만난 단어</h2>
+ <div class="big" id="usedn"></div>
+ <p id="usedt"></p>
+ <details><summary id="unsum"></summary><p class="note" style="color:var(--sub);font-size:14px;margin:0">다음 이야기에서 써 볼 후보입니다. 숫자가 작을수록 회화에서 더 자주 나오는 단어입니다.</p><div class="chips" id="unused"></div></details>
+</div></section>
+
+<footer class="band"><div class="in">
+ <p>단어 목록: Browne, C., &amp; Culligan, B. <i>The New General Service List – Spoken</i> 1.2, CC BY-SA 4.0. 이야기와 한국어 번역은 이 조사에서 새로 썼고 같은 라이선스를 따릅니다. '어려운 단어'는 회화 순위 300위 밖의 단어입니다.</p>
+</div></footer>
+
+<aside id="card" hidden aria-live="polite"></aside>
+
+<script>
+__DATA__
+</script>
+<script>
+{
+const CH=__STORY__;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D=window.NGSL.map(r=>({rank:r[0],word:r[1],ko:r[2],en:r[5],forms:r[6]}));
+
+// 단어(변화형 포함) -> 목록 행
+const M={};
+D.forEach(r=>{M[r.word.toLowerCase()]=r});
+D.forEach(r=>r.forms.split(' ').forEach(f=>{if(f&&!(f.toLowerCase() in M))M[f.toLowerCase()]=r}));
+const look=t=>{let w=t.toLowerCase().replace('’',"'");
+ if(w==="can't")w='can';else if(w==="won't")w='will';else if(w==="let's")w='let';
+ else if(w.includes("'")){const[a,b]=w.split("'");w=(b==='t'&&a.endsWith('n'))?a.slice(0,-1):a}
+ return M[w]||null};
+
+// 문장 -> 눌러 볼 수 있는 단어가 든 HTML
+const used=new Set();
+const wordHTML=s=>{let out='',last=0;
+ s.replace(/[A-Za-z]+(?:['’][A-Za-z]+)?/g,(m,i)=>{
+  out+=esc(s.slice(last,i));last=i+m.length;
+  const r=look(m);
+  if(!r){out+=esc(m);return m}
+  used.add(r.rank);
+  if(m==='Miss'&&s.slice(last,last+4)===' Lee'){out+=esc(m);return m}   // 'Miss Lee'는 이름이라 뜻 풀이를 붙이지 않는다
+  out+=`<span class="w${r.rank>300?' h':''}" data-r="${r.rank}" data-t="${esc(m)}">${esc(m)}</span>`;return m});
+ return out+esc(s.slice(last))};
+
+$('story').innerHTML=CH.map((c,ci)=>
+ `<section class="ch" id="c${ci+1}"><h2><span>${esc(c.en)}</span><small>${esc(c.ko.replace(/^\d+\.\s*/,''))}</small></h2><button class="lis" type="button" data-c="${ci}">이 장 듣기</button>`+
+ c.paras.map((p,pi)=>
+  `<div class="pg"><p class="en">${p.map(x=>`<span class="s">${wordHTML(x[0])}</span>`).join(' ')}</p><p class="ko">${p.map(x=>esc(x[1])).join(' ')}</p><div class="pt"><button type="button" data-say="${ci}.${pi}">듣기</button><button type="button" class="tr">번역</button></div></div>`).join('')+
+ `</section>`).join('');
+
+// 소리
+const say=a=>{try{speechSynthesis.cancel();a.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)})}catch(e){}};
+const card=$('card');
+const showCard=el=>{const r=D[+el.dataset.r-1],t=el.dataset.t;
+ card.innerHTML=`<div><span class="rk">회화 ${r.rank}위</span><b>${esc(t)}</b>${t.toLowerCase()!==r.word.toLowerCase()?` <small>← ${esc(r.word)}</small>`:''}<p>${esc(r.ko)}</p><p class="def">${esc(r.en)}</p><button type="button" id="cx">닫기</button></div>`;
+ card.hidden=false;say([t])};
+
+$('story').addEventListener('click',e=>{
+ const w=e.target.closest('.w');if(w){showCard(w);return}
+ const s=e.target.closest('[data-say]');
+ if(s){const[a,b]=s.dataset.say.split('.');say([CH[a].paras[b].map(x=>x[0]).join(' ')]);return}
+ const l=e.target.closest('.lis');
+ if(l){say(CH[+l.dataset.c].paras.map(p=>p.map(x=>x[0]).join(' ')));return}
+ const t=e.target.closest('.tr');
+ if(t)t.closest('.pg').classList.toggle('open')});
+card.addEventListener('click',e=>{if(e.target.id==='cx')card.hidden=true});
+$('kon').addEventListener('change',e=>document.body.classList.toggle('kon',e.target.checked));
+$('hl').addEventListener('change',e=>document.body.classList.toggle('hl',e.target.checked));
+$('stop').addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}});
+
+// 만난 단어 통계
+const un=D.filter(r=>!used.has(r.rank));
+$('usedn').textContent=`${used.size} / ${D.length}`;
+$('usedt').textContent=`721개 중 ${used.size}개를 이야기에서 썼습니다. 나머지 ${un.length}개는 이 이야기에 나오지 않았습니다.`;
+$('unsum').textContent=`안 나온 단어 ${un.length}개 보기`;
+$('unused').innerHTML=un.map(r=>`<span>${esc(r.word)} <small style="color:var(--sub)">${r.rank}</small></span>`).join('');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
