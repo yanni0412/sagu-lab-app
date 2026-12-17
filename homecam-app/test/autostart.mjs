@@ -117,6 +117,10 @@ try {
   ok('보는 폰에 재시작 알림 도착', true, await view.locator('#toast').textContent());
   await view.waitForFunction(() => [...document.querySelectorAll('.cam-sub')].some((e) => e.textContent.includes('자동 재시작')), null, { timeout: 5000 });
   ok('카메라 목록에 "자동 재시작" 표시', true);
+  const onNow = await view
+    .waitForFunction(() => [...document.querySelectorAll('.cam-sub')].some((e) => e.textContent.includes('켜져 있음')), null, { timeout: 8000 })
+    .then(() => true, () => false);
+  ok('목록에서 카메라가 다시 "켜져 있음"', onNow, onNow ? '' : await view.locator('.cam-row').first().textContent());
   await view.screenshot({ path: path.join(OUT, 'auto-1-viewer.png') });
 
   // ---------- 4. 권한 안내 ----------

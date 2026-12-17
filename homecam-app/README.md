@@ -219,7 +219,7 @@ npm install
 python3 test/make-y4m.py test/fake.y4m   # 가짜 카메라 영상 (가만히 10초 → 움직임 4초)
 npm test                                 # 24개 항목: 짝짓기, 실시간 영상, 움직임 알림·녹화·받기,
                                          # 사이렌, 틀린 열쇠/재전송 무시, 중계 서버엔 암호문만 등
-node test/autostart.mjs                  # 15개 항목: 가짜 안드로이드로 재부팅 후 자동 시작
+node test/autostart.mjs                  # 16개 항목: 가짜 안드로이드로 재부팅 후 자동 시작
                                          # (카메라 준비 기다렸다 재시도, 보는 폰 알림, 무장/해제, 권한 안내)
 ```
 
