@@ -8,6 +8,7 @@ import { isAllowedRelay } from './mqtt.js';
 import { dcSend, BlobReceiver } from './rtc.js';
 import { startScan } from './qr.js';
 import { saveFile, onBack, keepAwake } from './native.js';
+import { webViewSection } from './webview.js';
 
 const EVENT_TEXT = {
   motion: '움직임이 보였어요',
@@ -294,6 +295,7 @@ export async function mountViewer(root, { switchRole }) {
             location.reload();
           },
         }),
+        webViewSection(),
         h('h3', { text: '역할' }),
         h('button', {
           class: 'btn ghost',

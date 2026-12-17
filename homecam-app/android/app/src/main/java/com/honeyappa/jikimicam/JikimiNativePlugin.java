@@ -1,9 +1,11 @@
 package com.honeyappa.jikimicam;
 
+import android.annotation.SuppressLint;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -28,6 +30,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 웹 화면만으로는 안 되는 몇 가지:
@@ -36,6 +41,7 @@ import java.io.OutputStream;
  *  - 받은 영상/사진을 '다운로드/JikimiCam' 폴더에 저장
  *  - 뒤로 가기를 웹 화면이 먼저 처리
  *  - 재부팅 후 자동 시작 (켜기/끄기, 필요한 권한 상태, 설정 화면 열기)
+ *  - 이 폰이 실제로 쓰는 WebView 앱과 버전 확인, 그 앱의 Play 스토어 화면 열기
  */
 @CapacitorPlugin(name = "JikimiNative")
 public class JikimiNativePlugin extends Plugin {
@@ -161,6 +167,65 @@ public class JikimiNativePlugin extends Plugin {
     @PluginMethod
     public void openBatterySettings(PluginCall call) {
         openSettings(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        call.resolve();
+    }
+
+    // ---------- WebView ----------
+
+    /** Play 스토어로 열어 줄 수 있는 진짜 WebView 앱 (그 밖의 이름은 열지 않음) */
+    private static final Set<String> WEBVIEW_PACKAGES = new HashSet<>(
+        Arrays.asList(
+            "com.android.chrome",
+            "com.chrome.beta",
+            "com.chrome.dev",
+            "com.chrome.canary",
+            "com.google.android.webview",
+            "com.google.android.webview.beta",
+            "com.google.android.webview.dev",
+            "com.google.android.webview.canary"
+        )
+    );
+
+    /** 안드로이드 7~9 는 Chrome 앱이, 10 이상은 Android System WebView 앱이 WebView 를 맡는다 */
+    @SuppressLint("WebViewApiAvailability")
+    private PackageInfo currentWebView() {
+        if (Build.VERSION.SDK_INT >= 26) return WebView.getCurrentWebViewPackage();
+        return null;
+    }
+
+    @PluginMethod
+    public void webViewInfo(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("sdk", Build.VERSION.SDK_INT);
+        r.put("release", Build.VERSION.RELEASE);
+        PackageInfo pi = currentWebView();
+        if (pi != null) {
+            r.put("packageName", pi.packageName);
+            r.put("versionName", pi.versionName);
+        }
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void openWebViewStore(PluginCall call) {
+        PackageInfo pi = currentWebView();
+        String pkg = pi != null ? pi.packageName : null;
+        if (pkg == null || !WEBVIEW_PACKAGES.contains(pkg)) {
+            pkg = Build.VERSION.SDK_INT >= 29 ? "com.google.android.webview" : "com.android.chrome";
+        }
+        Intent market = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg));
+        market.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getActivity().startActivity(market);
+        } catch (Exception e) {
+            Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg));
+            web.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                getActivity().startActivity(web);
+            } catch (Exception ignored) {
+                // Play 스토어도 브라우저도 없는 기기
+            }
+        }
         call.resolve();
     }
 

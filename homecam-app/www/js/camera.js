@@ -21,6 +21,7 @@ import {
   openOverlaySettings,
   openBatterySettings,
 } from './native.js';
+import { webViewSection } from './webview.js';
 
 const MAX_VIEWERS = 4;
 const ALERT_GAP = 2 * 60 * 1000; // 같은 종류 알림 사이 최소 간격
@@ -806,6 +807,7 @@ export async function mountCamera(root, { switchRole }) {
       batteryLine,
       batteryBtn,
       h('p', { class: 'muted', text: '화면 잠금(PIN·패턴)이 있으면, 안드로이드는 누군가 잠금을 풀기 전까지 어떤 앱도 켜 주지 않아요. 잠금을 풀면 그때 바로 켜져요. 아무도 없을 때도 다시 켜지길 원하면 이 폰의 화면 잠금을 ‘없음’으로 두세요. 개인 정보가 하나도 없는 카메라 전용 폰일 때만 그렇게 하세요.' }),
+      webViewSection(),
       h('h3', { text: '고급: 중계 서버' }),
       h('label', { class: 'field' }, h('span', { class: 'label', text: '한 줄에 하나, wss:// 주소만' }), relaysIn,
         h('span', { class: 'help', text: '두 폰이 서로를 찾는 암호 쪽지만 지나가는 곳이에요(영상은 안 지나감). 직접 운영하는 MQTT 서버로 바꿀 수 있어요. 바꾸면 보는 폰에서 카메라를 지우고 새 연결 코드로 다시 추가해야 해요.' })),

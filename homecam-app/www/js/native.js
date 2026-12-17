@@ -94,6 +94,10 @@ export const autoStartStatus = () => tryN('autoStartStatus');
 export const launchInfo = () => tryN('launchInfo');
 export const openOverlaySettings = () => tryN('openOverlaySettings');
 export const openBatterySettings = () => tryN('openBatterySettings');
+/** {sdk, release, packageName, versionName}: 이 폰이 실제로 쓰는 WebView (브라우저에서는 null) */
+export const webViewInfo = () => tryN('webViewInfo');
+/** 지금 WebView 를 맡은 앱(안드로이드 7~9: Chrome, 10+: Android System WebView)의 Play 스토어 화면 */
+export const openWebViewStore = () => tryN('openWebViewStore');
 
 /** 안드로이드 뒤로 가기: 처리했으면 true 를 돌려주면 앱이 닫히지 않는다 */
 export function onBack(fn) {

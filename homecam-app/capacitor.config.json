@@ -4,6 +4,10 @@
   "webDir": "www",
   "android": {
     "allowMixedContent": false,
-    "webContentsDebuggingEnabled": false
+    "webContentsDebuggingEnabled": false,
+    "minWebViewVersion": 88
+  },
+  "server": {
+    "errorPath": "webview.html"
   }
 }

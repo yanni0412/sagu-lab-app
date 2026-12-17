@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>지킴이캠</title>
+<!--
+  WebView 가 너무 오래됐을 때 Capacitor 가 대신 띄우는 화면 (capacitor.config.json: android.minWebViewVersion, server.errorPath).
+  아주 오래된 WebView 에서도 돌도록 ES5 와 단순한 CSS 만 쓴다. 숫자는 www/js/webview.js 의 MIN_WEBVIEW 와 같게 둔다.
+-->
+<style>
+  body { margin: 0; padding: 28px 22px; background: #141c2b; color: #eceee6; font-family: sans-serif; font-size: 17px; line-height: 1.55; word-break: keep-all; overflow-wrap: break-word; }
+  h1 { font-size: 23px; margin: 0 0 16px; }
+  p { margin: 0 0 14px; }
+  b { color: #f2b544; }
+  .dim { color: #9aa4b5; font-size: 15px; }
+  a.btn { display: block; margin: 22px 0; padding: 15px; border-radius: 12px; background: #f2b544; color: #241803; text-align: center; font-weight: bold; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1 id="title">앱 화면 엔진(WebView)을 업데이트해 주세요</h1>
+<p id="now"></p>
+<p id="what"></p>
+<a class="btn" id="store" href="https://play.google.com/store/apps/details?id=com.android.chrome">Play 스토어 열기</a>
+<p class="dim" id="why"></p>
+<p class="dim">업데이트한 뒤에는 지킴이캠을 최근 앱 목록에서 완전히 닫았다가 다시 열어 주세요.</p>
+<script>
+  (function () {
+    var MIN = 88;
+    var ua = navigator.userAgent || '';
+    var v = /Chrome\/([\d.]+)/.exec(ua);
+    var version = v ? v[1] : '';
+    var major = parseInt(version, 10) || 0;
+    var a = /Android (\d+)/.exec(ua);
+    var android = a ? parseInt(a[1], 10) : 0;
+    var chromeIsWebView = android > 0 && android <= 9;
+    var app = chromeIsWebView ? 'Chrome' : 'Android System WebView';
+    var pkg = chromeIsWebView ? 'com.android.chrome' : 'com.google.android.webview';
+    function set(id, text) { document.getElementById(id).textContent = text; }
+
+    if (major >= MIN) {
+      set('title', '앱 화면을 열지 못했어요');
+      set('now', '이 폰의 WebView는 ' + version + '(으)로 충분히 새것이에요. 지킴이캠을 완전히 닫았다가 다시 열어 보세요.');
+    } else {
+      set('now', '지킴이캠은 WebView ' + MIN + ' 이상이 필요한데, 이 폰은 지금 ' + (version || '알 수 없는 버전') + '이에요.');
+    }
+    set('what', 'Play 스토어에서 ‘' + app + '’ 앱을 업데이트해 주세요.');
+    set('why', chromeIsWebView
+      ? '안드로이드 7~9에서는 Chrome 앱이 WebView 역할을 해요. 그래서 ‘webview’로 검색하면 안 나와요. Chrome을 지우거나 ‘사용 안 함’으로 바꾸지 마세요. 이름이 비슷한 다른 회사 앱은 설치하지 마세요.'
+      : '안드로이드 10 이상에서는 ‘Android System WebView’ 앱이 WebView 역할을 해요. 이름이 비슷한 다른 회사 앱은 설치하지 마세요.');
+    var link = document.getElementById('store');
+    link.href = 'https://play.google.com/store/apps/details?id=' + pkg;
+    link.textContent = 'Play 스토어에서 ‘' + app + '’ 열기';
+  })();
+</script>
+</body>
+</html>
