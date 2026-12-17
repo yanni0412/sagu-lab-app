@@ -70,7 +70,7 @@ function boot({ settings, fake }) {
         state.blocked = false;
         return r;
       }
-      if (method === 'webViewInfo') return fake.webview || { sdk: 28, release: '9', packageName: 'com.android.chrome', versionName: '138.0.7204.179' };
+      if (method === 'webViewInfo') return fake.webview || { sdk: 28, release: '9', securityPatch: '2020-05-01', packageName: 'com.android.chrome', versionName: '138.0.7204.179' };
       if (method === 'openOverlaySettings') {
         state.overlayGranted = true; // 사용자가 설정에서 허용했다고 치기
         return {};
@@ -151,6 +151,8 @@ try {
   const wvText = await wv.textContent();
   ok('설정에 이 폰의 WebView 앱과 버전', wvText.includes('Chrome 138.0.7204.179'), wvText.slice(0, 60));
   ok('안드로이드 9 + 138 = 마지막 버전 안내', wvText.includes('마지막 버전(138)'));
+  ok('안드로이드 버전과 보안 패치 날짜(몇 년 전) 표시', wvText.includes('안드로이드 9 · 보안 패치 2020-05-01') && /\(\d+년 전\)/.test(wvText));
+  ok('보안 패치가 오래된 폰이면 격리 안내 (카메라 전용, NFC 끄기, 게스트 와이파이)', wvText.includes('게스트 와이파이') && wvText.includes('NFC'));
   ok("안드로이드 9 는 'webview' 대신 Chrome 을 업데이트하라고 안내", wvText.includes('‘Chrome’을 업데이트'));
   await wv.scrollIntoViewIfNeeded();
   await cam.screenshot({ path: path.join(OUT, 'native-4-webview.png') });
@@ -209,11 +211,18 @@ try {
   ok('브라우저에서는 "앱에서만" 안내', (await web.locator('.status-line').first().textContent()).includes('안드로이드 앱에서만'));
   await web.locator('.webview-info').getByText('브라우저에서 실행 중').waitFor({ timeout: 3000 });
   ok('브라우저에서는 WebView 대신 브라우저 버전 표시', true);
-  const newer = await web.evaluate(async () => {
+  const [newer, stuck] = await web.evaluate(async () => {
     const m = await import('/js/webview.js');
-    return m.describeWebView({ sdk: 34, release: '14', packageName: 'com.google.android.webview', versionName: '143.0.7499.40' }).lines.map((l) => l[0]).join(' ');
+    const recent = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
+    const text = (info) => m.describeWebView(info).lines.map((l) => l[0]).join(' ');
+    return [
+      text({ sdk: 34, release: '14', securityPatch: recent, packageName: 'com.google.android.webview', versionName: '143.0.7499.40' }),
+      text({ sdk: 28, release: '9', securityPatch: '2020-05-01', packageName: 'com.android.chrome', versionName: '137.0.7151.72' }),
+    ];
   });
   ok('안드로이드 10+ 는 Android System WebView 로 안내', newer.includes('Android System WebView 143.0.7499.40') && newer.includes('계속 업데이트'));
+  ok('최근 보안 패치면 격리 경고 없음', newer.includes('(1년 안)') && !newer.includes('업데이트가 끊긴'));
+  ok('Chrome 137 에서 멈춘 폰: "업데이트가 안 돼도 이대로 돌아가요"', stuck.includes('138까지') && stuck.includes('이대로 돌아가요'));
 
   // ---------- 7. WebView 가 너무 오래됐을 때 뜨는 화면 ----------
   const uaOf = (android, chrome) =>

@@ -198,6 +198,7 @@ public class JikimiNativePlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("sdk", Build.VERSION.SDK_INT);
         r.put("release", Build.VERSION.RELEASE);
+        r.put("securityPatch", Build.VERSION.SECURITY_PATCH);
         PackageInfo pi = currentWebView();
         if (pi != null) {
             r.put("packageName", pi.packageName);
