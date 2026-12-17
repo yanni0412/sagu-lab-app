@@ -18,6 +18,15 @@ const EVENT_TEXT = {
   test: '시험 알림',
 };
 
+const EVENT_LABEL = {
+  motion: '마지막 움직임',
+  clip: '마지막 녹화',
+  'power-off': '전원 끊김',
+  'power-on': '전원 다시 들어옴',
+  'battery-low': '배터리 부족',
+  test: '시험 알림',
+};
+
 export async function mountViewer(root, { switchRole }) {
   let s = load();
   const selfId = 'view-' + randHex(6);
@@ -136,7 +145,7 @@ export async function mountViewer(root, { switchRole }) {
                 { class: 'cam-info' },
                 h('span', { class: 'cam-title', text: conf.name }),
                 h('span', { class: `cam-sub ${st.cls}`, text: st.text + (b ? `, 배터리 ${Math.round(b.level * 100)}%${b.charging ? '' : ' (충전 안 됨)'}` : '') }),
-                ev ? h('span', { class: 'cam-sub', text: `${EVENT_TEXT[ev.kind] ? EVENT_TEXT[ev.kind].replace(/요$/, '') : '알림'} ${fmtAgo(ev.at)}` }) : null
+                ev ? h('span', { class: 'cam-sub', text: `${EVENT_LABEL[ev.kind] || '마지막 알림'} ${fmtAgo(ev.at)}` }) : null
               )
             ),
             h('button', { class: 'icon-btn', 'aria-label': `${conf.name} 관리`, text: '⋯', onclick: () => manageCam(conf.secret) })
