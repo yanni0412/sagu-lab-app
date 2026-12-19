@@ -1,0 +1,89 @@
+name: Build Photo Frame APK
+
+# 사진 액자 앱(photo-frame/)을 빌드합니다.
+# photo-frame 폴더가 바뀐 커밋을 올리면 자동 실행되고, Actions 탭에서 수동 실행도 됩니다.
+# 결과물: 실행 결과 페이지 아래 Artifacts → photo-frame-apk
+
+on:
+  push:
+    paths:
+      - 'photo-frame/**'
+      - '.github/workflows/build-photo-frame.yml'
+  pull_request:
+    paths:
+      - 'photo-frame/**'
+      - '.github/workflows/build-photo-frame.yml'
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: photo-frame
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: JDK 21 설치
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            photo-frame/**/*.gradle*
+            photo-frame/gradle/wrapper/gradle-wrapper.properties
+
+      - name: 단위 테스트
+        run: chmod +x gradlew && ./gradlew testDebugUnitTest --stacktrace
+
+      - name: 디버그 APK 빌드
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: 서명된 릴리스 APK 빌드 (서명 키가 등록된 경우만)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "서명 키(ANDROID_KEYSTORE_BASE64)가 없어 릴리스 APK는 건너뜁니다."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
+          {
+            echo "RELEASE_STORE_FILE=release.keystore"
+            echo "RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+          } > keystore.properties
+          ./gradlew assembleRelease --stacktrace
+          rm -f app/release.keystore keystore.properties
+
+      - name: 결과물 이름 정리
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/photo-frame-debug.apk
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk dist/photo-frame-release.apk
+          fi
+          ls -la dist
+
+      - name: APK 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: photo-frame-apk
+          path: photo-frame/dist/*.apk
+
+      - name: 코드 검사 (Android Lint)
+        run: ./gradlew lintDebug
+
+      - name: 코드 검사 보고서 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: photo-frame-lint-report
+          path: photo-frame/app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore

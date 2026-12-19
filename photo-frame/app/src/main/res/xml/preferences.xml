@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 기본값(defaultValue)은 Prefs.java 의 기본값과 같아야 합니다. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory android:title="@string/cat_photos">
+        <MultiSelectListPreference
+            android:defaultValue="@array/empty"
+            android:dialogTitle="@string/pref_albums_dialog"
+            android:entries="@array/empty"
+            android:entryValues="@array/empty"
+            android:key="albums"
+            android:title="@string/pref_albums" />
+        <ListPreference
+            android:defaultValue="shuffle"
+            android:entries="@array/order_labels"
+            android:entryValues="@array/order_values"
+            android:key="order"
+            android:title="@string/pref_order" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/cat_slideshow">
+        <ListPreference
+            android:defaultValue="20"
+            android:entries="@array/interval_labels"
+            android:entryValues="@array/interval_values"
+            android:key="interval"
+            android:title="@string/pref_interval" />
+        <ListPreference
+            android:defaultValue="fade"
+            android:entries="@array/transition_labels"
+            android:entryValues="@array/transition_values"
+            android:key="transition"
+            android:title="@string/pref_transition" />
+        <ListPreference
+            android:defaultValue="blur"
+            android:entries="@array/fit_labels"
+            android:entryValues="@array/fit_values"
+            android:key="fit"
+            android:title="@string/pref_fit" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/cat_clock">
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="show_clock"
+            android:title="@string/pref_show_clock" />
+        <SwitchPreference
+            android:defaultValue="true"
+            android:dependency="show_clock"
+            android:key="show_date"
+            android:title="@string/pref_show_date" />
+        <ListPreference
+            android:defaultValue="left"
+            android:dependency="show_clock"
+            android:entries="@array/clock_position_labels"
+            android:entryValues="@array/clock_position_values"
+            android:key="clock_position"
+            android:title="@string/pref_clock_position" />
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="show_photo_date"
+            android:summary="@string/pref_show_photo_date_summary"
+            android:title="@string/pref_show_photo_date" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/cat_night">
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="night_enabled"
+            android:summary="@string/pref_night_enabled_summary"
+            android:title="@string/pref_night_enabled" />
+        <!-- 선택지(30분 간격)는 SettingsActivity 가 코드로 채웁니다. -->
+        <ListPreference
+            android:defaultValue="1380"
+            android:dependency="night_enabled"
+            android:entries="@array/empty"
+            android:entryValues="@array/empty"
+            android:key="night_start"
+            android:title="@string/pref_night_start" />
+        <ListPreference
+            android:defaultValue="420"
+            android:dependency="night_enabled"
+            android:entries="@array/empty"
+            android:entryValues="@array/empty"
+            android:key="night_end"
+            android:title="@string/pref_night_end" />
+        <ListPreference
+            android:defaultValue="dim"
+            android:dependency="night_enabled"
+            android:entries="@array/night_action_labels"
+            android:entryValues="@array/night_action_values"
+            android:key="night_action"
+            android:title="@string/pref_night_action" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/cat_power">
+        <ListPreference
+            android:defaultValue="-1"
+            android:entries="@array/brightness_labels"
+            android:entryValues="@array/brightness_values"
+            android:key="brightness"
+            android:title="@string/pref_brightness" />
+        <ListPreference
+            android:defaultValue="always"
+            android:entries="@array/keep_on_labels"
+            android:entryValues="@array/keep_on_values"
+            android:key="keep_on"
+            android:title="@string/pref_keep_on" />
+        <ListPreference
+            android:defaultValue="landscape"
+            android:entries="@array/orientation_labels"
+            android:entryValues="@array/orientation_values"
+            android:key="orientation"
+            android:title="@string/pref_orientation" />
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="start_on_boot"
+            android:summary="@string/pref_start_on_boot_summary"
+            android:title="@string/pref_start_on_boot" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/cat_about">
+        <Preference
+            android:key="help"
+            android:selectable="false"
+            android:summary="@string/pref_help_summary"
+            android:title="@string/pref_help" />
+        <Preference
+            android:key="version"
+            android:selectable="false"
+            android:title="@string/pref_version" />
+    </PreferenceCategory>
+</PreferenceScreen>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">사진 액자</string>
+    <string name="settings_title">액자 설정</string>
+    <string name="counter">%1$d / %2$d</string>
+
+    <string name="action_prev">이전 사진</string>
+    <string name="action_next">다음 사진</string>
+    <string name="action_pause">잠시 멈춤</string>
+    <string name="action_play">다시 넘기기</string>
+    <string name="action_settings">설정</string>
+    <string name="photo_description">액자 사진</string>
+
+    <string name="paused">잠시 멈췄어요. ▶를 누르면 다시 넘어가요.</string>
+    <string name="resumed">다시 사진을 넘길게요.</string>
+    <string name="night_peek">5분 동안 사진을 보여 드릴게요.</string>
+
+    <string name="msg_loading_title">사진을 찾고 있어요…</string>
+    <string name="msg_permission_title">사진을 보여 드리려면 허락이 필요해요</string>
+    <string name="msg_permission_body">태블릿에 저장된 사진을 읽을 수 있도록 \'허용\'을 눌러 주세요.\n사진은 이 태블릿 밖으로 나가지 않아요.</string>
+    <string name="msg_permission_button">사진 접근 허용</string>
+    <string name="msg_permission_settings">설정에서 허용하기</string>
+    <string name="msg_empty_title">아직 보여 줄 사진이 없어요</string>
+    <string name="msg_empty_body">컴퓨터와 USB로 연결한 뒤 태블릿의 Pictures 폴더에 사진을 넣어 보세요.\n특정 폴더만 보이게 하려면 설정 › 보여 줄 앨범에서 고르면 돼요.</string>
+    <string name="msg_open_settings">설정 열기</string>
+    <string name="msg_failed_title">사진을 열 수 없어요</string>
+    <string name="msg_failed_body">파일이 손상되었거나 이 태블릿이 읽지 못하는 형식(예: 아이폰 HEIC)일 수 있어요.\nJPG나 PNG로 바꿔서 넣어 주세요.</string>
+    <string name="msg_retry">다시 시도</string>
+
+    <!-- 설정 -->
+    <string name="cat_photos">사진</string>
+    <string name="pref_albums">보여 줄 앨범</string>
+    <string name="pref_albums_dialog">앨범 고르기 (안 고르면 모든 사진)</string>
+    <string name="pref_albums_all">모든 사진 (스크린샷 제외) · %1$d장</string>
+    <string name="pref_albums_loading">앨범을 찾는 중…</string>
+    <string name="pref_albums_need_permission">사진 접근을 허용하면 고를 수 있어요</string>
+    <string name="pref_albums_none_found">사진이 있는 앨범이 없어요</string>
+    <string name="pref_albums_missing">고른 앨범에 사진이 없어요</string>
+    <string name="pref_order">사진 순서</string>
+
+    <string name="cat_slideshow">넘기기</string>
+    <string name="pref_interval">사진 바꾸는 간격</string>
+    <string name="pref_transition">넘김 효과</string>
+    <string name="pref_fit">사진 맞춤</string>
+
+    <string name="cat_clock">시계</string>
+    <string name="pref_show_clock">시계 보이기</string>
+    <string name="pref_show_date">날짜 보이기</string>
+    <string name="pref_clock_position">시계 위치</string>
+    <string name="pref_show_photo_date">사진 찍은 날 보이기</string>
+    <string name="pref_show_photo_date_summary">사진에 기록된 촬영 날짜를 구석에 작게 보여 줘요</string>
+
+    <string name="cat_night">밤 시간</string>
+    <string name="pref_night_enabled">밤에는 쉬기</string>
+    <string name="pref_night_enabled_summary">정한 시간에는 사진 대신 어두운 화면 (화면을 누르면 5분 동안 사진 보기)</string>
+    <string name="pref_night_start">시작</string>
+    <string name="pref_night_end">끝</string>
+    <string name="pref_night_action">밤에 할 일</string>
+
+    <string name="cat_power">화면과 전원</string>
+    <string name="pref_brightness">액자 밝기</string>
+    <string name="pref_keep_on">화면 켜 두기</string>
+    <string name="pref_orientation">화면 방향</string>
+    <string name="pref_start_on_boot">태블릿이 켜지면 자동 시작</string>
+    <string name="pref_start_on_boot_summary">정전 뒤 다시 켜져도 액자가 바로 떠요</string>
+
+    <string name="cat_about">정보</string>
+    <string name="pref_help">사용 방법</string>
+    <string name="pref_help_summary">• 화면을 한 번 누르면 메뉴가 나와요\n• 왼쪽으로 밀면 다음 사진, 오른쪽으로 밀면 이전 사진\n• 사진은 USB로 태블릿에 복사하면 자동으로 들어와요</string>
+    <string name="pref_version">버전</string>
+</resources>

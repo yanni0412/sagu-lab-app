@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 안드로이드 15 이상에서 설정 목록이 시스템 막대 밑으로 들어가지 않게 합니다. -->
+    <style name="Theme.Settings" parent="Base.Theme.Settings">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

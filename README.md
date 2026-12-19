@@ -4,6 +4,9 @@
 [Capacitor](https://capacitorjs.com/)로 감싼 Android 프로젝트입니다.
 웹 화면은 `www/index.html`에, 실제 Android Studio 프로젝트는 `android/`에 있습니다.
 
+> 📷 이 저장소에는 갤럭시 탭 4 Advanced(SM-T536)용 **사진 액자 앱**도 들어 있습니다.
+> 별도 프로젝트이며 설명은 [`photo-frame/README.md`](photo-frame/README.md)를 보세요.
+
 ---
 
 ## 0. 전체 흐름 한눈에 보기

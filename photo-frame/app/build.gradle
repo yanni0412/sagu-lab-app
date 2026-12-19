@@ -1,0 +1,65 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 서명 정보(선택). photo-frame/keystore.properties 가 있으면 릴리스 APK에 서명합니다.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+android {
+    namespace = 'com.honeyappa.photoframe'
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = 'com.honeyappa.photoframe'
+        // SM-T536(안드로이드 6.0.1)보다 낮은 5.0까지 지원 — 오래된 태블릿 어디서나 동작
+        minSdk = 21
+        targetSdk = 35
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties['RELEASE_STORE_FILE'])
+                storePassword keystoreProperties['RELEASE_STORE_PASSWORD']
+                keyAlias keystoreProperties['RELEASE_KEY_ALIAS']
+                keyPassword keystoreProperties['RELEASE_KEY_PASSWORD']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    testOptions {
+        // PC에서 도는 단위 테스트가 안드로이드 기능을 만나도 멈추지 않게 합니다.
+        unitTests.returnDefaultValues = true
+    }
+
+    lint {
+        // 액자 앱은 스토어 배포가 아닌 직접 설치(사이드로드)를 기본으로 합니다.
+        disable 'ExpiredTargetSdkVersion', 'OldTargetApi'
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

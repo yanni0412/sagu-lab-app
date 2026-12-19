@@ -1,0 +1,4 @@
+// 사진 액자 앱 — 최상위 빌드 파일
+plugins {
+    id 'com.android.application' version '8.13.0' apply false
+}

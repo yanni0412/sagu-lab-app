@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="empty" />
+
+    <string-array name="order_labels">
+        <item>무작위로 섞기</item>
+        <item>최근 사진부터</item>
+        <item>오래된 사진부터</item>
+        <item>파일 이름 순서</item>
+    </string-array>
+    <string-array name="order_values" translatable="false">
+        <item>shuffle</item>
+        <item>newest</item>
+        <item>oldest</item>
+        <item>name</item>
+    </string-array>
+
+    <string-array name="interval_labels">
+        <item>5초</item>
+        <item>10초</item>
+        <item>20초</item>
+        <item>30초</item>
+        <item>1분</item>
+        <item>2분</item>
+        <item>5분</item>
+        <item>10분</item>
+        <item>30분</item>
+        <item>1시간</item>
+    </string-array>
+    <string-array name="interval_values" translatable="false">
+        <item>5</item>
+        <item>10</item>
+        <item>20</item>
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>300</item>
+        <item>600</item>
+        <item>1800</item>
+        <item>3600</item>
+    </string-array>
+
+    <string-array name="transition_labels">
+        <item>부드럽게 겹치기</item>
+        <item>천천히 확대하며 겹치기 (켄 번즈)</item>
+        <item>바로 바꾸기</item>
+    </string-array>
+    <string-array name="transition_values" translatable="false">
+        <item>fade</item>
+        <item>kenburns</item>
+        <item>none</item>
+    </string-array>
+
+    <string-array name="fit_labels">
+        <item>사진 전체 + 흐린 배경</item>
+        <item>화면 꽉 채우기 (가장자리 잘림)</item>
+        <item>사진 전체 + 검은 배경</item>
+    </string-array>
+    <string-array name="fit_values" translatable="false">
+        <item>blur</item>
+        <item>fill</item>
+        <item>black</item>
+    </string-array>
+
+    <string-array name="clock_position_labels">
+        <item>왼쪽 아래</item>
+        <item>오른쪽 아래</item>
+    </string-array>
+    <string-array name="clock_position_values" translatable="false">
+        <item>left</item>
+        <item>right</item>
+    </string-array>
+
+    <string-array name="night_action_labels">
+        <item>아주 어둡게 하고 시계만 희미하게</item>
+        <item>화면 끄기 (끝 시간에 자동으로 켜짐)</item>
+    </string-array>
+    <string-array name="night_action_values" translatable="false">
+        <item>dim</item>
+        <item>off</item>
+    </string-array>
+
+    <string-array name="brightness_labels">
+        <item>태블릿 밝기 설정 따르기</item>
+        <item>100%</item>
+        <item>80%</item>
+        <item>60%</item>
+        <item>40%</item>
+        <item>20%</item>
+    </string-array>
+    <string-array name="brightness_values" translatable="false">
+        <item>-1</item>
+        <item>100</item>
+        <item>80</item>
+        <item>60</item>
+        <item>40</item>
+        <item>20</item>
+    </string-array>
+
+    <string-array name="keep_on_labels">
+        <item>항상 켜 두기</item>
+        <item>충전 중일 때만 켜 두기</item>
+    </string-array>
+    <string-array name="keep_on_values" translatable="false">
+        <item>always</item>
+        <item>charging</item>
+    </string-array>
+
+    <string-array name="orientation_labels">
+        <item>가로로 고정</item>
+        <item>세로로 고정</item>
+        <item>태블릿 방향 따라가기</item>
+    </string-array>
+    <string-array name="orientation_values" translatable="false">
+        <item>landscape</item>
+        <item>portrait</item>
+        <item>auto</item>
+    </string-array>
+</resources>

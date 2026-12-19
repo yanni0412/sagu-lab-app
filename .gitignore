@@ -15,3 +15,12 @@ android/keystore.properties
 
 # Playwright MCP output
 .playwright-mcp/
+
+# 사진 액자 앱 (photo-frame/)
+photo-frame/.gradle/
+photo-frame/build/
+photo-frame/app/build/
+photo-frame/local.properties
+photo-frame/keystore.properties
+photo-frame/app/*.keystore
+photo-frame/dist/
