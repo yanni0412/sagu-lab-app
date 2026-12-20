@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>봄, 섬으로 — Scrolltide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1330; color: #fffaf0; font-family: 'Gowun Dodum', sans-serif; }
+
+  /* ---- 엔진 CSS: 장면(.scene) 하나 = 스크롤 길이 --len(vh), 안쪽 .sticky 가 화면에 붙어 있는 동안 --p 가 0→1 ---- */
+  .scene { position: relative; height: calc(var(--len, 260) * 1vh); --p: 0; }
+  .sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; background: linear-gradient(var(--top), var(--bot)); }
+  /* 레이어: 장면이 진행되면(--p 0→1) 제자리로 '밀려 올라와' 멈춤.
+     --depth > 0 : 아래에서 올라옴(클수록 가깝고 많이 움직임) · < 0 : 위에서 내려옴(하늘에 매달린 것)
+     --dx 가로 흐름, --zoom 다가가는 느낌. p=1 에서 원래 자리 → 장면 끝에 빈틈이 생기지 않음 */
+  .layer {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transform-origin: 50% 100%;
+    transform: translate3d(calc((var(--p) - .5) * var(--dx, 0) * 100vw), calc((1 - var(--p)) * var(--depth, 0) * 40vh), 0)
+               scale(calc(1 + var(--zoom, 0) * var(--p)));
+    will-change: transform;
+  }
+  img.layer { object-fit: cover; object-position: 50% 100%; }
+  /* 글(비트): data-at="시작-끝"(0~1) 동안 --b 가 0→1→0 */
+  .beat {
+    position: absolute; left: 8%; right: 8%; top: 15%; text-align: center; z-index: 3;
+    opacity: var(--b, 0); transform: translateY(calc((1 - var(--b, 0)) * 3vh));
+    font-family: 'Gowun Batang', serif; font-weight: 700; font-size: clamp(28px, 6.4vw, 60px); line-height: 1.32;
+    word-break: keep-all; text-shadow: 0 2px 18px rgba(0, 0, 0, .35);
+  }
+  .beat.low { top: auto; bottom: 13%; }
+  .beat.mid { top: 40%; }
+  .beat.hero { font-size: clamp(44px, 12vw, 128px); letter-spacing: -0.02em; }
+  /* 배경이 복잡한 곳(꽃·잎·사진 위)의 글: 반투명 카드로 읽기 쉽게 */
+  .beat.card { left: 50%; right: auto; width: max-content; max-width: 86%; padding: .3em .8em .4em; border-radius: 18px;
+    background: rgba(255, 244, 238, .82); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); text-shadow: none;
+    transform: translate(-50%, calc((1 - var(--b, 0)) * 3vh)); }
+  .beat.dark { color: #3b2a1c; text-shadow: 0 1px 16px rgba(255, 255, 255, .55); }
+  .beat small { display: block; margin-top: .7em; font-family: 'Gowun Dodum', sans-serif; font-weight: 400; font-size: .36em; letter-spacing: .05em; opacity: .85; }
+  /* 장면 경계의 물결: 다음 장면이 파도처럼 밀려 들어옴 */
+  .tide { position: absolute; left: 0; width: 200%; top: -9vh; height: calc(9vh + 2px); z-index: 2; pointer-events: none;
+    transform: translateX(calc(var(--gp, 0) * -50%)); }
+  .tide path { fill: var(--top); }
+  #progress { position: fixed; left: 0; top: 0; height: 3px; width: calc(var(--gp, 0) * 100%); background: #ffd76a; z-index: 10; }
+  @media (prefers-reduced-motion: reduce) { .layer, .tide, .fall { transform: none !important; } }
+
+  /* ---- 이 이야기 전용 소품 ---- */
+  .sun { position: absolute; left: 50%; bottom: 47%; width: 26vmin; height: 26vmin; margin-left: -13vmin; border-radius: 50%;
+    background: radial-gradient(circle, #fff6dc 0 38%, #ffc38f 52%, rgba(255, 150, 110, 0) 70%);
+    transform: translateY(calc((1 - var(--p)) * 30vh)); }  /* 산 뒤에서 떠오름 */
+  .moon { position: absolute; right: 16%; top: 12%; width: 13vmin; height: 13vmin; border-radius: 50%;
+    background: #fff4d2; box-shadow: 0 0 60px 10px rgba(255, 240, 200, .25);
+    transform: translateY(calc(var(--p) * -6vh)); }
+  .fall { position: absolute; top: 0; width: 7vmin; height: 7vmin;
+    transform: translate3d(0, calc(-15vh + var(--p) * var(--fall) * 130vh), 0) rotate(calc(var(--p) * var(--spin) * 1turn)); }
+  .waves { transform: translateY(calc((1 - var(--p)) * 24vh)); }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<!-- 공용 그라데이션 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="seaDawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b69c"/><stop offset=".35" stop-color="#7a6f9a"/><stop offset="1" stop-color="#1e2c55"/></linearGradient>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d84a"/><stop offset="1" stop-color="#e9b820"/></linearGradient>
+    <linearGradient id="seaNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b5d92"/><stop offset="1" stop-color="#12203f"/></linearGradient>
+  </defs>
+</svg>
+
+<!-- ===================== 장면 1: 새벽 바다 ===================== -->
+<section class="scene" style="--len:240; --top:#17244a; --bot:#f2a98b">
+  <div class="sticky">
+    <svg class="layer" style="--depth:-.05" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><g id="stars1" fill="#fff"></g></svg>
+    <div class="sun"></div>
+    <svg class="layer" style="--depth:.08" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice">
+      <path d="M0,712 C160,705 300,640 440,585 C470,574 530,574 560,585 C700,640 840,705 1000,712 L1000,1000 L0,1000 Z" fill="#4b4c79"/>
+    </svg>
+    <svg class="layer" style="--depth:.2" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice">
+      <rect x="0" y="705" width="1000" height="295" fill="url(#seaDawn)"/>
+      <g id="shimmer" stroke="#ffe2c8" stroke-linecap="round" opacity=".7"></g>
+    </svg>
+    <svg class="layer" style="--depth:.6; --zoom:.08" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice">
+      <path d="M0,860 C60,840 120,850 170,880 C210,905 240,930 300,1000 L0,1000 Z" fill="#1a1c2d"/>
+      <path d="M1000,890 C930,860 860,870 820,905 C790,930 760,960 720,1000 L1000,1000 Z" fill="#1a1c2d"/>
+    </svg>
+    <div class="beat hero" data-at="0-0.42">봄, 섬으로<small>천천히 스크롤해 보세요 ↓</small></div>
+    <div class="beat low" data-at="0.5-0.97">해가 뜨기 직전,<br>바다가 먼저 밝아져요</div>
+  </div>
+</section>
+
+<!-- ===================== 장면 2: 유채꽃 ===================== -->
+<section class="scene" style="--len:260; --top:#8fd0f4; --bot:#fff3cf">
+  <svg class="tide" viewBox="0 0 2000 100" preserveAspectRatio="none"><path d=""/></svg>
+  <div class="sticky">
+    <svg class="layer" style="--depth:.05" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice">
+      <path d="M0,640 C180,630 320,560 460,520 C490,512 530,512 560,520 C700,560 840,630 1000,640 L1000,1000 L0,1000 Z" fill="#9db9d2"/>
+      <ellipse cx="260" cy="300" rx="90" ry="26" fill="#fff" opacity=".8"/><ellipse cx="300" cy="285" rx="60" ry="24" fill="#fff" opacity=".8"/>
+    </svg>
+    <svg class="layer" style="--depth:.2" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice">
+      <path d="M0,700 C250,660 520,690 760,665 C860,655 940,662 1000,670 L1000,1000 L0,1000 Z" fill="url(#field)"/>
+      <path d="M0,700 C250,660 520,690 760,665 C860,655 940,662 1000,670" fill="none" stroke="#6aa84f" stroke-width="6"/>
+    </svg>
+    <svg class="layer" style="--depth:.45" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice"><g id="flowersMid"></g></svg>
+    <svg class="layer" style="--depth:.95; --zoom:.14" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice"><g id="flowersFront"></g></svg>
+    <div class="beat dark" data-at="0.06-0.45">3월이 되면</div>
+    <div class="beat dark" data-at="0.5-0.94">섬은 노랗게<br>먼저 깨어나요</div>
+  </div>
+</section>
+
+<!-- ===================== 장면 3: 동백 ===================== -->
+<section class="scene" style="--len:280; --top:#fbe4dc; --bot:#efb6a4">
+  <svg class="tide" viewBox="0 0 2000 100" preserveAspectRatio="none"><path d=""/></svg>
+  <div class="sticky">
+    <svg class="layer" style="--depth:-.15" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMin slice"><g id="leaves"></g></svg>
+    <svg class="layer" style="--depth:-.35" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMin slice"><g id="camellias"></g></svg>
+    <div class="layer" id="falling" style="--depth:0"></div>
+    <svg class="layer" style="--depth:.7" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice">
+      <path d="M0,880 C300,860 700,870 1000,860 L1000,1000 L0,1000 Z" fill="#3c2f2b"/><g id="fallen"></g>
+    </svg>
+    <div class="beat dark mid card" data-at="0.05-0.36">동백은 꽃잎이 아니라</div>
+    <div class="beat dark mid card" data-at="0.4-0.68">꽃송이째<br>툭, 떨어져요</div>
+    <div class="beat dark mid card" data-at="0.72-1">그래서 땅 위에서<br>한 번 더 피어요</div>
+  </div>
+</section>
+
+<!-- ===================== 장면 4: 밀물 ===================== -->
+<section class="scene" style="--len:280; --top:#0b1330; --bot:#2a4470">
+  <svg class="tide" viewBox="0 0 2000 100" preserveAspectRatio="none"><path d=""/></svg>
+  <div class="sticky">
+    <svg class="layer" style="--depth:-.04" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><g id="stars4" fill="#fff"></g></svg>
+    <div class="moon"></div>
+    <svg class="layer" style="--depth:.06" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice">
+      <path d="M0,690 C170,680 310,610 450,560 C480,550 520,550 550,560 C690,610 830,680 1000,690 L1000,1000 L0,1000 Z" fill="#1b2747"/>
+    </svg>
+    <svg class="layer" style="--depth:.25" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice">
+      <g class="waves"><g id="waves"></g></g>
+    </svg>
+    <div class="beat" data-at="0.04-0.34">그리고 밤이 오면</div>
+    <div class="beat" data-at="0.38-0.7">밀물이 조용히<br>하루를 덮어요</div>
+    <div class="beat low" data-at="0.76-1">끝<small>Scrolltide · 스크롤로 밀려오는 이야기</small></div>
+  </div>
+</section>
+
+<script>
+'use strict';
+window.__ready = false;
+/* =========================================================================
+ * 1) 엔진 — 보통은 고칠 필요 없음
+ *    각 .scene 의 --p(0~1), 문서 전체의 --gp(0~1), 각 .beat 의 --b(0~1)를 매 프레임 계산
+ * ========================================================================= */
+const root = document.documentElement;
+const scenes = [...document.querySelectorAll('.scene')].map((el) => ({
+  el,
+  beats: [...el.querySelectorAll('.beat')].map((b) => {
+    const [a, z] = (b.dataset.at || '0-1').split('-').map(Number);
+    return { b, a, z };
+  }),
+}));
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+function update() {
+  const vh = window.innerHeight;
+  const max = root.scrollHeight - vh;
+  root.style.setProperty('--gp', (max > 0 ? window.scrollY / max : 0).toFixed(4));
+  for (const s of scenes) {
+    const r = s.el.getBoundingClientRect();
+    const p = clamp01(-r.top / Math.max(1, r.height - vh));
+    s.el.style.setProperty('--p', p.toFixed(4));
+    for (const { b, a, z } of s.beats) {
+      const f = 0.07;
+      const inK = a <= 0 ? 1 : smooth(a, a + f, p);         // 0에서 시작하면 처음부터 보임
+      const outK = z >= 1 ? 1 : 1 - smooth(z - f, z, p);    // 1에서 끝나면 계속 보임
+      b.style.setProperty('--b', (inK * outK).toFixed(3));
+    }
+  }
+}
+let queued = false;
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } }, { passive: true });
+addEventListener('resize', update);
+window.SCROLLTIDE = { update };
+
+// 장면 경계 물결 모양 (모든 .tide 에 같은 파형)
+const wave = (() => {
+  let d = 'M0,62';
+  for (let x = 0; x < 2000; x += 250) d += ` Q${x + 62},22 ${x + 125},55 T${x + 250},62`;
+  return d + ' L2000,100 L0,100 Z';
+})();
+document.querySelectorAll('.tide path').forEach((p) => p.setAttribute('d', wave));
+
+/* =========================================================================
+ * 2) 그림 생성 — 이 이야기 전용. 진짜 이미지로 바꾸면 이 부분은 지워도 됨
+ *    (예: <img class="layer" src="images/s2-front.png" style="--depth:.95" alt="">)
+ * ========================================================================= */
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
+const $ = (id) => document.getElementById(id);
+
+function stars(g, n, seed) {
+  const r = rng(seed);
+  for (let i = 0; i < n; i++) el('circle', { cx: r() * 1000, cy: r() * 620, r: 0.6 + r() * 1.8, opacity: 0.3 + r() * 0.7 }, g);
+}
+function flower(g, x, y, s, petal, center, petals = 4) {
+  const f = el('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(3)})` }, g);
+  for (let k = 0; k < petals; k++) el('ellipse', { cx: 0, cy: -7, rx: 5, ry: 7.5, fill: petal, transform: `rotate(${(360 / petals) * k})` }, f);
+  el('circle', { r: 3.6, fill: center }, f);
+  return f;
+}
+// 군집 분포: 균일하게 뿌리면 '컴퓨터가 뿌린 티'가 난다. 무리 지어 피게 한다.
+function field(g, n, seed, yMin, yMax, sMin, sMax, colors) {
+  const r = rng(seed), clusters = Array.from({ length: Math.max(3, Math.round(n / 14)) }, () => [r() * 1000, yMin + r() * (yMax - yMin)]);
+  const items = [];
+  for (let i = 0; i < n; i++) {
+    const [cx, cy] = clusters[Math.floor(r() * clusters.length)];
+    const x = cx + (r() + r() + r() - 1.5) * 120, y = Math.min(yMax, Math.max(yMin, cy + (r() + r() - 1) * 70));
+    const depth = (y - yMin) / (yMax - yMin);
+    items.push([x, y, sMin + (sMax - sMin) * depth * (0.7 + 0.6 * r()), colors[Math.floor(r() * colors.length)]]);
+  }
+  items.sort((a, b) => a[1] - b[1]).forEach(([x, y, s, c]) => {
+    el('line', { x1: x, y1: y, x2: x + 2, y2: y + 30 * s, stroke: '#5f9b45', 'stroke-width': 2.2 * s }, g);
+    flower(g, x, y, s, c, '#f7a21b');
+  });
+}
+function camellia(g, x, y, s, rot = 0) {
+  const f = el('g', { transform: `translate(${x} ${y}) rotate(${rot}) scale(${s})` }, g);
+  for (let k = 0; k < 5; k++) el('ellipse', { cx: 0, cy: -11, rx: 10, ry: 12, fill: k % 2 ? '#c81f2d' : '#d92b36', transform: `rotate(${72 * k})` }, f);
+  el('circle', { r: 7, fill: '#f6c945' }, f);
+  el('circle', { r: 3, fill: '#e59d1f' }, f);
+  return f;
+}
+
+stars($('stars1'), 90, 3);
+stars($('stars4'), 140, 9);
+(() => { const r = rng(5), g = $('shimmer'); for (let i = 0; i < 40; i++) { const y = 725 + r() * 260, w = 10 + (y - 705) * 0.25 * r(), x = 500 + (r() - 0.5) * (120 + (y - 705) * 1.4); el('line', { x1: x - w, y1: y, x2: x + w, y2: y, 'stroke-width': 1 + (y - 705) / 90 }, g); } })();
+field($('flowersMid'), 160, 21, 690, 900, 0.55, 1.15, ['#ffe14d', '#ffd21f', '#fff07a']);
+field($('flowersFront'), 46, 34, 820, 1000, 1.6, 3.2, ['#ffe14d', '#ffd21f']);
+(() => { const r = rng(12), g = $('leaves'); for (let i = 0; i < 120; i++) { const x = r() * 1000, y = r() * 520; el('ellipse', { cx: x, cy: y, rx: 16 + r() * 18, ry: 7 + r() * 6, fill: ['#1f4d33', '#2b6343', '#173d29'][i % 3], transform: `rotate(${r() * 180} ${x} ${y})` }, g); } })();
+(() => { const r = rng(44), g = $('camellias'); for (let i = 0; i < 26; i++) camellia(g, r() * 1000, 40 + r() * 440, 0.9 + r() * 1.3, r() * 90); })();
+(() => { const r = rng(77), g = $('fallen'); for (let i = 0; i < 18; i++) camellia(g, r() * 1000, 900 + r() * 90, 0.8 + r() * 0.9, r() * 360); })();
+(() => {
+  const r = rng(91), box = $('falling');
+  for (let i = 0; i < 9; i++) {
+    const d = document.createElement('div');
+    d.className = 'fall';
+    d.style.left = (6 + r() * 84).toFixed(1) + '%';
+    d.style.setProperty('--fall', (0.6 + r() * 0.7).toFixed(2));
+    d.style.setProperty('--spin', ((r() - 0.5) * 1.6).toFixed(2));
+    d.style.marginTop = (-r() * 30).toFixed(1) + 'vh';
+    d.innerHTML = '<svg viewBox="-24 -24 48 48" width="100%" height="100%"></svg>';
+    camellia(d.firstChild, 0, 0, 1);
+    box.appendChild(d);
+  }
+})();
+(() => {
+  const g = $('waves');
+  [['#2f4f86', 720, 0], ['#264477', 780, 80], ['#1b3361', 850, 160], ['#12244a', 920, 40]].forEach(([c, y, ph]) => {
+    let d = `M-200,${y}`;
+    for (let x = -200; x < 1200; x += 160) d += ` Q${x + 40 + ph % 80},${y - 22} ${x + 80},${y} T${x + 160},${y}`;
+    el('path', { d: d + ' L1200,1000 L-200,1000 Z', fill: c }, g);
+  });
+})();
+
+/* ---- 시작 ---- */
+update();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { update(); window.__ready = true; });
+</script>
+</body>
+</html>

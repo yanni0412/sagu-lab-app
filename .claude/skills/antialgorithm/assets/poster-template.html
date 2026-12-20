@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>벼룩시장 — 비가 와도 합니다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;800;900&family=Nanum+Pen+Script&family=Gowun+Dodum&display=block" rel="stylesheet">
+<style>
+  @page { size: 297mm 420mm; margin: 0; }            /* A3 세로. PDF로 뽑으면 이 크기 */
+  :root {
+    /* 잉크 3도(리소 인쇄처럼). 겹치는 곳은 multiply 로 제3의 색이 생김 */
+    --paper: #efe7d6;
+    --red: #e4412c;
+    --yellow: #f7c32e;
+    --black: #24201b;
+  }
+  html, body { margin: 0; background: #8f897d; }
+  body { display: grid; place-items: center; min-height: 100vh; padding: 24px; box-sizing: border-box; }
+  #poster {
+    position: relative; width: 297mm; height: 420mm; overflow: hidden; background: var(--paper); isolation: isolate;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact; box-shadow: 0 10px 40px rgba(0, 0, 0, .35);
+  }
+  /* ?flat=1 : 번짐·종이결 끄기 → 글자가 벡터로 남는 가벼운 PDF (교정용·웹용) */
+  .flat .t { filter: none; } .flat #grain { display: none; }
+  @media print { html, body { background: none; padding: 0; display: block; } #poster { box-shadow: none; } }
+  #art, #grain { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #grain { mix-blend-mode: multiply; pointer-events: none; z-index: 9; }
+  .ink-layer { mix-blend-mode: multiply; }
+  .t { position: absolute; margin: 0; mix-blend-mode: multiply; filter: url(#inkHtml); word-break: keep-all; }
+
+  /* ---- 글: 위치는 mm. 크기 대비를 크게(제목 : 본문 ≈ 10 : 1) ---- */
+  /* 세로 제목: writing-mode 대신 '한 줄에 한 글자'로 쌓는다.
+     (세로쓰기 글자 간격은 폰트의 세로 메트릭에 따라 1.4em까지 벌어져 예측이 어렵다.
+      width:1em + break-all 이면 높이 = 글자 수 × line-height × 크기 로 계산된다) */
+  .stack { width: 1em; word-break: break-all; text-align: center; }
+  .title { right: 16mm; top: 84mm; font: 900 68mm/.93 'Hahmlet', serif; color: var(--black); }
+  .sub { right: 88mm; top: 100mm; font: 800 20mm/1 'Hahmlet', serif; color: var(--red); transform: translate(.5mm, -.4mm); }
+  .sub span { display: block; margin-bottom: .45em; }   /* 어절 사이 숨 */
+  .kicker { left: 16mm; top: 80mm; font: 400 5.2mm/1.2 'Gowun Dodum', sans-serif; letter-spacing: .18em; color: var(--black); }
+  .date { left: 16mm; top: 290mm; color: var(--black); }
+  .date .d { font: 900 44mm/0.9 'Hahmlet', serif; letter-spacing: -0.06em; display: block; }
+  .date .d small { font-size: .42em; letter-spacing: 0; margin-left: 2mm; }
+  .date .when { font: 800 9.5mm/1.25 'Hahmlet', serif; display: block; margin-top: 3mm; letter-spacing: -0.02em; }
+  .date .where { font: 400 5.4mm/1.5 'Gowun Dodum', sans-serif; display: block; margin-top: 2.5mm; }
+  .note { font: 400 11mm/1.05 'Nanum Pen Script', cursive; color: var(--red); }
+  .n1 { left: 17mm; top: 93mm; transform: rotate(-4deg); }
+  .n2 { left: 20mm; top: 258mm; transform: rotate(2.5deg); font-size: 9.5mm; color: var(--black); }
+  .foot { left: 16mm; bottom: 9mm; font: 400 3.8mm/1.4 'Gowun Dodum', sans-serif; letter-spacing: .06em; color: var(--black); }
+</style>
+</head>
+<body>
+<div id="poster">
+  <svg id="art" viewBox="0 0 297 420" aria-hidden="true">
+    <defs>
+      <!-- 잉크 번짐: 가장자리를 살짝 흔들고, 작은 잉크 빠짐(흰 점)을 만든다. 좌표 단위 = mm -->
+      <filter id="ink" x="-3%" y="-3%" width="106%" height="106%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="3" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="0.9" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="11" result="speck"/>
+        <feColorMatrix in="speck" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -10 0 0 0 7.3" result="mask"/>
+        <feComposite in="d" in2="mask" operator="in"/>
+      </filter>
+      <!-- 망점(하프톤) -->
+      <pattern id="dots" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(18)">
+        <circle cx="1.3" cy="1.3" r=".62" fill="var(--red)"/>
+      </pattern>
+      <clipPath id="canopyClip"><path id="canopyClipPath" d=""/></clipPath>
+    </defs>
+    <!-- 판(잉크)별 레이어. 판마다 살짝 어긋나게(misregistration) → 손으로 찍은 인쇄 느낌 -->
+    <g id="yellow" class="ink-layer" filter="url(#ink)" transform="translate(-0.6 0.7)" fill="var(--yellow)"></g>
+    <g id="red" class="ink-layer" filter="url(#ink)" transform="translate(0.5 -0.4)" fill="var(--red)"></g>
+    <g id="black" class="ink-layer" filter="url(#ink)" fill="none" stroke="var(--black)" stroke-linecap="round" stroke-linejoin="round"></g>
+  </svg>
+
+  <!-- HTML용 잉크 필터 (단위 = px) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="inkHtml" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="1" seed="17" result="speck"/>
+      <feColorMatrix in="speck" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -10 0 0 0 7.4" result="mask"/>
+      <feComposite in="d" in2="mask" operator="in"/>
+    </filter>
+  </svg>
+
+  <!-- REPLACE: 글 내용 (모두 예시) -->
+  <p class="t kicker">골목 장터 · 셋째 일요일</p>
+  <h1 class="t stack title">벼룩시장</h1>
+  <p class="t stack sub" aria-label="비가 와도 합니다"><span>비가</span><span>와도</span><span>합니다</span></p>
+  <p class="t note n1">우산은 각자 챙겨 오세요!</p>
+  <p class="t note n2">안 쓰는 물건이 누군가에겐 보물</p>
+  <div class="t date">
+    <span class="d">12.20<small>일</small></span>
+    <span class="when">오후 1시 – 5시</span>
+    <span class="where">골목 끝 작은 공터 · 비 오면 차양 아래에서<br>판매 신청은 현장에서 · 돗자리 한 장이면 충분해요</span>
+  </div>
+  <p class="t foot">동네 주민 모임이 엽니다 · 문의는 장터에서 직접</p>
+
+  <!-- 종이 결 -->
+  <svg id="grain" viewBox="0 0 297 420" preserveAspectRatio="none" aria-hidden="true">
+    <filter id="paper">
+      <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="3" seed="2"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .44  0 0 0 -1.3 .78"/>
+    </filter>
+    <rect width="297" height="420" filter="url(#paper)" opacity=".55"/>
+  </svg>
+</div>
+
+<script>
+'use strict';
+window.__ready = false;
+/* =========================================================================
+ * 손맛 도구: 시드 고정 난수 + 흔들린 선. ?seed=숫자 로 다른 '손'을 고를 수 있다.
+ * ========================================================================= */
+const q = new URLSearchParams(location.search);
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const r = rng(+(q.get('seed') || 7));
+const FLAT = q.has('flat');
+if (FLAT) { document.documentElement.classList.add('flat'); document.querySelectorAll('.ink-layer').forEach((g) => g.removeAttribute('filter')); }
+const j = (a = 1) => (r() - 0.5) * 2 * a;                 // ±a mm 흔들림
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+const f = (n) => n.toFixed(2);
+// 점들을 지나는 '손으로 그은' 선: 점마다 흔들고, 부드러운 곡선으로 잇는다
+function wobble(points, amp = 0.6, close = false) {
+  const p = points.map(([x, y]) => [x + j(amp), y + j(amp)]);
+  let d = `M${f(p[0][0])} ${f(p[0][1])}`;
+  for (let i = 1; i < p.length; i++) {
+    const [x0, y0] = p[i - 1], [x1, y1] = p[i];
+    d += ` Q${f((x0 + x1) / 2 + j(amp))} ${f((y0 + y1) / 2 + j(amp))} ${f(x1)} ${f(y1)}`;
+  }
+  return close ? d + ' Z' : d;
+}
+function circlePts(cx, cy, rx, ry, n = 18, a0 = 0, a1 = Math.PI * 2) {
+  return Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * (i / n); return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
+}
+
+const Y = $('yellow'), R = $('red'), B = $('black');
+
+/* ---- 차양(어닝): 빨강·노랑 줄무늬, 아래는 물결 ---- */
+const bands = 9, bw = 297 / bands;
+const edge = [];
+for (let i = 0; i < bands; i++) {
+  const x0 = i * bw - 0.4, x1 = x0 + bw + 0.8, yb = 56 + j(1.2), dip = 13 + j(2);
+  const d = `M${f(x0 + j(0.4))} -3 L${f(x1 + j(0.4))} -3 L${f(x1 + j(0.5))} ${f(yb)} Q${f((x0 + x1) / 2 + j(1.5))} ${f(yb + dip * 2)} ${f(x0 + j(0.5))} ${f(yb)} Z`;
+  el('path', { d }, i % 2 ? Y : R);
+  edge.push([x0, yb], [(x0 + x1) / 2, yb + dip], [x1, yb]);
+}
+el('path', { d: wobble(edge, 0.7), 'stroke-width': 0.9 }, B);
+el('path', { d: wobble([[0, 4], [80, 4.5], [160, 3.6], [297, 4.4]], 0.4), 'stroke-width': 1.4 }, B);
+
+/* ---- 우산: 노란 판 + 빨간 망점 그림자 + 검은 선 (판마다 선이 살짝 안 맞는 게 맛) ---- */
+const U = { cx: 100, cy: 212, rx: 40, ry: 30 };
+const dome = circlePts(U.cx, U.cy, U.rx, U.ry, 16, Math.PI, Math.PI * 2);
+const scallop = [];
+for (let k = 0; k < 4; k++) {
+  const xa = U.cx + U.rx - k * (U.rx / 2), xb = xa - U.rx / 2;
+  scallop.push([xa, U.cy], [(xa + xb) / 2, U.cy - 5], [xb, U.cy]);
+}
+const canopy = wobble([...dome, ...scallop], 0.5, true);
+el('path', { d: canopy }, Y);
+$('canopyClipPath').setAttribute('d', canopy);
+el('rect', { x: U.cx - U.rx, y: U.cy - U.ry, width: U.rx * 0.9, height: U.ry + 2, fill: 'url(#dots)', 'clip-path': 'url(#canopyClip)' }, R);
+el('path', { d: wobble([...dome, ...scallop], 0.7, true), 'stroke-width': 1.1 }, B);
+el('path', { d: wobble([[U.cx, U.cy - U.ry - 4], [U.cx, U.cy - U.ry]], 0.3), 'stroke-width': 1.4 }, B);
+for (const k of [-0.5, 0, 0.5]) el('path', { d: wobble([[U.cx, U.cy - U.ry], [U.cx + k * U.rx * 0.9, U.cy - 5]], 0.5), 'stroke-width': 0.6 }, B);
+el('path', { d: wobble([[U.cx, U.cy], [U.cx + 1, U.cy + 24], [U.cx + 1.5, U.cy + 40], [U.cx - 3, U.cy + 46], [U.cx - 8, U.cy + 42]], 0.4), 'stroke-width': 1.5 }, B);
+
+/* ---- 웅덩이와 동심원 ---- */
+const PD = { x: 176, y: 381 };
+el('path', { d: wobble(circlePts(PD.x, PD.y, 36, 6.5, 20), 0.5, true) }, Y);
+for (const [rx, ry, w] of [[8, 1.6, 0.6], [16, 3, 0.5], [26, 4.6, 0.4]]) el('path', { d: wobble(circlePts(PD.x - 8, PD.y, rx, ry, 16), 0.25, true), 'stroke-width': w }, B);
+
+/* ---- 날짜 뒤 노란 판(검정과 겹치며 어긋남) ---- */
+el('path', { d: wobble([[13, 294], [118, 291], [120, 334], [14, 337]], 0.8, true) }, Y);
+
+/* ---- 도장: 빨강 이중 원 ---- */
+const S = { x: 256, y: 384 };
+const stamp = el('g', { transform: `rotate(-12 ${S.x} ${S.y})` }, R);
+el('path', { d: wobble(circlePts(S.x, S.y, 21, 21, 24), 0.4, true), fill: 'none', stroke: 'var(--red)', 'stroke-width': 1.6 }, stamp);
+el('path', { d: wobble(circlePts(S.x, S.y, 17.5, 17.5, 24), 0.4, true), fill: 'none', stroke: 'var(--red)', 'stroke-width': 0.7 }, stamp);
+for (const [txt, dy] of [['우천', -1.5], ['진행', 9]]) {
+  const t = el('text', { x: S.x, y: S.y + dy, 'text-anchor': 'middle', 'font-family': 'Hahmlet', 'font-weight': 800, 'font-size': 9.5, fill: 'var(--red)' }, stamp);
+  t.textContent = txt;
+}
+
+/* ---- 비: 바람에 따라 짙고 옅은 띠가 생기게(균일 분포 금지), 글·그림은 피해서 ---- */
+// [x1, y1, x2, y2] mm — 글자·그림 자리. 글 위치를 바꾸면 여기도 같이 바꾼다
+const keepOut = [[184, 78, 297, 345], [10, 284, 160, 372], [55, 170, 146, 262], [10, 74, 130, 112], [16, 250, 170, 276], [226, 356, 297, 420]];
+const PAD = 2; // 글자와 빗줄기 사이 최소 여백(mm)
+const blocked = (x, y) => keepOut.some(([a, b, c, d]) => x > a - PAD && x < c + PAD && y > b - PAD && y < d + PAD);
+const crosses = (x1, y1, x2, y2) => [0, .25, .5, .75, 1].some((t) => blocked(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t));
+let drops = 0;
+const phase = r() * 10;
+for (let i = 0; i < 4000 && drops < 190; i++) {
+  const x = 4 + r() * 290, y = 76 + r() * 296;
+  const gust = 0.5 + 0.5 * Math.sin(x * 0.05 + y * 0.021 + phase);
+  if (r() > gust * gust) continue;
+  const len = 6 + r() * 17, a = ((73 + r() * 7) * Math.PI) / 180;
+  const x2 = x - Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+  if (crosses(x, y, x2, y2)) continue;
+  el('path', { d: `M${f(x)} ${f(y)} Q${f((x + x2) / 2 + j(0.8))} ${f((y + y2) / 2 + j(0.8))} ${f(x2)} ${f(y2)}`, 'stroke-width': f(0.45 + r() * 0.85), opacity: f(0.65 + r() * 0.35) }, B);
+  drops++;
+}
+// 우산 위로 튀는 물방울
+for (let k = 0; k < 9; k++) {
+  const x = U.cx - U.rx + 6 + k * 8.5 + j(1.5), y = U.cy - U.ry * Math.sqrt(Math.max(0, 1 - ((x - U.cx) / U.rx) ** 2)) - 3;
+  el('path', { d: `M${f(x)} ${f(y)} l${f(-1.5 + j(0.6))} ${f(-2.5 + j(0.6))}`, 'stroke-width': 0.6 }, B);
+}
+
+// 한글 웹폰트는 글자 범위별로 쪼개져 있어서, 실제 쓰는 글자를 미리 불러야 캡처에 빈칸/대체 글꼴이 안 섞인다
+const loads = [...document.querySelectorAll('.t, #art text')].map((e) => {
+  const cs = getComputedStyle(e);
+  return document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} 40px ${cs.fontFamily}`, e.textContent);
+});
+Promise.all(loads).then(() => document.fonts.ready).then(() => { window.__ready = true; });
+</script>
+</body>
+</html>
