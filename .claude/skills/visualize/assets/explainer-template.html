@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제트엔진은 어떻게 비행기를 밀까? — Visualize</title>
+<style>
+  :root {
+    --paper: #f6f4ee; --ink: #1f2328; --muted: #68707a; --line: #c9ccd1;
+    --metal: #a9b1ba; --metal-dark: #6f7883; --casing: #dfe3e8; --casing-edge: #8e97a2;
+    --cold: #2f7de1; --hot: #f0642a; --fire: #ffb020; --accent: #e8452c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 36px; }
+  .eyebrow { font-size: 12px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+  h1 { font-size: clamp(26px, 3.4vw, 40px); line-height: 1.15; margin: 6px 0 6px; letter-spacing: -0.02em; word-break: keep-all; }
+  .lede { font-size: 17px; color: #3b4148; margin: 0 0 14px; max-width: 760px; word-break: keep-all; }
+  figure { margin: 0; position: relative; }
+  svg#fig { width: 100%; height: auto; display: block; }
+  /* 단계 강조: focus 상태에서는 .on 이 아닌 부품을 흐리게 */
+  #fig [data-part] { transition: opacity .35s ease; }
+  #fig.focus [data-part]:not(.on) { opacity: .16; }
+  #fig .label { font-size: 15px; font-weight: 700; fill: var(--ink); }
+  #fig .sub { font-size: 11px; fill: var(--muted); letter-spacing: .04em; }
+  #fig .num { font-size: 13px; font-weight: 800; fill: #fff; }
+  .steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 10px; }
+  .steps button {
+    border: 1.5px solid var(--ink); background: transparent; color: var(--ink); border-radius: 999px;
+    padding: 7px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .steps button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .explain { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: start; min-height: 84px;
+    border-top: 1px solid var(--line); padding-top: 14px; }
+  .explain .big { font-size: 44px; font-weight: 800; line-height: 1; color: var(--accent); }
+  .explain h2 { margin: 0 0 4px; font-size: 20px; }
+  .explain p { margin: 0; font-size: 16px; line-height: 1.6; color: #2f353c; word-break: keep-all; max-width: 820px; }
+  .note { margin-top: 18px; font-size: 12px; color: var(--muted); }
+  #tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); padding: 8px 10px;
+    border-radius: 8px; font-size: 13px; line-height: 1.45; max-width: 260px; opacity: 0; transition: opacity .15s; }
+  #tip b { display: block; font-size: 14px; }
+  body.still .steps, body.still #tip { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <!-- REPLACE: 제목은 '질문', 리드는 '한 줄 대답' -->
+  <div class="eyebrow">Visualize · 작동 원리</div>
+  <h1>제트엔진은 어떻게 비행기를 앞으로 밀까?</h1>
+  <p class="lede">공기를 빨아들여 꾹 누르고, 연료와 함께 태워서, 아주 빠르게 뒤로 뿜어냅니다. 뒤로 밀어낸 만큼 비행기는 앞으로 나아갑니다.</p>
+
+  <figure>
+    <!-- REPLACE: 그림. 좌표계 viewBox 1200×640, 엔진 축은 y=320 -->
+    <svg id="fig" viewBox="0 0 1200 640" role="img" aria-labelledby="figTitle">
+      <title id="figTitle">터보팬 제트엔진 단면도: 팬, 압축기, 연소실, 터빈, 노즐과 공기 흐름</title>
+      <defs>
+        <marker id="arrowHead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+        </marker>
+        <linearGradient id="flameGrad" x1="0" x2="1">
+          <stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#ffb020"/><stop offset="1" stop-color="#f0642a"/>
+        </linearGradient>
+        <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#b9c0c8" stroke-width="1.2"/>
+        </pattern>
+      </defs>
+
+      <!-- 흐름 경로(위쪽 절반 기준). JS가 이 경로를 따라 입자를 움직이고, 아래쪽은 거울 복사 -->
+      <g id="flowGuides" fill="none" stroke-width="1.4" stroke-dasharray="3 7" opacity=".55">
+        <path id="pathBypass" stroke="var(--cold)" d="M 30 205 C 150 205 250 206 340 208 C 500 211 650 218 770 224 C 900 228 1050 228 1180 228"/>
+        <path id="pathCore" stroke="var(--hot)" d="M 30 262 C 150 262 250 264 320 272 C 420 276 520 276 570 272 C 640 270 720 272 805 284 C 900 296 1050 300 1180 300"/>
+      </g>
+      <use href="#flowGuides" transform="translate(0,640) scale(1,-1)"/>
+
+      <!-- 엔진 위쪽 절반. 아래 절반은 <use>로 거울 복사 -->
+      <g id="half">
+        <!-- 엔진 껍데기(나셀): 단면이라 빗금 -->
+        <path data-part="nacelle" d="M150,172 C150,150 168,138 200,136 L340,130 C520,132 680,150 765,180 L765,192 C680,182 520,172 340,172 L200,172 C178,172 160,176 150,172 Z"
+              fill="url(#hatch)" stroke="var(--casing-edge)" stroke-width="2"/>
+        <!-- 코어 덮개(바이패스와 코어를 나누는 벽) -->
+        <path data-part="core" d="M298,252 L320,244 L560,240 C680,244 760,252 805,262 L805,268 C760,262 700,258 640,258 L620,261 L530,261 L515,268 L330,254 Z"
+              fill="var(--casing)" stroke="var(--casing-edge)" stroke-width="2"/>
+        <!-- 축과 몸통 -->
+        <path data-part="shaft" d="M280,292 L520,282 L620,282 L720,286 L760,292 L760,320 L280,320 Z" fill="#d3d8de" stroke="var(--casing-edge)" stroke-width="1.5"/>
+        <rect data-part="shaft" x="262" y="312" width="510" height="8" fill="var(--metal-dark)"/>
+        <!-- 노즈콘과 팬 -->
+        <path data-part="fan" d="M178,320 C182,290 210,272 250,268 L250,320 Z" fill="var(--metal)" stroke="var(--metal-dark)" stroke-width="2"/>
+        <rect data-part="fan" x="250" y="266" width="30" height="54" fill="var(--metal-dark)"/>
+        <path data-part="fan" d="M252,270 L280,268 L274,176 L256,176 Z" fill="#7f8b97" stroke="#4d5661" stroke-width="1.5"/>
+        <!-- 압축기 날개 줄: JS가 채움 -->
+        <g id="compressorRows" data-part="compressor"></g>
+        <!-- 연소실 -->
+        <g data-part="combustor">
+          <path d="M532,268 C545,258 590,256 612,263 L612,281 C590,287 545,287 532,280 Z" fill="#ffe7cf" stroke="#d27a3a" stroke-width="2"/>
+          <path class="flame" d="M540,274 C556,264 576,266 606,272 C580,276 560,283 540,274 Z" fill="url(#flameGrad)"/>
+          <rect x="522" y="270" width="10" height="7" rx="2" fill="var(--metal-dark)"/>
+        </g>
+        <!-- 터빈 날개 줄: JS가 채움 -->
+        <g id="turbineRows" data-part="turbine"></g>
+        <!-- 꼬리 원뿔과 노즐 -->
+        <path data-part="nozzle" d="M760,292 C800,296 840,308 870,320 L760,320 Z" fill="var(--metal)" stroke="var(--metal-dark)" stroke-width="2"/>
+      </g>
+      <!-- 아래 절반은 JS의 mirrorGroup('#half')이 복제해서 붙임 (단계 강조가 양쪽에 다 적용되도록 <use> 대신 복제) -->
+
+      <!-- 공기 입자 (JS) -->
+      <g id="particles"></g>
+
+      <!-- 콜아웃: 번호 + 이름 + 영어 -->
+      <g id="callouts"></g>
+
+      <!-- 흐름 이름표 -->
+      <text x="985" y="192" class="label" style="fill:var(--cold)">차가운 공기 (바이패스)</text>
+      <text x="985" y="209" class="sub">팬을 지나 엔진 바깥 통로로</text>
+      <text x="935" y="316" class="label" style="fill:var(--hot)">뜨거운 배기가스</text>
+      <text x="935" y="333" class="sub">엔진 속을 지나며 타고 팽창</text>
+
+      <!-- 추력 방향 -->
+      <g transform="translate(0,600)">
+        <line x1="520" y1="0" x2="300" y2="0" stroke="var(--accent)" stroke-width="6" marker-end="url(#arrowHead)"/>
+        <text x="540" y="6" class="label" style="fill:var(--accent)">추력: 비행기는 이쪽으로</text>
+        <line x1="880" y1="0" x2="1040" y2="0" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrowHead)"/>
+        <text x="880" y="-10" class="sub">공기는 뒤로 밀려남</text>
+      </g>
+    </svg>
+    <div id="tip"></div>
+  </figure>
+
+  <div class="steps" id="steps" role="tablist" aria-label="단계"></div>
+  <div class="explain" aria-live="polite">
+    <div class="big" id="stepNum">0</div>
+    <div><h2 id="stepTitle"></h2><p id="stepText"></p></div>
+  </div>
+  <!-- REPLACE: 수치의 기준과 단순화한 점을 정직하게 -->
+  <p class="note">그림은 이해를 돕기 위해 단순화했습니다. 수치는 오늘날 대형 여객기용 터보팬 엔진의 대략적인 값입니다.</p>
+</main>
+
+<script>
+'use strict';
+/* =========================================================================
+ * CONFIG — 주제를 바꿀 때 고치는 곳
+ *   PARTS : data-part 이름 → 이름/영문/설명/콜아웃 위치
+ *   STEPS : 단계별 강조 부품과 설명 (0번 = 전체 보기)
+ *   FLOWS : 입자가 따라갈 경로, 색, 속도, 개수
+ * ========================================================================= */
+const PARTS = {
+  fan:        { n: 1, name: '팬', en: 'FAN', desc: '가장 앞의 큰 날개. 공기를 한꺼번에 빨아들입니다.', at: [266, 178], label: [210, 64] },
+  compressor: { n: 2, name: '압축기', en: 'COMPRESSOR', desc: '여러 겹의 날개가 공기를 점점 좁은 곳으로 밀어 넣어 압력을 높입니다.', at: [420, 262], label: [380, 64] },
+  combustor:  { n: 3, name: '연소실', en: 'COMBUSTOR', desc: '압축된 공기에 연료를 뿌려 계속 태우는 곳.', at: [572, 266], label: [550, 64] },
+  turbine:    { n: 4, name: '터빈', en: 'TURBINE', desc: '뜨거운 가스가 지나가며 돌리는 바람개비. 축을 통해 팬과 압축기를 돌립니다.', at: [668, 266], label: [700, 64] },
+  nozzle:     { n: 5, name: '노즐', en: 'NOZZLE', desc: '가스를 한 방향으로 모아 빠르게 내보내는 출구.', at: [800, 300], label: [860, 64] },
+};
+const STEPS = [
+  { title: '전체 보기', text: '왼쪽에서 들어온 공기가 오른쪽으로 빠져나갑니다. 파란 점은 차가운 공기, 주황 점은 연료와 함께 타서 뜨거워진 공기예요. 아래 버튼으로 한 단계씩 볼 수 있습니다.', on: [] },
+  { title: '빨아들이기', text: '맨 앞의 큰 팬이 공기를 빨아들입니다. 그중 대부분은 엔진 속이 아니라 바깥 통로(바이패스)로 지나가며, 그것만으로도 추력의 큰 몫을 만듭니다.', on: ['fan', 'nacelle'] },
+  { title: '꾹 누르기', text: '안쪽으로 들어간 공기는 압축기를 지나며 점점 좁은 곳으로 밀려 들어가 압력이 수십 배로 높아집니다. 자전거 펌프로 공기를 누르는 것과 비슷해요.', on: ['compressor'] },
+  { title: '태우기', text: '압축된 공기에 연료를 뿌려 태우면 온도가 1,500°C 안팎까지 오르고 가스가 크게 부풀어 오릅니다.', on: ['combustor'] },
+  { title: '바람개비 돌리기', text: '부푼 가스가 터빈을 세차게 돌립니다. 터빈은 가운데 축으로 팬, 압축기와 연결되어 있어서 엔진이 스스로 계속 돌아갑니다.', on: ['turbine', 'shaft'] },
+  { title: '뒤로 뿜기 = 앞으로 가기', text: '노즐로 모인 가스와 바이패스 공기가 빠르게 뒤로 나갑니다. 공기를 뒤로 미는 힘의 반작용(뉴턴 제3법칙)으로 비행기는 앞으로 나아갑니다.', on: ['nozzle', 'fan'] },
+];
+const FLOWS = [
+  { path: '#pathBypass', count: 26, speed: 300, r: 3.2, color: () => 'var(--cold)' },
+  { path: '#pathCore', count: 30, speed: 230, r: 3.4, color: (x) => (x < 525 ? '#5b9cf0' : x < 600 ? '#ffb020' : '#f0642a') },
+];
+const MIRROR_Y = 640; // 아래쪽 거울 복사 기준 (축 y=320 의 2배)
+
+/* =========================================================================
+ * 이 예시 전용 그림 보조: 날개 줄 그리기 (다른 주제에서는 지워도 됨)
+ * ========================================================================= */
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function bladeRows(g, x0, x1, n, top0, top1, bot0, bot1, rotor, stator) {
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1), x = x0 + (x1 - x0) * u;
+    const top = top0 + (top1 - top0) * u, bot = bot0 + (bot1 - bot0) * u;
+    el('rect', { x: x - 3, y: top + 1, width: 6, height: bot - top - 2, rx: 2, fill: i % 2 ? stator : rotor }, g);
+  }
+}
+bladeRows(document.getElementById('compressorRows'), 330, 510, 11, 254, 268, 292, 282, '#5e6b78', '#9aa6b2');
+bladeRows(document.getElementById('turbineRows'), 628, 716, 6, 261, 258, 282, 288, '#8c4b3c', '#c07a5c');
+
+// 축 대칭 물체: 위쪽 절반만 그리고 복제해서 뒤집는다. 복제본의 id는 지워 중복을 막는다.
+function mirrorGroup(sel, mirrorY) {
+  const src = document.querySelector(sel), copy = src.cloneNode(true);
+  copy.removeAttribute('id');
+  copy.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+  copy.setAttribute('transform', `translate(0,${mirrorY}) scale(1,-1)`);
+  src.after(copy);
+  return copy;
+}
+mirrorGroup('#half', 640);
+
+/* =========================================================================
+ * 엔진: 콜아웃 · 단계 · 툴팁 · 입자 (보통은 고칠 필요 없음)
+ * ========================================================================= */
+const fig = document.getElementById('fig');
+const q = new URLSearchParams(location.search);
+if (q.get('still') === '1') document.body.classList.add('still');
+
+// 콜아웃
+const callouts = document.getElementById('callouts');
+for (const [id, p] of Object.entries(PARTS)) {
+  const g = el('g', { 'data-part': id }, callouts);
+  el('line', { x1: p.label[0], y1: p.label[1] + 14, x2: p.at[0], y2: p.at[1], stroke: '#1f2328', 'stroke-width': 1.2 }, g);
+  el('circle', { cx: p.at[0], cy: p.at[1], r: 3.5, fill: '#1f2328' }, g);
+  el('circle', { cx: p.label[0], cy: p.label[1], r: 12, fill: '#1f2328' }, g);
+  const num = el('text', { x: p.label[0], y: p.label[1] + 4.5, 'text-anchor': 'middle', class: 'num' }, g);
+  num.textContent = p.n;
+  const name = el('text', { x: p.label[0] + 18, y: p.label[1] + 1, class: 'label' }, g);
+  name.textContent = p.name;
+  const en = el('text', { x: p.label[0] + 18, y: p.label[1] + 15, class: 'sub' }, g);
+  en.textContent = p.en;
+}
+
+// 단계
+const stepsBox = document.getElementById('steps');
+let current = 0;
+STEPS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = i === 0 ? s.title : `${i}. ${s.title}`;
+  b.addEventListener('click', () => setStep(i));
+  stepsBox.appendChild(b);
+});
+function setStep(i) {
+  current = (i + STEPS.length) % STEPS.length;
+  const s = STEPS[current];
+  fig.classList.toggle('focus', s.on.length > 0);
+  fig.querySelectorAll('[data-part]').forEach((e) => e.classList.toggle('on', s.on.includes(e.dataset.part)));
+  [...stepsBox.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === current)));
+  document.getElementById('stepNum').textContent = current;
+  document.getElementById('stepTitle').textContent = s.title;
+  document.getElementById('stepText').textContent = s.text;
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') setStep(current + 1);
+  if (e.key === 'ArrowLeft') setStep(current - 1);
+});
+
+// 툴팁
+const tip = document.getElementById('tip');
+fig.addEventListener('pointermove', (e) => {
+  const host = e.target.closest('[data-part]');
+  const p = host && PARTS[host.dataset.part];
+  if (!p) { tip.style.opacity = 0; return; }
+  const r = fig.getBoundingClientRect();
+  tip.innerHTML = `<b>${p.n}. ${p.name}</b>${p.desc}`;
+  tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 270) + 'px';
+  tip.style.top = e.clientY - r.top + 14 + 'px';
+  tip.style.opacity = 1;
+});
+fig.addEventListener('pointerleave', () => { tip.style.opacity = 0; });
+
+// 입자: 경로 위를 일정 속도로 흐르고, 아래 절반에 거울 복사
+const layer = document.getElementById('particles');
+const flows = FLOWS.map((f) => {
+  const path = document.querySelector(f.path), len = path.getTotalLength();
+  const dots = [];
+  for (let i = 0; i < f.count; i++) {
+    const a = el('circle', { r: f.r }, layer), b = el('circle', { r: f.r }, layer);
+    dots.push({ a, b, offset: (i / f.count) * len + ((i * 37) % 11) });
+  }
+  return { ...f, path, len, dots };
+});
+function drawParticles(t) {
+  for (const f of flows) for (const d of f.dots) {
+    const s = (d.offset + t * f.speed) % f.len;
+    const p = f.path.getPointAtLength(s);
+    const fade = Math.min(1, s / 60, (f.len - s) / 140);
+    for (const [c, y] of [[d.a, p.y], [d.b, MIRROR_Y - p.y]]) {
+      c.setAttribute('cx', p.x.toFixed(1)); c.setAttribute('cy', y.toFixed(1));
+      c.setAttribute('fill', f.color(p.x)); c.setAttribute('opacity', fade.toFixed(2));
+    }
+  }
+  const k = `translate(540 274) scale(${1 + 0.06 * Math.sin(t * 23)} ${1 + 0.18 * Math.sin(t * 17)}) translate(-540 -274)`;
+  document.querySelectorAll('#fig .flame').forEach((f) => f.setAttribute('transform', k));
+}
+
+// 시작: ?step=2 로 단계 지정, ?t=1.5 로 그 순간에 멈춤(캡처용)
+setStep(+(q.get('step') || 0));
+if (q.has('t')) { drawParticles(+q.get('t')); window.__ready = true; }
+else {
+  const t0 = performance.now();
+  (function loop(now) { drawParticles((now - t0) / 1000); requestAnimationFrame(loop); })(t0);
+  window.__ready = true;
+}
+</script>
+</body>
+</html>

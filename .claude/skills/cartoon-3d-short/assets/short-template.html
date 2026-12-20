@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Shorts — 작은 용의 첫 불꽃</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=block" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0f14; overflow: hidden; }
+  #stage {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    height: min(100vh, calc(100vw * 16 / 9)); aspect-ratio: 9 / 16; overflow: hidden; background: #8fd0ff;
+    --u: 1vh; --ink: #2b1a10;
+  }
+  body.render #stage { left: 0; top: 0; transform: none; width: 100vw; height: 100vh; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  /* 자막: 굵은 외곽선 + 아래 그림자 (짧은 영상의 표준 자막 스타일)
+     bottom 20% 위·좌우 10% 안쪽 = 쇼츠/릴스/틱톡 앱 UI(설명글·버튼)에 가리지 않는 안전 영역 */
+  .cap {
+    position: absolute; left: 10%; right: 10%; bottom: 20%; text-align: center; opacity: 0;
+    font-family: 'Jua', sans-serif; font-size: calc(var(--u) * 4.4); line-height: 1.22; color: #fff; word-break: keep-all;
+    text-shadow:
+      calc(var(--u) * .42) 0 var(--ink), calc(var(--u) * -.42) 0 var(--ink), 0 calc(var(--u) * .42) var(--ink), 0 calc(var(--u) * -.42) var(--ink),
+      calc(var(--u) * .3) calc(var(--u) * .3) var(--ink), calc(var(--u) * -.3) calc(var(--u) * .3) var(--ink),
+      calc(var(--u) * .3) calc(var(--u) * -.3) var(--ink), calc(var(--u) * -.3) calc(var(--u) * -.3) var(--ink),
+      0 calc(var(--u) * .95) 0 rgba(43, 26, 16, .35);
+  }
+  .cap.title { top: 9%; bottom: auto; font-size: calc(var(--u) * 6.8); color: #ffd23f; }
+  #ui { position: fixed; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(255,255,255,.12); }
+  #ui i { display: block; height: 100%; width: 0; background: #ffd23f; }
+  #hint { position: fixed; left: 10px; top: 8px; color: #aab; font: 12px/1.4 ui-monospace, monospace; }
+  body.render #ui, body.render #hint { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="ui"><i></i></div>
+<div id="hint">Space 일시정지 · ←/→ 0.5초 이동 · R 처음부터</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =========================================================================
+ * 1) 영상 정보 · 대본 — 여기부터 고치세요
+ * ========================================================================= */
+const SHORT = { width: 1080, height: 1920, fps: 30, duration: 12 };
+
+// 자막: t0~t1 동안 표시. cls: 'title'(위쪽 큰 제목) 또는 기본(아래 자막)
+const CAPTIONS = [
+  { t0: 0.3, t1: 3.1, text: '작은 용의<br>첫 불꽃', cls: 'title' },
+  { t0: 3.5, t1: 5.7, text: '후우…<br>어라? 연기만 나와요' },
+  { t0: 5.9, t1: 6.6, text: '이번엔 진짜로!' },
+  { t0: 6.7, t1: 8.8, text: '화르르르르!' },
+  { t0: 9.2, t1: 11.85, text: '마시멜로<br>완벽하게 구웠어요!' },
+];
+
+// 샷 목록: 시간 구간마다 카메라가 from → to 로 움직이며 look 을 바라봄 (컷 = 다음 샷으로 바로 전환)
+// fov(세로 화각, 기본 38): 넓게 보여야 하는 샷만 키운다
+const SHOTS = [
+  { t0: 0.0, t1: 3.3, from: [0, 3.4, 12.5], to: [0, 2.4, 7.8], look: [0, 1.5, 0], lookTo: [0, 1.4, 0] },  // 설정 샷: 다가가기
+  { t0: 3.3, t1: 5.9, from: [-2.5, 1.9, 5.8], to: [-2.2, 1.85, 5.1], look: [0, 1.45, 0.3] },              // 미디엄: 첫 시도
+  { t0: 5.9, t1: 9.1, from: [1.4, 1.3, 6.4], to: [1.25, 1.38, 5.6], look: [0.8, 1.4, 0.9], fov: 46 },  // 불: 불길이 화면을 가로지르게
+  { t0: 9.1, t1: 12.0, from: [0.9, 2.6, 7.0], to: [0.8, 2.15, 6.0], look: [0.55, 1.5, 0.6], fov: 44 },  // 엔딩: 신난 용 + 구운 마시멜로
+];
+
+/* =========================================================================
+ * 2) 렌더러 · 장면 (보통 그대로)
+ * ========================================================================= */
+const params = new URLSearchParams(location.search);
+const RENDER = params.has('render');
+if (RENDER) document.body.classList.add('render');
+window.__ready = false;
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(RENDER ? 1 : Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 9 / 16, 0.1, 200);
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+  stage.style.setProperty('--u', r.height / 100 + 'px');
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---- 카툰 재질: 3단 툰 셰이딩 + 뒤집은 껍데기 외곽선 ---- */
+const GRAD = new THREE.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, THREE.RedFormat);
+GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter;
+GRAD.generateMipmaps = false;
+GRAD.needsUpdate = true;
+const INK = 0x2b1a10;
+const OUTLINE = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
+const toonMat = (color) => new THREE.MeshToonMaterial({ color, gradientMap: GRAD });
+// 캐릭터는 그림자를 받지 않게(receive=false) 두면 툰 셰이딩이 깨끗하다. 땅·언덕만 받게 한다.
+function part(geom, color, { line = 0.05, shadow = true, receive = false } = {}) {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(geom, toonMat(color));
+  m.castShadow = shadow;
+  m.receiveShadow = receive;
+  g.add(m);
+  if (line) { const o = new THREE.Mesh(geom, OUTLINE); o.scale.setScalar(1 + line); g.add(o); }
+  g.userData.mat = m.material;
+  return g;
+}
+
+/* ---- 시간 도우미: 모든 움직임은 t(초)만으로 계산 → 어느 프레임으로 건너뛰어도 같은 그림 ---- */
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const smooth = (x) => x * x * (3 - 2 * x);
+const ramp = (t, a, b) => smooth(clamp01((t - a) / (b - a)));
+const bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));     // a→b 올라가고 c→d 내려감
+const backOut = (x) => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
+const lerp = (a, b, k) => a + (b - a) * k;
+const hash = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+const V = (a) => new THREE.Vector3(...a);
+const UP = new THREE.Vector3(0, 1, 0);
+
+/* ---- 하늘 · 빛 ---- */
+function skyTexture(top, bottom) {
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, top); gr.addColorStop(1, bottom);
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+scene.background = skyTexture('#4fb2ff', '#ffe9c4');
+scene.fog = new THREE.Fog(0xd5ecff, 24, 70);
+scene.add(new THREE.HemisphereLight(0xe2f3ff, 0x6c9150, 1.5));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.4);
+sun.position.set(5, 10, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
+sun.shadow.normalBias = 0.03;
+scene.add(sun);
+const fireLight = new THREE.PointLight(0xff8a30, 0, 9, 1.6);
+scene.add(fireLight);
+
+/* =========================================================================
+ * 3) 배경 · 소품 — 장면을 바꿀 때 고치는 곳
+ * ========================================================================= */
+const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 64), toonMat(0x86d25f));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+for (const [x, z, r, c] of [[-15, -24, 10, 0x6fc24f], [7, -30, 13, 0x5fb347], [22, -20, 9, 0x7ccd58], [-28, -12, 8, 0x6ab84b]]) {
+  const h = part(new THREE.SphereGeometry(r, 40, 24), c, { line: 0.008, shadow: false, receive: true });
+  h.position.set(x, -r * 0.42, z);
+  scene.add(h);
+}
+
+function tree(x, z, s = 1) {
+  const g = new THREE.Group();
+  const trunk = part(new THREE.CylinderGeometry(0.13, 0.17, 0.9, 12), 0x8a5a3b); trunk.position.y = 0.45; g.add(trunk);
+  const crown = part(new THREE.SphereGeometry(0.72, 28, 18), 0x3f9d4a); crown.position.y = 1.3; g.add(crown);
+  const top = part(new THREE.SphereGeometry(0.46, 24, 16), 0x55ba5c); top.position.set(0.22, 1.75, 0.1); g.add(top);
+  g.position.set(x, 0, z); g.scale.setScalar(s);
+  scene.add(g);
+}
+[[-3.4, -2.6, 1.25], [3.8, -3.6, 1.45], [-6, -7, 1.7], [6.4, -9, 1.9], [-1.4, -10, 1.6], [-4.6, 1.2, 1.0]].forEach((p) => tree(...p));
+
+const clouds = [];
+function cloud(x, y, z, s) {
+  const g = new THREE.Group();
+  [[0, 0, 0, 1], [0.9, -0.15, 0.1, 0.75], [-0.9, -0.2, 0, 0.7], [0.35, 0.45, -0.1, 0.7]].forEach(([a, b, c, r]) => {
+    const p = part(new THREE.SphereGeometry(r, 24, 16), 0xffffff, { line: 0.035, shadow: false });
+    p.position.set(a, b, c); g.add(p);
+  });
+  g.position.set(x, y, z); g.scale.setScalar(s); g.userData.x0 = x;
+  scene.add(g); clouds.push(g);
+}
+cloud(-5, 7.5, -12, 1.2); cloud(4, 9, -16, 1.6); cloud(9, 6.5, -10, 1.0);
+
+for (const [x, z, s] of [[1.8, -1.2, 0.35], [-2.2, 0.8, 0.28], [2.6, 0.6, 0.22]]) {
+  const rock = part(new THREE.SphereGeometry(1, 16, 12), 0xa7a29a, { line: 0.06 });
+  rock.scale.set(s * 1.3, s * 0.8, s); rock.position.set(x, s * 0.4, z);
+  scene.add(rock);
+}
+
+// 마시멜로 꼬치: 땅에 꽂힌 막대 끝에 마시멜로
+const STICK_BASE = V([2.7, 0, 1.9]);
+const MALLOW = V([1.55, 1.3, 1.05]);   // 용이 고개를 돌려(+x) 불을 뿜는 목표
+const stickDir = MALLOW.clone().sub(STICK_BASE);
+const stickLen = stickDir.length();
+const stick = part(new THREE.CylinderGeometry(0.025, 0.032, stickLen, 8), 0x8a5a3b, { line: 0.1 });
+stick.position.copy(STICK_BASE).addScaledVector(stickDir, 0.5);
+stick.quaternion.setFromUnitVectors(UP, stickDir.clone().normalize());
+scene.add(stick);
+const mallow = part(new THREE.CapsuleGeometry(0.12, 0.1, 6, 16), 0xfffaf0, { line: 0.07 });
+mallow.position.copy(MALLOW);
+mallow.quaternion.copy(stick.quaternion);
+scene.add(mallow);
+const RAW = new THREE.Color(0xfffaf0), TOASTED = new THREE.Color(0xd8963f);
+
+/* =========================================================================
+ * 4) 캐릭터 — 기본 도형(구·원뿔·캡슐)을 조립. 부위마다 그룹을 둬서 따로 움직임
+ * ========================================================================= */
+function makeDragon() {
+  const C = { body: 0xffc93c, belly: 0xfff1b8, horn: 0xfff6e0, spike: 0xff7a3d, wing: 0xff9a4d, cheek: 0xff8fa3 };
+  const root = new THREE.Group();          // 발밑 기준 위치·방향
+  const body = new THREE.Group();          // 찌그러짐·늘어남(squash & stretch) 대상
+  root.add(body);
+
+  const torso = part(new THREE.SphereGeometry(0.75, 40, 28), C.body); torso.scale.set(1, 1.05, 0.95); torso.position.y = 0.85; body.add(torso);
+  const belly = part(new THREE.SphereGeometry(0.55, 32, 24), C.belly, { line: 0 }); belly.position.set(0, 0.8, 0.36); belly.scale.set(1, 1.1, 0.62); body.add(belly);
+  for (const s of [-1, 1]) {
+    const foot = part(new THREE.SphereGeometry(0.22, 20, 14), C.body); foot.scale.set(1, 0.6, 1.25); foot.position.set(s * 0.38, 0.12, 0.3); body.add(foot);
+    const arm = part(new THREE.CapsuleGeometry(0.09, 0.22, 6, 12), C.body); arm.position.set(s * 0.6, 1.0, 0.36); arm.rotation.set(0.9, 0, s * 0.5); body.add(arm);
+  }
+  for (let i = 0; i < 5; i++) {
+    const th = 0.45 + i * 0.32;
+    const sp = part(new THREE.ConeGeometry(0.1, 0.26, 12), C.spike);
+    sp.position.set(0, 0.85 + 0.76 * Math.cos(th), -0.74 * Math.sin(th));
+    sp.rotation.x = -th;
+    body.add(sp);
+  }
+
+  const tail = [];
+  let parent = new THREE.Group(); parent.position.set(0, 0.45, -0.62); body.add(parent);
+  for (let i = 0; i < 6; i++) {
+    const seg = new THREE.Group(); seg.position.set(0, i === 0 ? 0 : 0.03, i === 0 ? 0 : -0.24);
+    const r = 0.24 * (1 - i / 8);
+    seg.add(part(new THREE.SphereGeometry(r, 20, 14), C.body));
+    parent.add(seg); tail.push(seg); parent = seg;
+  }
+  const tip = part(new THREE.ConeGeometry(0.16, 0.3, 4), C.spike); tip.position.z = -0.24; tip.rotation.x = -Math.PI / 2; parent.add(tip);
+
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 0);
+  wingShape.bezierCurveTo(0.25, 0.75, 0.75, 0.95, 1.1, 0.85);
+  wingShape.quadraticCurveTo(0.92, 0.6, 0.98, 0.38);
+  wingShape.quadraticCurveTo(0.75, 0.4, 0.68, 0.22);
+  wingShape.quadraticCurveTo(0.45, 0.22, 0.4, 0.02);
+  wingShape.lineTo(0, 0);
+  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.04, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 });
+  const wings = [];
+  for (const s of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(s * 0.35, 1.25, -0.45);
+    const w = part(wingGeo, C.wing, { line: 0.03 }); w.rotation.y = 0.45;   // 날개를 뒤로 살짝 젖힘
+    if (s < 0) pivot.scale.x = -1;   // 왼쪽 날개는 거울 복사
+    pivot.userData.side = s;
+    pivot.add(w); body.add(pivot); wings.push(pivot);
+  }
+
+  const head = new THREE.Group(); head.position.set(0, 1.75, 0.15); body.add(head);
+  head.add(part(new THREE.SphereGeometry(0.62, 40, 28), C.body));
+  const snout = part(new THREE.SphereGeometry(0.4, 32, 24), C.body); snout.position.set(0, -0.15, 0.46); snout.scale.set(1.15, 0.8, 0.9); head.add(snout);
+  for (const s of [-1, 1]) {
+    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: INK })); nostril.position.set(s * 0.12, -0.04, 0.83); head.add(nostril);
+    const horn = part(new THREE.ConeGeometry(0.11, 0.4, 16), C.horn); horn.position.set(s * 0.3, 0.55, -0.1); horn.rotation.z = -s * 0.35; head.add(horn);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 10), new THREE.MeshBasicMaterial({ color: C.cheek, transparent: true, opacity: 0.75 })); cheek.scale.set(1.2, 0.6, 0.4); cheek.position.set(s * 0.45, -0.12, 0.42); head.add(cheek);
+  }
+  const eyes = new THREE.Group(); eyes.position.set(0, 0.12, 0.45); head.add(eyes);
+  for (const s of [-1, 1]) {
+    const white = part(new THREE.SphereGeometry(0.2, 24, 18), 0xffffff, { line: 0.08 }); white.position.set(s * 0.26, 0, 0); white.scale.set(0.9, 1.05, 0.8); eyes.add(white);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshBasicMaterial({ color: 0x1d1d1f })); pupil.position.set(s * 0.24, -0.01, 0.13); pupil.scale.z = 0.4; eyes.add(pupil);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); glint.position.set(s * 0.24 + 0.035, 0.04, 0.2); eyes.add(glint);
+  }
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 12), new THREE.MeshBasicMaterial({ color: 0x5a1020 }));
+  mouth.position.set(0, -0.3, 0.74); mouth.scale.set(1.3, 0.12, 0.5); head.add(mouth);
+  const mouthTip = new THREE.Object3D(); mouthTip.position.set(0, -0.3, 0.9); head.add(mouthTip);
+
+  scene.add(root);
+  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return { root, body, head, eyes, mouth, mouthTip, wings, tail };
+}
+const D = makeDragon();
+
+/* ---- 파티클(불·연기): 입자 i 의 상태를 t만으로 계산하는 결정적 방식 ---- */
+function makeEmitter({ t0, t1, n, life, speed, spread, rise, size, colors, rim }) {
+  const geo = new THREE.SphereGeometry(1, 12, 10);
+  const core = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+  const edge = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: rim, side: THREE.BackSide }), n);
+  core.frustumCulled = edge.frustumCulled = false;
+  scene.add(core, edge);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  const side = new THREE.Vector3(), up2 = new THREE.Vector3();
+  return {
+    update(t, origin, dir) {
+      side.crossVectors(dir, UP).normalize(); up2.crossVectors(side, dir).normalize();
+      for (let i = 0; i < n; i++) {
+        const born = t0 + (i / n) * Math.max(0.01, t1 - t0 - life * 0.4);
+        const age = t - born;
+        if (age < 0 || age > life) { m.makeScale(0, 0, 0); core.setMatrixAt(i, m); edge.setMatrixAt(i, m); continue; }
+        const u = age / life, a = hash(i, 1) * Math.PI * 2, r = Math.sqrt(hash(i, 2)) * spread * u;
+        p.copy(origin).addScaledVector(dir, speed * age * (0.8 + 0.4 * hash(i, 4)))
+          .addScaledVector(side, Math.cos(a) * r).addScaledVector(up2, Math.sin(a) * r).addScaledVector(UP, rise * age * age);
+        const s = size * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.92) * (0.7 + 0.6 * hash(i, 3));
+        core.setMatrixAt(i, m.compose(p, q, sc.setScalar(s)));
+        edge.setMatrixAt(i, m.compose(p, q, sc.setScalar(s * 1.14)));
+        core.setColorAt(i, col.set(colors[Math.min(colors.length - 1, Math.floor(u * colors.length))]));
+      }
+      core.instanceMatrix.needsUpdate = edge.instanceMatrix.needsUpdate = true;
+      if (core.instanceColor) core.instanceColor.needsUpdate = true;
+    },
+  };
+}
+const SMOKE = makeEmitter({ t0: 4.3, t1: 5.1, n: 26, life: 1.3, speed: 1.5, spread: 0.7, rise: 0.9, size: 0.16, colors: [0xe3e6ea, 0xc6cbd2, 0xa4abb4], rim: 0x4a4f57 });
+const FIRE = makeEmitter({ t0: 6.5, t1: 8.6, n: 130, life: 0.6, speed: 3.4, spread: 0.45, rise: 0.7, size: 0.3, colors: [0xfff3a6, 0xffd24a, 0xffa22e, 0xff6a2a], rim: 0xb8361a });
+
+/* =========================================================================
+ * 5) 연기(액션) — t초일 때 모든 것의 상태
+ * ========================================================================= */
+const capEls = CAPTIONS.map((c) => {
+  const e = document.createElement('div');
+  e.className = 'cap ' + (c.cls || '');
+  e.innerHTML = c.text;
+  stage.appendChild(e);
+  return e;
+});
+const tmp = new THREE.Vector3(), mouthPos = new THREE.Vector3(), fireDir = new THREE.Vector3();
+
+function update(t) {
+  // 숨쉬기 + 큰 동작들
+  const breathe = Math.sin(t * 3.2) * 0.025;
+  const inhale1 = bump(t, 3.6, 4.2, 4.3, 4.5);
+  const slump = bump(t, 4.5, 4.8, 5.4, 5.8);
+  const inhale2 = bump(t, 5.9, 6.4, 6.45, 6.6);
+  const fire = bump(t, 6.45, 6.6, 8.5, 8.8);
+  const aim = bump(t, 6.0, 6.4, 8.8, 9.3);
+  let sx = 1 - breathe * 0.5 + 0.1 * inhale1 + 0.06 * slump + 0.16 * inhale2;
+  let sy = 1 + breathe + 0.08 * inhale1 - 0.08 * slump + 0.14 * inhale2;
+  let lift = 0, flapSpeed = 6, flapAmp = 0.25;
+
+  // 엔딩: 세 번 깡총
+  for (const [a, b] of [[9.3, 9.8], [9.9, 10.4], [10.5, 11.0]]) {
+    const u = (t - a) / (b - a);
+    if (u > 0 && u < 1) { lift += 0.55 * 4 * u * (1 - u); sy += 0.1 * Math.sin(Math.PI * u); sx -= 0.05 * Math.sin(Math.PI * u); flapSpeed = 24; flapAmp = 0.7; }
+    const land = bump(t, b, b + 0.05, b + 0.06, b + 0.2);
+    sy -= 0.12 * land; sx += 0.08 * land;
+  }
+  D.body.scale.set(sx, sy, sx);
+  D.body.position.y = lift;
+  D.root.position.z = -0.1 * fire;
+
+  D.head.rotation.x = -0.25 * inhale1 + 0.2 * slump - 0.35 * inhale2 + 0.08 * fire;
+  D.head.rotation.y = 0.85 * aim;
+  D.head.rotation.z = 0.08 * Math.sin(t * 1.3) * (1 - fire);
+
+  let eyeY = 1 - 0.55 * slump - 0.35 * fire;
+  for (const b of [1.4, 3.0, 9.0, 11.2]) eyeY *= 1 - 0.9 * bump(t, b, b + 0.06, b + 0.08, b + 0.16);
+  D.eyes.scale.y = Math.max(0.08, eyeY);
+
+  D.mouth.scale.y = 0.12 + 0.35 * bump(t, 4.3, 4.4, 4.8, 5.0) + 0.75 * fire + 0.3 * ramp(t, 9.2, 9.4);
+
+  D.wings.forEach((w) => { w.rotation.z = w.userData.side * (0.15 + flapAmp * Math.sin(t * flapSpeed)); });
+  D.tail.forEach((s, i) => { s.rotation.y = Math.sin(t * 2.6 - i * 0.6) * 0.12; s.rotation.x = 0.05 * i; });
+
+  clouds.forEach((c, i) => { c.position.x = c.userData.x0 + t * (0.12 + i * 0.04); });
+
+  // 입 위치·방향 → 연기와 불
+  D.root.updateMatrixWorld(true);
+  D.mouthTip.getWorldPosition(mouthPos);
+  fireDir.copy(MALLOW).sub(mouthPos).normalize();
+  tmp.set(0, 0.25, 1).applyQuaternion(D.head.getWorldQuaternion(new THREE.Quaternion())).normalize();
+  SMOKE.update(t, mouthPos, tmp);
+  FIRE.update(t, mouthPos, fireDir);
+  fireLight.position.copy(mouthPos).addScaledVector(fireDir, 0.8);
+  fireLight.intensity = 25 * fire * (0.8 + 0.2 * Math.sin(t * 41));
+
+  mallow.userData.mat.color.copy(RAW).lerp(TOASTED, ramp(t, 6.9, 8.4));
+
+  // 카메라
+  const shot = SHOTS.find((s) => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1];
+  const k = smooth(clamp01((t - shot.t0) / (shot.t1 - shot.t0)));
+  camera.position.copy(V(shot.from).lerp(V(shot.to), k));
+  const look = V(shot.look).lerp(V(shot.lookTo || shot.look), k);
+  const shake = 0.035 * fire;
+  camera.position.x += shake * Math.sin(t * 53); camera.position.y += shake * Math.sin(t * 61 + 1);
+  camera.lookAt(look);
+  if (camera.fov !== (shot.fov || 38)) { camera.fov = shot.fov || 38; camera.updateProjectionMatrix(); }
+
+  // 자막: 튀어나오듯 등장, 부드럽게 퇴장
+  CAPTIONS.forEach((c, i) => {
+    const inK = clamp01((t - c.t0) / 0.22), outK = 1 - ramp(t, c.t1 - 0.18, c.t1);
+    const e = capEls[i];
+    e.style.opacity = (inK > 0 ? Math.min(1, inK * 2) : 0) * outK;
+    e.style.transform = `translateY(calc(var(--u) * ${((1 - inK) * 2).toFixed(3)})) scale(${0.75 + 0.25 * backOut(inK)})`;
+  });
+}
+
+/* =========================================================================
+ * 6) 재생 · 렌더 연결 — window.SHORT.seek(t) 를 render.cjs 가 프레임마다 부름
+ * ========================================================================= */
+function seek(t) { update(t); renderer.render(scene, camera); }
+window.SHORT = { ...SHORT, seek };
+
+// 한글 웹폰트는 글자 범위별로 쪼개져 있으므로, 자막에 쓰는 글자를 모두 미리 불러온다
+await document.fonts.load('40px Jua', CAPTIONS.map((c) => c.text.replace(/<[^>]+>/g, '')).join('')).catch(() => {});
+await document.fonts.ready;
+seek(+(params.get('t') || 0));
+window.__ready = true;
+
+if (!RENDER && !params.has('t')) {
+  let playing = true, t = 0, last = performance.now();
+  const bar = document.querySelector('#ui i');
+  addEventListener('keydown', (e) => {
+    if (e.key === ' ') { playing = !playing; e.preventDefault(); }
+    if (e.key === 'ArrowRight') t = Math.min(SHORT.duration, t + 0.5);
+    if (e.key === 'ArrowLeft') t = Math.max(0, t - 0.5);
+    if (e.key.toLowerCase() === 'r') t = 0;
+  });
+  (function loop(now) {
+    if (playing) t = (t + (now - last) / 1000) % SHORT.duration;
+    last = now;
+    seek(t);
+    bar.style.width = (t / SHORT.duration) * 100 + '%';
+    requestAnimationFrame(loop);
+  })(last);
+}
+</script>
+</body>
+</html>
