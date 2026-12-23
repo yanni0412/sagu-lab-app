@@ -183,6 +183,12 @@
     return out;
   }
 
+  // Accepts SAN ("Nc3", "O-O", "a8=Q+") as written in the lessons. Check marks are optional.
+  function fromSan(s, text) {
+    var want = text.replace(/[+#!?]/g, '');
+    return legalMoves(s).filter(function (m) { return san(s, m).replace(/[+#]/g, '') === want; })[0] || null;
+  }
+
   // history: keys of all earlier positions including the current one.
   function status(s, history) {
     if (!legalMoves(s).length) return inCheck(s) ? { over: true, winner: other(s.turn), reason: '체크메이트' }
@@ -298,7 +304,7 @@
 
   var api = {
     START: START, parse: parse, key: key, legalMoves: legalMoves, apply: apply, findMove: findMove, inCheck: inCheck,
-    status: status, san: san, uci: uci, fromUci: fromUci, sq: sq, name: name, colorOf: colorOf, other: other,
+    status: status, san: san, fromSan: fromSan, uci: uci, fromUci: fromUci, sq: sq, name: name, colorOf: colorOf, other: other,
     analyse: analyse, hanging: hanging, kingSquare: kingSquare, VALUE: VALUE, MATE: MATE
   };
   if (typeof module !== 'undefined') module.exports = api;

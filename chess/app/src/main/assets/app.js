@@ -93,9 +93,10 @@
   var G = null, sel = -1, hintSquares = [], pieceEls = {};
 
   function newGame(mode, opts) {
-    var s = E.parse((opts && opts.fen) || E.START);
+    var s = (opts && opts.state) || E.parse((opts && opts.fen) || E.START);
     G = { mode: mode, states: [s], keys: [E.key(s)], moves: [], sans: [], mine: (opts && opts.color) || 'w', over: null, busy: false, step: 0,
-          level: opts && opts.level, lesson: opts && opts.lesson, id: (G ? G.id : 0) + 1 };
+          level: opts && opts.level, lesson: opts && opts.lesson, replay: opts && opts.replay, start: s,
+          practice: opts && opts.practice, id: (G ? G.id : 0) + 1 };
     sel = -1; hintSquares = []; parts = [];
     $('coach').textContent = '';
     $('board').textContent = ''; pieceEls = {};
@@ -165,7 +166,8 @@
     renderPieces();
     renderTaken();
     var out = [];
-    G.sans.forEach(function (m, i) { out.push((i % 2 ? '' : (i / 2 + 1) + '. ') + m); });
+    var lead = G.start.turn === 'b' ? 1 : 0;
+    G.sans.forEach(function (m, i) { var n = i + lead; out.push((n % 2 ? (i ? '' : '1… ') : (n / 2 + 1) + '. ') + m); });
     $('moves').textContent = out.join(' ');
     $('moves').scrollLeft = 1e6;
     info();
@@ -178,15 +180,15 @@
     [['myTaken', mine, score], ['oppTaken', E.other(mine), -score]].forEach(function (r) {
       var n = $(r[0]);
       n.innerHTML = rows[r[1]].map(svg).join('');
-      if (r[2] >= 100 && G.mode !== 'lesson') n.appendChild(el('span', '', '\u00a0 +' + Math.round(r[2] / 100)));
+      if (r[2] >= 100 && !studying()) n.appendChild(el('span', '', '\u00a0 +' + Math.round(r[2] / 100)));
     });
   }
 
   function info() {
     var box = $('info'); box.textContent = '';
-    if (G.mode === 'lesson') {
-      box.appendChild(el('b', '', G.lesson.title));
-      box.appendChild(el('div', '', G.lesson.goal));
+    if (studying()) {
+      box.appendChild(el('b', '', (G.lesson || G.replay).title));
+      box.appendChild(el('div', '', G.lesson ? G.lesson.goal : G.replay.who + ' · ' + G.moves.length + '/' + G.replay.tokens.length + '수'));
       return;
     }
     var turn = state().turn, who;
@@ -202,7 +204,8 @@
     if (G.mode === 'ai') {
       button(a, '💡 힌트', hint);
       button(a, '↶ 무르기', undo);
-      button(a, '새 대국', function () { newGame('ai', { level: G.level, color: G.mine }); });
+      button(a, G.practice ? '↻ 처음부터' : '새 대국', restart);
+      if (G.practice) button(a, '목록', openLessons);
     } else if (G.mode === 'local') {
       button(a, '↶ 무르기', undo);
       button(a, '새 대국', function () { newGame('local'); });
@@ -213,22 +216,42 @@
         modal('기권할까요?', '', [['기권', function () { if (!G.over) { send({ t: 'resign' }); finish(E.other(G.mine), '기권'); } }], ['취소']]);
       });
       button(a, '🔁 재대국', askRematch);
+    } else if (G.mode === 'replay') {
+      button(a, '⏮', function () { seek(0); });
+      button(a, '◀', function () { seek(G.moves.length - 1); });
+      button(a, '▶', function () { seek(G.moves.length + 1); });
+      button(a, '⏯ 자동', autoPlay);
+      button(a, '🎯 수 맞히기', function () { guess(G.replay); });
+      button(a, '⚔️ AI와 실전', function () { practise(state(), state().turn); });
+      button(a, '목록', openLessons);
     } else {
       button(a, '💡 힌트', function () {
-        var u = G.lesson.line[G.step];
-        if (!u) return;
-        hintSquares = [E.sq(u.slice(0, 2))];
-        $('coach').textContent = G.lesson.hint;
+        var word = G.lesson.tokens[G.step];
+        if (!word || state().turn !== G.mine) return;
+        var m = E.fromSan(state(), word);
+        hintSquares = [m.from];
+        $('coach').textContent = G.lesson.hint || '다음 수: ' + word;
         render();
       });
-      button(a, '↻ 다시', function () { newGame('lesson', { fen: G.lesson.fen, lesson: G.lesson, color: G.mine }); });
+      button(a, '↻ 다시', function () { startLesson(G.lesson); });
+      button(a, '⚔️ AI와 실전', function () {
+        var l = G.lesson;
+        practise(l.opening ? positionAfter(l.fen, l.line) : E.parse(l.fen), l.you || E.parse(l.fen).turn);
+      });
       button(a, '목록', openLessons);
     }
+  }
+
+  function studying() { return G.mode === 'lesson' || G.mode === 'replay'; }
+
+  function restart() {
+    newGame(G.mode, { level: G.level, color: G.mine, state: G.start, practice: G.practice });
   }
 
   // ---------- moving ----------
   function myTurn() {
     if (!G || G.over || G.busy) return false;
+    if (G.mode === 'replay') return false;
     return G.mode === 'local' || state().turn === G.mine;
   }
 
@@ -273,7 +296,7 @@
     var s = state(), n = E.apply(s, m);
     G.sans.push(E.san(s, m));
     G.moves.push(m); G.states.push(n); G.keys.push(E.key(n));
-    var st = G.mode === 'lesson' ? { check: E.inCheck(n) } : E.status(n, G.keys);
+    var st = studying() ? { check: E.inCheck(n) } : E.status(n, G.keys);
     render();
     if (m.captured) { SOUND.capture(); burst(m.to, '#ffb347', 36); } else SOUND.move();
     if (st.check) SOUND.check();
@@ -291,7 +314,7 @@
       ['#f2b84b', '#5aa9e6', '#6fcf7f'].forEach(function (c) { burst(k, c, 50); });
     }
     render();
-    modal(text, reason, G.mode === 'bt' ? [['재대국', askRematch], ['판 보기']] : [['새 대국', function () { newGame(G.mode, { level: G.level, color: G.mine }); }], ['판 보기']]);
+    modal(text, reason, G.mode === 'bt' ? [['재대국', askRematch], ['판 보기']] : [[G.practice ? '처음부터' : '새 대국', restart], ['판 보기']]);
   }
 
   function undo() {
@@ -343,54 +366,131 @@
     }, 30);
   }
 
-  // ---------- lessons ----------
+  // ---------- lessons & classic games ----------
+  var tab = '전술';
   function openLessons() {
-    var done = load('done', []), list = $('lessonList'), cat = '';
-    list.textContent = '';
-    LESSONS.forEach(function (l) {
-      if (l.cat !== cat) { cat = l.cat; list.appendChild(el('h2', 'cat', cat)); }
-      var b = button(list, '', function () {
-        newGame('lesson', { fen: l.fen, lesson: l, color: E.parse(l.fen).turn });
-      }, 'card' + (done.indexOf(l.title) >= 0 ? ' done' : ''));
-      b.appendChild(el('b', '', (done.indexOf(l.title) >= 0 ? '✅ ' : '') + l.title));
-      b.appendChild(el('span', '', l.goal));
+    if (G) G.id++; // stop pending replies and auto play
+    var done = load('done', []), list = $('lessonList'), tabs = $('tabs');
+    list.textContent = ''; tabs.textContent = '';
+    var cats = [];
+    LESSONS.forEach(function (l) { if (cats.indexOf(l.cat) < 0) cats.push(l.cat); });
+    cats.concat('명국').forEach(function (c) {
+      button(tabs, c, function () { tab = c; openLessons(); }, c === tab ? 'on' : '');
     });
+    var solved = LESSONS.filter(function (l) { return done.indexOf(l.title) >= 0; }).length;
+    $('progress').textContent = '익힌 전략 ' + solved + ' / ' + LESSONS.length;
+    function card(title, sub, isDone, fn) {
+      var b = button(list, '', fn, 'card' + (isDone ? ' done' : ''));
+      b.appendChild(el('b', '', (isDone ? '✅ ' : '') + title));
+      b.appendChild(el('span', '', sub));
+    }
+    if (tab === '명국') {
+      GAMES.forEach(function (g) {
+        card(g.title, g.who + ' · ' + g.idea, done.indexOf(guessTitle(g)) >= 0, function () { startReplay(g); });
+      });
+    } else {
+      LESSONS.filter(function (l) { return l.cat === tab; }).forEach(function (l) {
+        card(l.title, l.goal, done.indexOf(l.title) >= 0, function () { startLesson(l); });
+      });
+    }
     show('lessons');
   }
 
+  function positionAfter(fen, line) {
+    return line.split(' ').reduce(function (s, w) { return E.apply(s, E.fromSan(s, w)); }, E.parse(fen));
+  }
+
+  function practise(position, color) {
+    if (E.status(position).over) { $('coach').textContent = '이미 끝난 국면이에요. 앞으로 돌아가 주세요.'; return; }
+    newGame('ai', { state: position, color: color, level: 2, practice: true });
+  }
+
+  function startLesson(l) {
+    l.tokens = l.line.split(' ');
+    newGame('lesson', { fen: l.fen, lesson: l, color: l.you || E.parse(l.fen).turn });
+    advance();
+  }
+
+  // Plays the scripted reply, or finishes the lesson when the line is over.
+  function advance() {
+    var l = G.lesson, game = G.id;
+    if (G.step >= l.tokens.length) return complete();
+    if (state().turn === G.mine) return;
+    G.busy = true;
+    setTimeout(function () {
+      if (G.id !== game) return;
+      play(E.fromSan(state(), l.tokens[G.step]));
+      G.step++; G.busy = false;
+      advance();
+    }, 600);
+  }
+
   function lessonMove(m) {
-    var l = G.lesson, u = E.uci(m), last = G.step === l.line.length - 1;
-    var mates = l.mate && last && E.status(E.apply(state(), m)).reason === '체크메이트';
-    var ok = u === l.line[G.step] || mates || (G.step === 0 && l.accept && l.accept.indexOf(u) >= 0);
-    if (!ok) {
+    var l = G.lesson, u = E.uci(m);
+    function is(word) { var e = E.fromSan(state(), word); return !!e && E.uci(e) === u; }
+    var mates = l.mate && G.step === l.tokens.length - 1 && E.status(E.apply(state(), m)).reason === '체크메이트';
+    if (!(is(l.tokens[G.step]) || mates || (G.step === 0 && (l.accept || []).some(is)))) {
       SOUND.wrong();
       $('coach').textContent = '❌ 다시 해 봐요! 💡 힌트를 눌러도 좋아요.';
       render();
       return;
     }
+    $('coach').textContent = '👍 좋아요! 계속해요.';
     play(m);
     G.step++;
-    var game = G.id;
-    if (G.step >= l.line.length) {
-      G.over = 'done';
-      var done = load('done', []);
-      if (done.indexOf(l.title) < 0) { done.push(l.title); save('done', done); }
-      $('coach').textContent = '🎉 ' + l.why;
-      SOUND.win();
-      burst(m.to, '#6fcf7f', 70);
-      var next = LESSONS[LESSONS.indexOf(l) + 1];
-      if (next) button($('actions'), '다음 ▶', function () {
-        newGame('lesson', { fen: next.fen, lesson: next, color: E.parse(next.fen).turn });
-      }, 'ghost');
-      return;
+    advance();
+  }
+
+  function complete() {
+    var l = G.lesson;
+    G.over = 'done';
+    var done = load('done', []);
+    if (done.indexOf(l.title) < 0) { done.push(l.title); save('done', done); }
+    $('coach').textContent = '🎉 ' + l.why;
+    SOUND.win();
+    burst(G.moves[G.moves.length - 1].to, '#6fcf7f', 70);
+    var next = LESSONS[LESSONS.indexOf(l) + 1];
+    if (next && next.cat === l.cat) button($('actions'), '다음 ▶', function () { startLesson(next); });
+  }
+
+  function guessTitle(g) { return g.title + ' — 수 맞히기'; }
+  function guess(g) {
+    startLesson({ title: guessTitle(g), fen: E.START, line: g.line, you: g.you,
+      goal: '승자(백)의 수를 맞혀 보세요', why: g.idea + ' — 끝까지 맞혔어요!' });
+  }
+
+  function startReplay(g) {
+    g.tokens = g.line.split(' ');
+    newGame('replay', { replay: g });
+    $('coach').textContent = '핵심: ' + g.idea + '. ▶ 로 한 수씩 보세요.';
+  }
+
+  // Shows the position after `count` moves of the replayed game.
+  function seek(count, keepAuto) {
+    if (!keepAuto) G.auto = false;
+    var tokens = G.replay.tokens;
+    count = Math.max(0, Math.min(tokens.length, count));
+    while (G.moves.length > count) { G.moves.pop(); G.sans.pop(); G.states.pop(); G.keys.pop(); }
+    G.shown = G.moves.length;
+    while (G.moves.length < count - 1) { // skip ahead without sound
+      var s = state(), m = E.fromSan(s, tokens[G.moves.length]), n = E.apply(s, m);
+      G.sans.push(E.san(s, m)); G.moves.push(m); G.states.push(n); G.keys.push(E.key(n)); G.shown = -1;
     }
-    $('coach').textContent = '👍 좋아요! 계속해요.';
-    G.busy = true;
-    setTimeout(function () {
-      if (G.id !== game) return;
-      play(E.fromUci(state(), l.line[G.step]));
-      G.step++; G.busy = false;
-    }, 600);
+    if (G.moves.length < count) play(E.fromSan(state(), tokens[G.moves.length]));
+    else render();
+  }
+
+  function autoPlay() {
+    if (G.auto) { G.auto = false; return; }
+    if (G.moves.length >= G.replay.tokens.length) seek(0);
+    G.auto = true;
+    var game = G.id;
+    (function step() {
+      if (G.id !== game || !G.auto) return;
+      if (G.moves.length >= G.replay.tokens.length) { G.auto = false; return; }
+      seek(G.moves.length + 1, true);
+      setTimeout(step, 900);
+    })();
   }
 
   // ---------- Bluetooth ----------
@@ -499,7 +599,7 @@
       modal('대국에서 나갈까요?', '연결이 끊어집니다.', [['나가기', function () { G.id++; btReset(); show('home'); }], ['계속 두기']]);
       return true;
     }
-    if (screen === 'game' && G.mode === 'lesson') { openLessons(); return true; }
+    if (screen === 'game' && (studying() || G.practice)) { openLessons(); return true; }
     if (G) G.id++; // stop pending AI or lesson replies
     if (screen === 'bt') btReset();
     show('home');

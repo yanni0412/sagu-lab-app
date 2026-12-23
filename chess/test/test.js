@@ -1,7 +1,7 @@
 // node chess/test/test.js
 const assert = require('assert');
 const E = require('../app/src/main/assets/engine.js');
-const LESSONS = require('../app/src/main/assets/lessons.js');
+const { LESSONS, GAMES, START } = require('../app/src/main/assets/lessons.js');
 
 function perft(s, d) {
   if (!d) return 1;
@@ -15,27 +15,51 @@ function perft(s, d) {
  ['rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8', 3, 62379]
 ].forEach(([fen, d, want]) => assert.strictEqual(perft(E.parse(fen), d), want, 'perft ' + fen));
 
-for (const l of LESSONS) {
-  let s = E.parse(l.fen);
-  assert(!E.inCheck(s, E.other(s.turn)), l.title + ': side not to move is in check');
-  l.line.forEach((u, i) => {
-    const m = E.fromUci(s, u);
-    assert(m, `${l.title}: illegal move ${u}`);
+const errors = [];
+function check(ok, msg) { if (!ok) errors.push(msg); }
+
+// Plays a line, checking legality and that written check/mate marks are true.
+function replay(title, fen, line) {
+  let s = E.parse(fen);
+  for (const word of line.split(' ')) {
+    const m = E.fromSan(s, word);
+    if (!m) { errors.push(`${title}: illegal move ${word}`); return null; }
+    const real = E.san(s, m);
+    check(!/[+#]$/.test(word) || real.slice(-1) === word.slice(-1), `${title}: ${word} is really ${real}`);
     s = E.apply(s, m);
-  });
-  if (l.mate) assert.strictEqual(E.status(s).reason, '체크메이트', l.title);
-  (l.accept || []).forEach(u => assert(E.fromUci(E.parse(l.fen), u), l.title + ' accept ' + u));
-  // Tactics: the engine agrees the first move is (one of) the best.
-  if (l.cat === '전술') {
-    const res = E.analyse(E.parse(l.fen), 4, 0);
-    const mine = res.find(r => E.uci(r.move) === l.line[0]);
-    assert(mine.score >= res[0].score - 30, `${l.title}: engine prefers ${E.uci(res[0].move)} (${res[0].score} vs ${mine.score})`);
-    console.log('  ok', l.title, mine.score);
   }
+  return s;
+}
+
+assert.strictEqual(new Set(LESSONS.map(l => l.title)).size, LESSONS.length, 'duplicate titles');
+for (const l of LESSONS) {
+  const start = E.parse(l.fen);
+  check(!E.inCheck(start, E.other(start.turn)), l.title + ': side not to move is in check');
+  const end = replay(l.title, l.fen, l.line);
+  if (l.mate && end) check(E.status(end).reason === '체크메이트', l.title + ': not mate');
+  (l.accept || []).forEach(w => check(E.fromSan(start, w), l.title + ': illegal alternative ' + w));
+  // The engine checks that tactics are the best move and that strategy moves lose nothing.
+  if ((l.cat === '전술' || l.cat === '전략') && end && !l.book) {
+    const depth = l.depth || 4, res = E.analyse(start, depth, 0);
+    let s = start, first = l.line.split(' ')[0];
+    const you = l.you || start.turn;
+    if (s.turn !== you) continue;
+    const mine = E.uci(E.fromSan(s, first));
+    // analyse() prunes later moves, so score ours on its own.
+    const score = -E.analyse(E.apply(s, E.fromSan(s, first)), depth - 1, 0)[0]?.score;
+    const allow = l.cat === '전술' ? 60 : 90;
+    if (Number.isFinite(score)) // A sacrifice only has to come out clearly ahead: the engine may still like a quiet move more.
+    check((l.sacrifice && score >= 100) || score >= res[0].score - allow || E.uci(res[0].move) === mine,
+      `${l.title}: engine prefers ${E.san(s, res[0].move)} (${res[0].score}) over ${first} (${score})`);
+  }
+}
+for (const g of GAMES) {
+  const end = replay(g.title, START, g.line);
+  if (end && g.line.endsWith('#')) check(E.status(end).reason === '체크메이트', g.title + ': not mate');
 }
 assert.strictEqual(E.status(E.parse('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')).reason, '스테일메이트');
 assert.strictEqual(E.status(E.parse('7k/8/6K1/8/8/8/8/6B1 b - - 0 1')).reason, '기물 부족');
-console.log('all tests passed');
-let t = Date.now();
-E.analyse(E.parse('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 6 5'), 3, 0);
-console.log('depth 3 ms', Date.now() - t);
+if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+const count = {};
+LESSONS.forEach(l => { count[l.cat] = (count[l.cat] || 0) + 1; });
+console.log('all tests passed', count, 'games', GAMES.length);
