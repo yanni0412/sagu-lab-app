@@ -1,0 +1,29 @@
+# 체스 아카데미
+
+전술·전략을 배우고, AI 또는 블루투스로 1:1 대전하는 안드로이드 체스 게임입니다.
+화면은 HTML/SVG/Canvas(`app/src/main/assets`), 블루투스는 네이티브 Java(`app/src/main/java`)입니다.
+
+## APK 받기
+GitHub 저장소 → **Actions** → **Build Chess APK** → 최신 실행 → `chess-academy-debug-apk` 다운로드 → 압축을 풀고 휴대폰에 설치.
+(디버그 서명이라 새 빌드를 설치할 때 기존 앱을 먼저 삭제해야 할 수 있습니다.)
+
+## 블루투스 대전
+1. 두 휴대폰에 같은 APK를 설치합니다. (Android 7 이상)
+2. 한 명: **방 만들기** → “검색 허용” 승인
+3. 다른 한 명: **상대 찾기** → 목록에서 상대 휴대폰 이름 선택
+4. 페어링 확인창이 뜨면 양쪽에서 승인
+
+Android 11 이하에서는 검색에 위치 권한과 위치(GPS) 켜기가 필요합니다.
+
+## 개발
+- 테스트: `node chess/test/test.js`
+- 화면만 보기: `app/src/main/assets/index.html` 을 브라우저로 열기 (블루투스 제외)
+- 로컬 빌드: `android/gradlew -p chess assembleDebug`
+
+## 출처
+체스 말 그림: Colin M.L. Burnett (Cburnett), BSD 라이선스 선택 (python-chess를 통해 복사).
+BSD 3-Clause — Copyright (c) Colin M.L. Burnett. Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the above copyright notice, this list of conditions and the following
+disclaimer are retained; neither the name of the author nor contributors may be used to endorse derived products
+without permission. THIS SOFTWARE IS PROVIDED "AS IS" WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES, AND THE AUTHOR
+IS NOT LIABLE FOR ANY DAMAGES ARISING FROM ITS USE.

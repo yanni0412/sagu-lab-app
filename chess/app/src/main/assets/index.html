@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>체스 아카데미</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <button id="back" class="icon" aria-label="뒤로" hidden>‹</button>
+  <h1 id="title">체스 아카데미</h1>
+  <button id="sound" class="icon" aria-label="소리">♪</button>
+</header>
+
+<main id="home" class="screen">
+  <div class="hero"><div id="heroPiece"></div><p>배우고, 연습하고, 친구와 겨루기</p></div>
+  <button class="card" data-go="lessons"><b>📘 전술·전략 배우기</b><span>포크, 핀, 메이트 등 직접 두며 익히기</span></button>
+  <button class="card" data-go="ai"><b>🤖 AI와 대전</b><span>난이도 3단계 · 힌트 · 실수 경고</span></button>
+  <button class="card" data-go="local"><b>👥 한 기기에서 둘이</b><span>번갈아 두기</span></button>
+  <button class="card" data-go="bt"><b>📡 블루투스 1:1 대전</b><span>주변 친구를 검색해서 연결</span></button>
+</main>
+
+<main id="lessons" class="screen" hidden><div id="lessonList"></div></main>
+
+<main id="ai" class="screen" hidden>
+  <div class="panel">
+    <h3>난이도</h3>
+    <div class="seg" id="level"><button data-v="1">쉬움</button><button data-v="2" class="on">보통</button><button data-v="3">어려움</button></div>
+    <h3>내 색</h3>
+    <div class="seg" id="side"><button data-v="w" class="on">백 (선공)</button><button data-v="b">흑</button></div>
+    <button class="primary" id="startAi">대국 시작</button>
+  </div>
+</main>
+
+<main id="bt" class="screen" hidden>
+  <div class="panel" id="btPanel">
+    <p class="note">두 휴대폰 모두 이 앱을 켜고, 한 명은 <b>방 만들기</b>, 다른 한 명은 <b>상대 찾기</b>를 누르세요.</p>
+    <button class="primary" id="btHost">방 만들기 (백)</button>
+    <button class="primary alt" id="btScan">상대 찾기 (흑)</button>
+    <p id="btStatus" role="status"></p>
+    <div id="devices"></div>
+    <button class="ghost" id="btCancel" hidden>취소</button>
+  </div>
+</main>
+
+<main id="game" class="screen" hidden>
+  <div id="info" class="bar"></div>
+  <div id="oppTaken" class="taken"></div>
+  <div id="boardWrap"><div id="board"></div><canvas id="fx"></canvas></div>
+  <div id="myTaken" class="taken"></div>
+  <div id="coach" role="status"></div>
+  <div id="moves"></div>
+  <div id="actions"></div>
+</main>
+
+<div id="modal" hidden><div class="box"><h2 id="mTitle"></h2><p id="mText"></p><div id="mButtons"></div></div></div>
+
+<script src="pieces.js"></script>
+<script src="engine.js"></script>
+<script src="lessons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
