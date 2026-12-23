@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>영단어 깜빡이</title>
-<meta name="claude:search" content="Word Master 하이퍼 2000 mini 단어장을 옮겨 담은 영단어 암기 앱. 깜빡이 모드는 카드가 정해진 속도로 자동으로 넘어가며 영어 발음과 예문을 읽어 주고, 퀴즈 모드는 객관식이나 직접 쓰기로 문제를 풀어 점수를 보여 준다. 랜덤 순서, 영→한·한→영, 예문 빈칸, 틀린 단어 다시 보기가 있다. 예문은 구동사·문장 패턴·1~5형식을 고르게 돌려 쓰고 카드마다 예문 유형 태그를 보여 주며, DAY마다 퀴즈 정답률을 별 1~5개로 표시한다. 산호색 카드와 설정 패널로 된 플래시카드·단어 퀴즈 앱.">
+<meta name="claude:search" content="Word Master 하이퍼 2000 mini 단어장(DAY 01~15)을 옮겨 담은 영단어 암기 앱. 깜빡이 모드는 카드가 정해진 속도로 자동으로 넘어가며 영어 발음과 예문을 읽어 주고, 퀴즈 모드는 객관식이나 직접 쓰기로 문제를 풀어 점수를 보여 준다. 랜덤 순서, 영→한·한→영, 예문 빈칸, 틀린 단어 다시 보기가 있다. 예문은 구동사·문장 패턴·1~5형식을 고르게 돌려 쓰고 카드마다 예문 유형 태그를 보여 주며, DAY마다 퀴즈 정답률을 별 1~5개로 표시한다. 산호색 카드와 설정 패널로 된 플래시카드·단어 퀴즈 앱.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
@@ -47,7 +47,15 @@ h1{font:800 clamp(30px,5vw,44px)/1.05 var(--ko);margin:0;letter-spacing:-.02em}
 .grid{display:grid;gap:clamp(18px,3vw,32px);grid-template-columns:minmax(0,1fr);padding-bottom:36px}
 @media (min-width:960px){.grid{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}}
 
-.range{display:grid;gap:8px;padding-bottom:18px}
+.range{display:grid;gap:10px;padding-bottom:18px}
+.rsum{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);text-align:left;font:700 14px/1.3 var(--ko)}
+.rsum .rl{flex:none;color:var(--mute)}
+.rsum .rt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rsum .stars{color:var(--coral)}
+.rsum .rc{flex:none;font-size:13px;transition:transform .15s}
+.rsum[aria-expanded=true] .rc{transform:rotate(180deg)}
+.rpanel{display:grid;gap:8px}
+.near{margin:10px 2px 0;font:700 14px/1.5 var(--ko);color:var(--coral)}
 .days{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font:700 14px var(--en)}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -238,10 +246,15 @@ window.VOCAB={days:[],day(n,page,items){this.days.push({n:n,page:page,items:item
 </header>
 
 <div class="wrap range">
-  <div class="days" id="days" role="group" aria-label="공부할 DAY"></div>
-  <div class="days" id="opts" role="group" aria-label="범위 옵션">
-    <label class="chip tog"><input type="checkbox" id="oPlus"><span>파생어(+) 포함</span></label>
-    <label class="chip tog"><input type="checkbox" id="oMarked"><span>다시 볼 단어만&nbsp;<b id="mCount"></b></span></label>
+  <button type="button" class="rsum" id="rsum" aria-expanded="false" aria-controls="rpanel">
+    <span class="rl">범위</span><span class="rt" id="rtext"></span><span id="rstars"></span><span class="rc" aria-hidden="true">▾</span>
+  </button>
+  <div class="rpanel" id="rpanel" hidden>
+    <div class="days" id="days" role="group" aria-label="공부할 DAY"></div>
+    <div class="days" id="opts" role="group" aria-label="범위 옵션">
+      <label class="chip tog"><input type="checkbox" id="oPlus"><span>파생어(+) 포함</span></label>
+      <label class="chip tog"><input type="checkbox" id="oMarked"><span>다시 볼 단어만&nbsp;<b id="mCount"></b></span></label>
+    </div>
   </div>
 </div>
 
@@ -348,6 +361,14 @@ window.VOCAB={days:[],day(n,page,items){this.days.push({n:n,page:page,items:item
 <script src="data/day05.js"></script>
 <script src="data/day06.js"></script>
 <script src="data/day07.js"></script>
+<script src="data/day08.js"></script>
+<script src="data/day09.js"></script>
+<script src="data/day10.js"></script>
+<script src="data/day11.js"></script>
+<script src="data/day12.js"></script>
+<script src="data/day13.js"></script>
+<script src="data/day14.js"></script>
+<script src="data/day15.js"></script>
 <!-- ▲ 단어 데이터 -->
 
 <script>
@@ -368,8 +389,8 @@ const DAYS=VOCAB.days.slice().sort((a,b)=>a.n-b.n);
 const ALL=[];
 for(const d of DAYS){
   for(const it of d.items){
-    ALL.push({id:it.no,no:it.no,day:d.n,w:it.w,m:it.m,ex:it.ex,ko:it.ko,pt:it.pt||"",sub:false,rel:it.plus?{w:it.plus.w,m:it.plus.m}:null});
-    if(it.plus)ALL.push({id:it.no+"+",no:it.no,day:d.n,w:it.plus.w,m:it.plus.m,ex:it.plus.ex,ko:it.plus.ko,pt:it.plus.pt||"",sub:true,rel:{w:it.w,m:it.m}});
+    ALL.push({id:it.no,no:it.no,day:d.n,w:it.w,m:it.m,ex:it.ex,ko:it.ko,pt:it.pt||"",alt:it.alt||[],sub:false,rel:it.plus?{w:it.plus.w,m:it.plus.m}:null});
+    if(it.plus)ALL.push({id:it.no+"+",no:it.no,day:d.n,w:it.plus.w,m:it.plus.m,ex:it.plus.ex,ko:it.plus.ko,pt:it.plus.pt||"",alt:it.plus.alt||[],sub:true,rel:{w:it.w,m:it.m}});
   }
 }
 const DAYN=DAYS.map(d=>d.n);
@@ -612,6 +633,14 @@ function renderDays(){
     "<span>"+label+"</span>"+stars(s.stars,12)+'<span class="sr">'+esc(starText(s))+"</span></button>";
   $("#days").innerHTML=chip("all","전체",dayStat(DAYN),"전체 DAY · ")+
     DAYS.map(d=>chip(d.n,"DAY "+pad(d.n),dayStat([d.n]),d.page+" · ")).join("");
+  renderSum();
+}
+function renderSum(){
+  const s=dayStat(S.days||DAYN);
+  const opt=(S.plus?"파생어 포함":"표제어만")+(S.marked?" · 다시 볼 단어만":"");
+  $("#rtext").textContent=rangeLabel()+" · "+opt;
+  $("#rstars").innerHTML=stars(s.stars,12);
+  $("#rsum").setAttribute("aria-label","공부 범위: "+rangeLabel()+", "+opt+". "+starText(s));
 }
 function renderInfo(){
   const heads=ALL.filter(c=>!c.sub).length,subs=ALL.length-heads;
@@ -643,12 +672,16 @@ $("#tFront").addEventListener("input",e=>{S.front=+e.target.value;save();syncCon
 $("#tBack").addEventListener("input",e=>{S.back=+e.target.value;save();syncControls()});
 $("#rate").addEventListener("input",e=>{S.rate=+e.target.value;save();syncControls()});
 $("#rate").addEventListener("change",()=>{if(!playing)speak("Hello! This is how fast I speak.","en")});
-$("#oPlus").addEventListener("change",e=>{S.plus=e.target.checked;save();const k=cur();build(k);if(playing)restart()});
-$("#oMarked").addEventListener("change",e=>{S.marked=e.target.checked;save();const k=cur();build(k);if(playing)restart()});
+$("#oPlus").addEventListener("change",e=>{S.plus=e.target.checked;save();renderSum();const k=cur();build(k);if(playing)restart()});
+$("#oMarked").addEventListener("change",e=>{S.marked=e.target.checked;save();renderSum();const k=cur();build(k);if(playing)restart()});
 $("#sWord").addEventListener("change",e=>{S.sayWord=e.target.checked;save()});
 $("#sEx").addEventListener("change",e=>{S.sayEx=e.target.checked;save()});
 $("#sKo").addEventListener("change",e=>{S.sayKo=e.target.checked;save()});
 $("#voice").addEventListener("change",e=>{S.voice=e.target.value;save();if(!playing&&deck[i])speak(deck[i].w,"en")});
+$("#rsum").addEventListener("click",()=>{
+  const open=$("#rsum").getAttribute("aria-expanded")==="true";
+  $("#rsum").setAttribute("aria-expanded",String(!open));$("#rpanel").hidden=open;
+});
 $("#days").addEventListener("click",e=>{
   const b=e.target.closest(".chip");if(!b)return;
   const d=b.dataset.d;
@@ -765,7 +798,6 @@ function dstHtml(){
     (any?'<button class="go ghost sm" type="button" id="qDstReset">'+(Q.rst?"정말 지울까요? 한 번 더 눌러 주세요":"정답률 기록 초기화")+"</button>":"");
 }
 const QT={ek:"영어 → 뜻",ke:"뜻 → 영어",cl:"빈칸 채우기",mix:"섞어서"};
-const ALT={acknowledgement:["acknowledgment"],drafty:["draughty"]};
 
 /* 오답 보기 고르기: 뜻이 겹치거나 철자가 비슷한 단어는 정답과 헷갈리니 뺀다 */
 const stopTok=new Set(["있는","없는","하는","되는","같은","~의"]);
@@ -806,10 +838,18 @@ function lev(a,b){
   }
   return p[n];
 }
+const koToks=m=>m.replace(/\([^)]*\)/g,"").replace(/\[[^\]]*\]/g,"").split(/[;,]/)
+  .map(x=>x.replace(/^\s*(v|n|a|ad)\.\s*/,"").replace(/[^가-힣 ]/g,"").trim()).filter(x=>x.length>=2);
+const normW=x=>x.toLowerCase().replace(/[^a-z' -]/g,"").replace(/\s+/g," ").trim();
+function synonymOf(c,s){
+  const a=normW(s);if(!a)return null;
+  const mine=koToks(c.m);
+  return ALL.find(o=>o.id!==c.id&&normW(o.w)===a&&koToks(o.m).some(t=>mine.includes(t)))||null;
+}
 function okTyped(q,s){
   const norm=x=>x.toLowerCase().replace(/[^a-z' -]/g,"").replace(/\s+/g," ").trim();
   const a=norm(s);if(!a)return false;
-  const c=q.c,good=new Set([norm(c.w)].concat(ALT[c.w]||[]));
+  const c=q.c,good=new Set([norm(c.w)].concat((c.alt||[]).map(norm)));
   if(q.type==="cl"){const m=c.ex.match(wordRe(c.w));if(m)good.add(norm(m[0]))}
   return good.has(a);
 }
@@ -818,7 +858,15 @@ function rangeCards(){
   const days=S.days||DAYN;
   return ALL.filter(c=>days.includes(c.day)&&(S.plus||!c.sub)&&(!S.marked||marks.has(c.id)));
 }
-const rangeLabel=()=>S.days?S.days.map(n=>"DAY "+pad(n)).join(", "):"DAY "+pad(DAYN[0])+"–"+pad(DAYN[DAYN.length-1])+" 전체";
+function dayRange(days){
+  const a=days.slice().sort((x,y)=>x-y),out=[];
+  for(let i=0,j;i<a.length;i=j+1){
+    j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;
+    out.push(j>i?pad(a[i])+"–"+pad(a[j]):pad(a[i]));
+  }
+  return "DAY "+out.join(", ");
+}
+const rangeLabel=()=>S.days?dayRange(S.days):"DAY "+pad(DAYN[0])+"–"+pad(DAYN[DAYN.length-1])+" 전체";
 
 function pickType(c){
   const typed=S.qMode==="type";
@@ -948,7 +996,7 @@ function finish(){
   if(!N){renderHome();return}
   Q.view="result";
   const pct=Math.round(Q.ok/N*100),wrong=Q.res.filter(q=>!q.ok);
-  if(N===Q.qs.length||N>=5){
+  if(!Q.retry&&(N===Q.qs.length||N>=5)){
     const d=new Date(),h=store.get("qhist",[]);
     h.push({d:(d.getMonth()+1)+"/"+d.getDate(),n:N,ok:Q.ok});
     store.set("qhist",h.slice(-20));
@@ -1000,7 +1048,15 @@ $("#quizBody").addEventListener("submit",e=>{
   e.preventDefault();
   const el=$("#qIn");if(!el||el.readOnly)return;
   if(!el.value.trim()){toast("답을 입력해 주세요");return}
-  submit(el.value.trim());
+  const q=Q.qs[Q.i],v=el.value.trim();
+  const syn=Q.view==="q"&&!Q.answered&&q.type==="ke"&&!okTyped(q,v)?synonymOf(q.c,v):null;
+  if(syn){
+    let n=$("#qNear");
+    if(!n){n=document.createElement("p");n.id="qNear";n.className="near";n.setAttribute("role","status");$("#qForm").insertAdjacentElement("afterend",n)}
+    n.textContent="‘"+syn.w+"’도 비슷한 뜻이에요! 하지만 여기서 외울 단어는 따로 있어요. 다시 써 보세요.";
+    el.select();return;
+  }
+  submit(v);
 });
 function quizKey(e,k,t){
   const onBtn=t.closest&&t.closest("button");

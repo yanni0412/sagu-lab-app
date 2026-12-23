@@ -49,7 +49,7 @@ VOCAB.day(3, "p.8–9", [
 {no:"0050", w:"acknowledge", m:"v. 인정하다, 동의하다; 받았음을 알리다; 감사의 뜻을 표하다",
  ex:"He finally acknowledged his mistake.", ko:"그는 마침내 자신의 실수를 인정했다.", pt:"3형식 SVO",
  plus:{w:"acknowledgement", m:"n. 인정, 승인, 감사",
- ex:"She wrote a note of acknowledgement and sent it off to the donors.", ko:"그녀는 감사의 글을 써서 기부자들에게 부쳤다.", pt:"구동사 · send off"}},
+ ex:"She wrote a note of acknowledgement and sent it off to the donors.", ko:"그녀는 감사의 글을 써서 기부자들에게 부쳤다.", pt:"구동사 · send off", alt:["acknowledgment"]}},
 
 {no:"0051", w:"dominant", m:"a. 지배적인, 우세한, 두드러진",
  ex:"Blue is the dominant color in the painting.", ko:"파란색은 그 그림에서 가장 두드러지는 색이다.", pt:"2형식 SVC",

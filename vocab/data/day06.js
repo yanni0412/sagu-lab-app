@@ -99,5 +99,5 @@ VOCAB.day(6, "p.14–15", [
 {no:"0120", w:"draft", m:"n. 밑그림, 초안, 원고; 외풍; 징병; 선발",
  ex:"I wrote the first draft of my speech last night.", ko:"나는 어젯밤 연설문의 초안을 썼다.", pt:"3형식 SVO",
  plus:{w:"drafty", m:"a. 통풍이 잘 되는",
- ex:"The house is drafty in winter, so we bundle up indoors.", ko:"그 집은 겨울에 외풍이 심해서 우리는 실내에서도 옷을 껴입는다.", pt:"구동사 · bundle up"}}
+ ex:"The house is drafty in winter, so we bundle up indoors.", ko:"그 집은 겨울에 외풍이 심해서 우리는 실내에서도 옷을 껴입는다.", pt:"구동사 · bundle up", alt:["draughty"]}}
 ]);
