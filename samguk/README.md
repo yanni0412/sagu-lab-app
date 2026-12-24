@@ -16,8 +16,7 @@ npm run build     # samguk-merge.ait (테스트 광고 ID)
 RELEASE=1 AD_REWARDED_ID=... npm run build   # 출시용
 ```
 
-출시 절차(콘솔 등록, 게임 등급분류, 광고 그룹, 사업자 등록)는 `../toss/README.md` 와
-같습니다. appName 은 `samguk-merge`, 광고 그룹은 보상형 1개입니다.
-등급분류 설문에는 "만화풍 전투, 피 표현 없음, 결제·유료 뽑기 없음"을 사실대로 적으세요.
+출시 준비물과 절차는 `store/` 에 있습니다. appName 은 `samguk-merge`,
+광고 그룹은 보상형 1개입니다.
 
 아직 확인하지 않은 것: 실제 토스 앱 실행, 사람이 해 본 재미와 난이도.

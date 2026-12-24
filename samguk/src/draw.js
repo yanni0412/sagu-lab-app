@@ -44,20 +44,23 @@ const text = (c, s, x, y, size, color = '#fff', weight = 700) => {
   c.fillText(s, x, y);
 };
 
-export function drawUnit(c, unit, x, y) {
+// bare: 바닥 원과 이름 없이 인물만 (아이콘·홍보 이미지용)
+export function drawUnit(c, unit, x, y, { bare = false } = {}) {
   const cls = S.CLASSES[unit.cls];
   const name = cls.tiers[unit.tier - 1];
   const hero = HEROES[name];
   const look = hero ?? { face: SKIN, hat: unit.tier === 2 ? '#c9c2b4' : '#7a6248', robe: cls.color };
   const ring = ['#8d8069', '#cfd6dd', '#f0b429', '#ff6b4a'][unit.tier - 1];
 
-  c.fillStyle = cls.color + '55';
-  c.beginPath();
-  c.ellipse(x, y + 17, 25, 10, 0, 0, Math.PI * 2);
-  c.fill();
-  c.strokeStyle = ring;
-  c.lineWidth = unit.tier >= 3 ? 3 : 2;
-  c.stroke();
+  if (!bare) {
+    c.fillStyle = cls.color + '55';
+    c.beginPath();
+    c.ellipse(x, y + 17, 25, 10, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = ring;
+    c.lineWidth = unit.tier >= 3 ? 3 : 2;
+    c.stroke();
+  }
 
   poly(c, [[x - 15, y + 18], [x - 9, y - 2], [x + 9, y - 2], [x + 15, y + 18]], look.robe);
   circle(c, x, y - 9, 12, look.face);
@@ -86,7 +89,7 @@ export function drawUnit(c, unit, x, y) {
     c.stroke();
     line(c, x + 17.4, y - 16, x + 17.4, y + 12, '#eee', 1);
   }
-  text(c, name, x, y + 27, hero ? 12 : 10, hero ? '#ffe08a' : '#fff');
+  if (!bare) text(c, name, x, y + 27, hero ? 12 : 10, hero ? '#ffe08a' : '#fff');
 }
 
 function drawEnemy(c, e, stage) {
