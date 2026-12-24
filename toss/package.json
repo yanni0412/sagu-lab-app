@@ -1,0 +1,19 @@
+{
+  "name": "sagu-lab-toss",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build:web": "node build.mjs",
+    "build": "node build.mjs && ait build",
+    "test": "node test/smoke.mjs",
+    "deploy": "ait deploy"
+  },
+  "dependencies": {
+    "@apps-in-toss/web-framework": "^3.13.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.63.0"
+  }
+}

@@ -2401,6 +2401,7 @@ function startStage(i){
   S.drill = {type:st.type, level:st.level, target:{}, judged:null};
   newDrill();
   renderStageGrid();
+  window.dispatchEvent(new CustomEvent("sagu:stagestart", {detail:{idx:i}}));
 }
 
 function starsFor(d, res){
@@ -2626,6 +2627,19 @@ const THEORY = [
 document.getElementById("theory").innerHTML = THEORY.map(t=>
   `<div class="card"><h4>${t.h}</h4><p>${t.p}</p>${t.f?`<div class="fm">${t.f}</div>`:""}</div>`
 ).join("") + `<div class="note warnbox">물리 상수는 카롬 라사지·카롬볼의 통상 실측 범위를 기본값으로 잡았습니다. 실제 당구장은 천 상태·습도·공 상태에 따라 달라지므로, 물리 탭에서 값을 조정해 내 당구장에 맞추는 것이 정확합니다.</div>`;
+
+/* 래퍼 앱(앱인토스)용 연결 지점: 칩 지급 · 소리 끄고 켜기 */
+window.__saguApp = {
+  addChips(n){
+    if(!(n>0)) return;
+    PROGRESS.chips += n; saveProgress(); updateChipUI(); renderShop();
+  },
+  pauseAudio(){ if(actx && actx.state==="running") actx.suspend(); },
+  resumeAudio(){ if(actx && actx.state==="suspended") actx.resume(); }
+};
+document.addEventListener("visibilitychange", ()=>{
+  if(document.hidden) window.__saguApp.pauseAudio(); else window.__saguApp.resumeAudio();
+});
 
 /* 검증용 훅 (물리 엔진을 외부에서 호출해 결과를 대조할 때 사용) */
 window.__PRESETS = PRESETS;
