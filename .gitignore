@@ -18,4 +18,5 @@ android/keystore.properties
 
 # Apps in Toss
 toss/dist/
+samguk/dist/
 *.ait
