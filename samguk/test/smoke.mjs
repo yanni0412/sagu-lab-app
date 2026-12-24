@@ -28,6 +28,53 @@ async function open(url) {
   await shot(page, 'lobby');
   await page.click('.stage:first-child');
 
+  // 첫 판 안내: 필살기 → 소환 2번 → 끌어서 합치기
+  const started = Date.now();
+  const step = (name) => page.waitForFunction((s) => window.__samguk.guide?.step === s, name);
+  const point = async (cell) => {
+    const p = await page.evaluate((i) => window.__samguk.sim.cellCenter(i), cell);
+    const b = await page.locator('#cv').boundingBox();
+    return [b.x + (p.x / 390) * b.width, b.y + (p.y / 680) * b.height];
+  };
+  await step('skill');
+  await shot(page, 'tut-skill');
+  assert.equal(await page.locator('#summon').isDisabled(), true);
+  const y = () => page.evaluate(() => window.__samguk.game.enemies.map((e) => e.y));
+  const held = await y();
+  await page.waitForTimeout(300);
+  assert.deepEqual(await y(), held, '안내 중에는 적이 멈춰요');
+  await page.mouse.click(...(await point(11))); // 엉뚱한 곳은 무시
+  assert.equal(await page.evaluate(() => window.__samguk.guide.step), 'skill');
+  await page.mouse.click(...(await point(7)));
+  await step('summon');
+  await page.click('#summon');
+  await page.click('#summon');
+  await step('merge');
+  await page.waitForTimeout(500);
+  await shot(page, 'tut-merge');
+  await page.mouse.move(...(await point(13)));
+  await page.mouse.down();
+  await page.mouse.move(...(await point(11)), { steps: 5 });
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.__samguk.guide), null);
+  assert.equal(await page.evaluate(() => window.__samguk.game.grid[11].tier), 2);
+  assert.ok(Date.now() - started < 30000, '30초 안에 끝나요');
+
+  // 두 번째부터는 안내 없이 시작
+  await page.click('#quit');
+  await page.click('#quit');
+  await page.click('.stage:first-child');
+  assert.equal(await page.evaluate(() => window.__samguk.guide), null);
+  await page.click('#quit');
+  await page.click('#quit');
+  await page.click('#teach');
+  await step('skill');
+  await page.click('#skip');
+  assert.equal(await page.evaluate(() => window.__samguk.guide), null);
+  await page.click('#quit');
+  await page.click('#quit');
+  await page.click('.stage:first-child');
+
   // 소환 버튼 → 같은 병사 둘을 실제로 끌어서 합치기
   await page.evaluate(() => (window.__samguk.game.gold = 999));
   for (let i = 0; i < 4; i++) await page.click('#summon');
@@ -120,6 +167,7 @@ async function open(url) {
 {
   const { page, errors } = await open(buildTo());
   await page.click('.stage:first-child');
+  await page.click('#skip');
   await page.click('#summon');
   await page.waitForTimeout(500);
   assert.deepEqual(errors, []);

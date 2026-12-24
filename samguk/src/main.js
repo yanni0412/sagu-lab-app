@@ -3,6 +3,7 @@ import * as ads from './ads.js';
 import { drawGame } from './draw.js';
 import * as fx from './fx.js';
 import * as S from './sim.js';
+import * as tut from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('cv');
@@ -11,7 +12,7 @@ const H = 680;
 const SAVE_KEY = 'samguk-merge-v1';
 
 function loadSave() {
-  const base = { coins: 0, cleared: 0, atk: 0, wall: 0, mute: false };
+  const base = { coins: 0, cleared: 0, atk: 0, wall: 0, mute: false, taught: false };
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(SAVE_KEY)) };
   } catch {
@@ -28,6 +29,7 @@ const persist = () => {
 };
 
 let game = null;
+let guide = null; // 첫 판 안내 중이면 객체
 let result = null; // { won, settled, doubled }
 let speed = 1;
 let adShowing = false;
@@ -104,6 +106,7 @@ document.addEventListener('visibilitychange', () => document.hidden && quiet());
 function screen(name) {
   for (const id of ['lobby', 'result']) $(id).hidden = id !== name;
   $('bar').hidden = !game || name === 'result';
+  $('skip').hidden = !guide || name != null;
 }
 
 function renderLobby() {
@@ -138,19 +141,29 @@ function renderLobby() {
 function toLobby() {
   settle();
   game = null;
+  guide = null;
   result = null;
   renderLobby();
   screen('lobby');
 }
 
-function start(i) {
+function start(i, teach = i === 0 && !save.taught && save.cleared === 0) {
   game = S.newGame(i, save);
+  guide = teach ? tut.begin(game) : null;
   result = null;
   fx.reset();
   selected = dragFrom = null;
   adShowing = false; // 광고가 응답 없이 멈췄어도 새 판은 움직여요
   ads.load();
   screen(null);
+}
+
+function endGuide() {
+  guide = null;
+  selected = null;
+  save.taught = true;
+  persist();
+  $('skip').hidden = true;
 }
 
 /** 패배 보상은 부활을 포기했을 때 딱 한 번 줘요. */
@@ -225,7 +238,13 @@ $('r-retry').onclick = () => {
   start(game.stageIndex);
 };
 $('r-home').onclick = toLobby;
-$('summon').onclick = () => game && S.summon(game);
+$('summon').onclick = () => {
+  if (!game) return;
+  if (guide) tut.summon(guide, game);
+  else S.summon(game);
+};
+$('skip').onclick = endGuide;
+$('teach').onclick = () => start(0, true);
 $('speed').onclick = () => {
   speed = speed === 1 ? 2 : 1;
   $('speed').textContent = `${speed}×`;
@@ -264,6 +283,16 @@ canvas.addEventListener('pointerdown', (ev) => {
   if (!game || game.state !== 'play') return;
   dragAt = toGame(ev);
   const i = cellAt(dragAt);
+  if (guide) {
+    if (guide.step === 'skill' && i === tut.HERO_CELL && S.cast(game, i)) guide.step = 'summon';
+    if (guide.step !== 'merge') return;
+    if (selected === tut.RIGHT && i === tut.LEFT) {
+      S.drop(game, selected, i);
+      endGuide();
+      return;
+    }
+    if (i !== tut.RIGHT) return;
+  }
   if (selected != null && i != null && i !== selected) {
     S.drop(game, selected, i);
     selected = null;
@@ -283,6 +312,12 @@ canvas.addEventListener('pointerup', (ev) => {
   if (dragFrom == null) return;
   const from = dragFrom;
   dragFrom = null;
+  if (guide) {
+    const to = cellAt(toGame(ev));
+    if (to === tut.LEFT && S.drop(game, from, to)) endGuide();
+    else selected = from; // 톡 눌러 고른 뒤 왼쪽 병사를 눌러도 돼요
+    return;
+  }
   const bin = $('release').getBoundingClientRect();
   if (ev.clientX >= bin.left && ev.clientX <= bin.right && ev.clientY >= bin.top && ev.clientY <= bin.bottom) {
     S.release(game, from);
@@ -297,7 +332,7 @@ canvas.addEventListener('pointerup', (ev) => {
 });
 canvas.addEventListener('pointercancel', () => (dragFrom = null));
 $('release').onclick = () => {
-  if (game && selected != null) S.release(game, selected);
+  if (game && !guide && selected != null) S.release(game, selected);
   selected = null;
 };
 
@@ -319,7 +354,14 @@ function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000 || 0);
   last = now;
   if (game && !document.hidden && !adShowing) {
-    for (acc += dt * speed; acc >= 1 / 60; acc -= 1 / 60) S.step(game, 1 / 60);
+    for (acc += dt * speed; acc >= 1 / 60; acc -= 1 / 60) {
+      if (guide) tut.update(guide, game);
+      if (tut.frozen(guide)) {
+        acc = 0;
+        break;
+      }
+      S.step(game, 1 / 60);
+    }
     for (const e of game.events) beep(e);
     game.events.length = 0;
     if (game.state !== 'play' && !result) finishGame();
@@ -334,8 +376,10 @@ function loop(now) {
     drawGame(ctx, game, { dragFrom, dragAt, selected, popScale: fx.popScale, time: now / 1000 });
     fx.draw(ctx);
     ctx.restore();
+    if (guide) tut.draw(ctx, guide, now / 1000);
     $('gold').textContent = game.gold;
-    $('summon').disabled = game.gold < S.summonCost(game) || !S.emptyCells(game).length;
+    $('summon').disabled = guide ? guide.step !== 'summon' : game.gold < S.summonCost(game) || !S.emptyCells(game).length;
+    $('summon').classList.toggle('pulse', guide?.step === 'summon');
     $('cost').textContent = S.summonCost(game);
   }
   requestAnimationFrame(loop);
@@ -355,4 +399,4 @@ ads.load();
 renderLobby();
 screen('lobby');
 requestAnimationFrame(loop);
-if (__TEST__) window.__samguk = { sim: S, save, get game() { return game; } };
+if (__TEST__) window.__samguk = { sim: S, save, get game() { return game; }, get guide() { return guide; } };
