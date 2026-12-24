@@ -14,6 +14,19 @@ export const CLASSES = {
 };
 export const CLASS_IDS = Object.keys(CLASSES);
 export const MAX_TIER = 4;
+
+/** 장수 필살기. charge: 게이지가 다 차는 시간(초) */
+export const SKILLS = {
+  유비: { name: '인덕', charge: 18, desc: '성벽 회복' },
+  관우: { name: '청룡언월', charge: 14, desc: '앞줄 적을 통째로 베기' },
+  장비: { name: '장판교 호통', charge: 15, desc: '모든 적 멈춤' },
+  조운: { name: '단기필마', charge: 13, desc: '앞선 적 5명 돌파, 밀어내기' },
+  황충: { name: '백보천양', charge: 10, desc: '가장 강한 적 저격' },
+  제갈량: { name: '화공', charge: 17, desc: '전장 전체 불태우기' },
+};
+export const heroName = (u) => (u && u.tier >= 3 ? CLASSES[u.cls].tiers[u.tier - 1] : null);
+export const isReady = (u) => !!heroName(u) && u.charge >= 1;
+const unitDamage = (g, u) => CLASSES[u.cls].dmg * TIER_POWER[u.tier - 1] * g.atkMul;
 // 둘을 합치면 1명이 되므로, 단계마다 2배보다 확실히 세야 합칠 이유가 있어요.
 const TIER_POWER = [1, 2.5, 6.5, 17];
 
@@ -21,8 +34,8 @@ export const STAGES = [
   { name: '황건의 난', boss: '장보', waves: 5, hp: 20, bossHp: 420 },
   { name: '광종 전투', boss: '장각', waves: 6, hp: 27, bossHp: 900 },
   { name: '사수관', boss: '화웅', waves: 6, hp: 36, bossHp: 1700 },
-  { name: '낙양 진격', boss: '동탁', waves: 7, hp: 46, bossHp: 2900 },
-  { name: '호로관', boss: '여포', waves: 7, hp: 60, bossHp: 4800 },
+  { name: '낙양 진격', boss: '동탁', waves: 7, hp: 53, bossHp: 3335 },
+  { name: '호로관', boss: '여포', waves: 7, hp: 78, bossHp: 6240 },
 ];
 
 export function newGame(stageIndex, upgrades = { atk: 0, wall: 0 }, rand = Math.random) {
@@ -37,6 +50,7 @@ export function newGame(stageIndex, upgrades = { atk: 0, wall: 0 }, rand = Math.
     grid: Array(COLS * ROWS).fill(null),
     enemies: [],
     shots: [],
+    fx: [], // 화면 효과 요청. 화면이 읽고 비워요
     wave: 0,
     queue: [],
     spawnIn: 0,
@@ -65,7 +79,9 @@ export function summon(g) {
   g.gold -= cost;
   g.summons += 1;
   const cls = CLASS_IDS[Math.floor(g.rand() * CLASS_IDS.length)];
-  g.grid[free[Math.floor(g.rand() * free.length)]] = { cls, tier: 1, wait: 0.3 };
+  const cell = free[Math.floor(g.rand() * free.length)];
+  g.grid[cell] = { cls, tier: 1, wait: 0.3, charge: 0 };
+  g.fx.push({ type: 'summon', cell });
   g.events.push('summon');
   return true;
 }
@@ -78,7 +94,8 @@ export function drop(g, from, to) {
   const a = g.grid[from];
   const b = g.grid[to];
   if (canMerge(a, b)) {
-    g.grid[to] = { cls: a.cls, tier: a.tier + 1, wait: 0.2 };
+    g.grid[to] = { cls: a.cls, tier: a.tier + 1, wait: 0.2, charge: 0.5 }; // 새 장수는 반쯤 찬 채로 시작
+    g.fx.push({ type: 'merge', cell: to, tier: a.tier + 1, hero: heroName(g.grid[to]) });
     g.grid[from] = null;
     g.events.push('merge');
   } else {
@@ -121,6 +138,59 @@ export function revive(g) {
   return true;
 }
 
+/** 게이지가 찬 장수의 필살기. 맞힐 대상이 없으면 게이지를 아껴요. */
+export function cast(g, i) {
+  const u = g.grid[i];
+  if (g.state !== 'play' || !isReady(u)) return false;
+  const hero = heroName(u);
+  const alive = g.enemies.filter((e) => e.hp > 0).sort((a, b) => b.y - a.y); // 성벽에 가까운 순
+  if (hero === '유비' ? g.wall >= g.wallMax : !alive.length) return false;
+
+  const dmg = unitDamage(g, u);
+  const fx = { type: 'skill', hero, skill: SKILLS[hero].name, from: cellCenter(i), hits: [] };
+  const hit = (e, amount) => {
+    e.hp -= amount;
+    fx.hits.push({ x: e.x, y: e.y, dmg: Math.round(amount) });
+  };
+  if (hero === '유비') {
+    const heal = Math.min(g.wallMax - g.wall, u.tier === 4 ? 35 : 25);
+    g.wall += heal;
+    fx.heal = heal;
+  } else if (hero === '관우') {
+    fx.y = alive[0].y;
+    for (const e of alive) if (alive[0].y - e.y <= 90) hit(e, dmg * 3);
+  } else if (hero === '장비') {
+    for (const e of alive) {
+      e.stun = e.kind === 'boss' ? 1.5 : 3;
+      hit(e, dmg * 1.5);
+    }
+  } else if (hero === '조운') {
+    for (const e of alive.slice(0, 5)) {
+      hit(e, dmg * 3);
+      e.y = Math.max(70, e.y - (e.kind === 'boss' ? 25 : 80));
+    }
+  } else if (hero === '황충') {
+    hit(alive.reduce((a, b) => (b.hp > a.hp ? b : a)), dmg * 12);
+  } else {
+    for (const e of alive) hit(e, dmg * 2);
+  }
+  u.charge = 0;
+  g.fx.push(fx);
+  g.events.push('skill');
+  reap(g);
+  return true;
+}
+
+function reap(g) {
+  g.enemies = g.enemies.filter((e) => {
+    if (e.hp > 0) return true;
+    g.gold += e.gold;
+    g.fx.push({ type: 'die', x: e.x, y: e.y, boss: e.kind === 'boss' });
+    g.events.push('kill');
+    return false;
+  });
+}
+
 export function step(g, dt) {
   if (g.state !== 'play') return;
 
@@ -144,7 +214,15 @@ export function step(g, dt) {
     }
   }
 
+  for (const u of g.grid) {
+    if (heroName(u)) u.charge = Math.min(1, u.charge + dt / SKILLS[heroName(u)].charge);
+  }
+
   for (const e of g.enemies) {
+    if (e.stun > 0) {
+      e.stun -= dt;
+      continue;
+    }
     if (e.y < WALL_Y - e.r) {
       e.y = Math.min(WALL_Y - e.r, e.y + e.speed * dt);
     } else {
@@ -169,7 +247,7 @@ export function step(g, dt) {
       if (!target || e.y > target.y) target = e; // 성벽에 가장 가까운 적부터
     }
     if (!target) return;
-    const dmg = c.dmg * TIER_POWER[u.tier - 1] * g.atkMul;
+    const dmg = unitDamage(g, u);
     if (c.splash) {
       for (const e of g.enemies) if (Math.hypot(e.x - target.x, e.y - target.y) <= c.splash) e.hp -= dmg;
     } else {
@@ -179,12 +257,7 @@ export function step(g, dt) {
     u.wait = c.cooldown;
   });
 
-  g.enemies = g.enemies.filter((e) => {
-    if (e.hp > 0) return true;
-    g.gold += e.gold;
-    g.events.push('kill');
-    return false;
-  });
+  reap(g);
   g.shots = g.shots.filter((s) => (s.t -= dt) > 0);
   if (g.wall <= 0) g.state = 'lost';
 }

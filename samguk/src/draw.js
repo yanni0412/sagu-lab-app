@@ -112,7 +112,7 @@ function drawEnemy(c, e, stage) {
   }
 }
 
-export function drawGame(c, g, { dragFrom, dragAt, selected }) {
+export function drawGame(c, g, { dragFrom, dragAt, selected, popScale, time }) {
   c.fillStyle = '#5c6b3c';
   c.fillRect(0, 0, S.W, S.WALL_Y);
   c.fillStyle = '#b79a68';
@@ -144,10 +144,31 @@ export function drawGame(c, g, { dragFrom, dragAt, selected }) {
   g.grid.forEach((u, i) => {
     if (!u || i === dragFrom) return;
     const { x, y } = S.cellCenter(i);
+    const scale = popScale(i);
+    c.save();
+    c.translate(x, y);
+    c.scale(scale, scale);
+    c.translate(-x, -y);
+    if (S.isReady(u)) {
+      c.globalAlpha = 0.45 + 0.25 * Math.sin(time * 7);
+      circle(c, x, y, 34, '#ffe36b');
+      c.globalAlpha = 1;
+    }
     drawUnit(c, u, x, y - 2);
+    if (S.heroName(u)) {
+      c.fillStyle = '#000a';
+      c.fillRect(x - 26, y + 33 - 3, 52, 5);
+      c.fillStyle = S.isReady(u) ? '#ffe36b' : '#6fb6ff';
+      c.fillRect(x - 26, y + 33 - 3, 52 * u.charge, 5);
+      if (S.isReady(u)) text(c, '톡!', x + 22, y - 25, 13, '#ffe36b');
+    }
+    c.restore();
   });
 
-  for (const e of [...g.enemies].sort((a, b) => a.y - b.y)) drawEnemy(c, e, g.stage);
+  for (const e of [...g.enemies].sort((a, b) => a.y - b.y)) {
+    drawEnemy(c, e, g.stage);
+    if (e.stun > 0) text(c, '💫', e.x, e.y - e.r - 4, 15);
+  }
   for (const s of g.shots) {
     const color = { sword: '#d7ffe6', spear: '#ffd2a8', bow: '#cfe4ff' }[s.cls];
     line(c, s.x1, s.y1, s.x2, s.y2, color, s.cls === 'bow' ? 2 : 4);

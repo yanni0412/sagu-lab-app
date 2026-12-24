@@ -1,5 +1,7 @@
+import { Device } from '@apps-in-toss/web-framework';
 import * as ads from './ads.js';
 import { drawGame } from './draw.js';
+import * as fx from './fx.js';
 import * as S from './sim.js';
 
 const $ = (id) => document.getElementById(id);
@@ -37,7 +39,18 @@ let selected = null;
 // ── 소리 ──
 let audio = null;
 const lastPlayed = {};
-const SOUNDS = { summon: [440, 0.07], merge: [660, 0.16], kill: [220, 0.05], wall: [90, 0.12], boss: [130, 0.5], wave: [330, 0.2] };
+// 음 높이 목록을 순서대로 울려요
+const SOUNDS = {
+  summon: [[440], 0.07],
+  merge2: [[523, 659], 0.09],
+  merge3: [[523, 659, 784, 1047], 0.12],
+  merge4: [[523, 659, 784, 1047, 1319], 0.13],
+  skill: [[196, 294, 392, 587], 0.14],
+  kill: [[220], 0.05],
+  wall: [[90], 0.12],
+  boss: [[130, 98], 0.35],
+  wave: [[330], 0.2],
+};
 function beep(name) {
   if (save.mute || adShowing || document.hidden || !SOUNDS[name]) return;
   const now = performance.now();
@@ -46,18 +59,42 @@ function beep(name) {
   try {
     audio ??= new AudioContext();
     if (audio.state === 'suspended') audio.resume();
-    const [freq, len] = SOUNDS[name];
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.08, audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + len);
-    osc.connect(gain).connect(audio.destination);
-    osc.start();
-    osc.stop(audio.currentTime + len);
+    const [notes, len] = SOUNDS[name];
+    notes.forEach((freq, i) => {
+      const at = audio.currentTime + i * len * 0.7;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, at);
+      gain.gain.exponentialRampToValueAtTime(0.001, at + len);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(at);
+      osc.stop(at + len);
+    });
   } catch {
     /* 소리가 안 나도 게임은 계속돼요 */
+  }
+}
+function buzz(type) {
+  // 토스 앱 밖이거나 옛 버전이면 조용히 넘어가요
+  try {
+    Device.triggerHaptic({ type })?.catch(() => {});
+  } catch {
+    /* 진동 없음 */
+  }
+}
+/** 효과를 화면에 넘기기 전에 소리와 진동을 내요 */
+function feel(g) {
+  for (const e of g.fx) {
+    if (e.type === 'merge') {
+      beep(`merge${e.tier}`);
+      buzz(e.tier >= 3 ? 'success' : 'tap');
+    } else if (e.type === 'skill') {
+      buzz('confetti');
+    } else if (e.type === 'die' && e.boss) {
+      buzz('success');
+    }
   }
 }
 const quiet = () => audio?.state === 'running' && audio.suspend();
@@ -109,6 +146,7 @@ function toLobby() {
 function start(i) {
   game = S.newGame(i, save);
   result = null;
+  fx.reset();
   selected = dragFrom = null;
   adShowing = false; // 광고가 응답 없이 멈췄어도 새 판은 움직여요
   ads.load();
@@ -253,6 +291,8 @@ canvas.addEventListener('pointerup', (ev) => {
   }
   const to = cellAt(toGame(ev));
   if (dragMoved && to != null) S.drop(game, from, to);
+  // 게이지가 찬 장수를 톡 누르면 필살기 (대상이 없으면 그냥 고르기)
+  if (!dragMoved && selected == null && S.cast(game, from)) return;
   selected = !dragMoved && selected !== from ? from : null;
 });
 canvas.addEventListener('pointercancel', () => (dragFrom = null));
@@ -285,7 +325,15 @@ function loop(now) {
     if (game.state !== 'play' && !result) finishGame();
   }
   if (game) {
-    drawGame(ctx, game, { dragFrom, dragAt, selected });
+    feel(game);
+    fx.consume(game);
+    if (!adShowing) fx.update(dt);
+    const [sx, sy] = fx.shakeOffset();
+    ctx.save();
+    ctx.translate(sx, sy);
+    drawGame(ctx, game, { dragFrom, dragAt, selected, popScale: fx.popScale, time: now / 1000 });
+    fx.draw(ctx);
+    ctx.restore();
     $('gold').textContent = game.gold;
     $('summon').disabled = game.gold < S.summonCost(game) || !S.emptyCells(game).length;
     $('cost').textContent = S.summonCost(game);
@@ -293,6 +341,15 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+$('skills').replaceChildren(
+  ...Object.entries(S.SKILLS).map(([hero, k]) => {
+    const row = document.createElement('div');
+    const name = document.createElement('b');
+    name.textContent = hero;
+    row.append(name, ` ${k.desc}`);
+    return row;
+  }),
+);
 ads.setupSafeArea();
 ads.load();
 renderLobby();

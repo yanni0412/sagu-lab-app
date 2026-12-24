@@ -56,6 +56,28 @@ async function open(url) {
   await page.waitForTimeout(3500);
   await shot(page, 'battle');
 
+  // 필살기: 게이지 찬 장수 6명을 차례로 눌러 발동
+  await page.evaluate(() => {
+    const { game } = window.__samguk;
+    game.wall = 50;
+    game.grid.forEach((u) => u && (u.charge = 1));
+  });
+  for (const cell of [0, 2, 4, 5, 7, 9]) {
+    await page.evaluate(() => {
+      const { game } = window.__samguk;
+      game.enemies = [1, 2, 3].map((i) => ({ hp: 1e6, max: 1e6, speed: 0, gold: 0, dmg: 0, r: 14, kind: 'foot', x: 80 * i, y: 150 + 20 * i, wait: 0 }));
+      game.grid.forEach((u) => u && (u.wait = 99));
+    });
+    const c = await page.evaluate((i) => window.__samguk.sim.cellCenter(i), cell);
+    await page.mouse.click(...at(c));
+    await page.waitForFunction((i) => window.__samguk.game.grid[i].charge < 0.5, cell);
+    await page.waitForTimeout(150);
+    await shot(page, `skill${cell}`);
+    await page.waitForTimeout(900);
+  }
+  assert.ok(await page.evaluate(() => window.__samguk.game.wall > 50), '유비가 성벽을 고쳐요');
+  assert.ok(await page.evaluate(() => window.__adLog.includes('haptic:confetti')));
+
   // 패배 → 광고 부활 → 다시 패배하면 부활 없음
   const lose = () => page.evaluate(() => {
     const g = window.__samguk.game;

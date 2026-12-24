@@ -4,3 +4,4 @@ const off = () => {
 };
 export const Ads = { loadFullScreenAd: { isSupported: () => false }, showFullScreenAd: { isSupported: () => false } };
 export const SafeAreaInsets = { get: off, subscribe: off };
+export const Device = { triggerHaptic: async () => {} };

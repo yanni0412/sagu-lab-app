@@ -17,3 +17,4 @@ export const Ads = {
   }),
 };
 export const SafeAreaInsets = { get: () => ({ top: 47, bottom: 34, left: 0, right: 0 }), subscribe: () => () => {} };
+export const Device = { triggerHaptic: async ({ type }) => window.__adLog.push(`haptic:${type}`) };

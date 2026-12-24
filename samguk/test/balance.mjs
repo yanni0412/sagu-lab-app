@@ -6,7 +6,7 @@ function rng(seed) {
   return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 }
 
-export function play(stage, upgrades, seed, { merge = true } = {}) {
+export function play(stage, upgrades, seed, { merge = true, skills = true } = {}) {
   const g = S.newGame(stage, upgrades, rng(seed));
   let t = 0;
   while (g.state === 'play' && t < 600) {
@@ -17,9 +17,11 @@ export function play(stage, upgrades, seed, { merge = true } = {}) {
             if (S.canMerge(g.grid[a], g.grid[b])) { S.drop(g, b, a); break outer; }
       }
       S.summon(g);
+      if (skills) g.grid.forEach((_, i) => S.cast(g, i));
     }
     S.step(g, 0.1);
     g.events.length = 0;
+    g.fx.length = 0;
     t += 0.1;
   }
   return { state: g.state, t, wall: g.wall };
@@ -41,6 +43,7 @@ const table = S.STAGES.map((st, i) => ({
   noUpgrade: rate(i, 0).win,
   upgrade3: rate(i, 3).win,
   noMerge: rate(i, 0, { merge: false }).win,
+  noSkill3: rate(i, 3, { skills: false }).win,
   seconds: rate(i, 3).time,
 }));
 console.table(table);
