@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>솥의 시대</title>
+<style>
+  :root{--paper:#efe6d2;--ink:#231f1a;--line:#b9aa8b;--seal:#a8432c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Nanum Myeongjo","Noto Serif KR",serif}
+  header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:3px double var(--ink)}
+  h1{font-size:22px;margin:0 auto 0 0;letter-spacing:.15em}
+  main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:12px;padding:12px;max-width:1100px;margin:auto}
+  @media(max-width:760px){main{grid-template-columns:1fr}}
+  svg{width:100%;height:auto;border:2px solid var(--ink);background:#e6dabd}
+  .city{cursor:pointer} .city text{font-size:14px;text-anchor:middle;fill:var(--ink)}
+  section{border:1px solid var(--line);padding:10px;background:#f6efdf;margin-bottom:10px}
+  button,select,input{font:inherit;color:inherit;background:#fffaf0;border:1px solid var(--ink);padding:5px 10px;border-radius:2px}
+  button{cursor:pointer} button:hover{background:var(--ink);color:var(--paper)}
+  button:disabled{opacity:.4;cursor:default;background:#fffaf0;color:var(--ink)}
+  .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .off{display:block;padding:2px 0}
+  #log{max-height:180px;overflow:auto;font-size:13px}
+  #msg{color:var(--seal);font-weight:700;min-height:1.5em}
+</style>
+</head>
+<body>
+<header>
+  <h1>솥의 시대</h1>
+  <span id="date"></span>
+  <select id="who" aria-label="세력 선택"></select>
+  <button id="new">새 게임</button>
+  <button id="end">다음 달 ▶</button>
+</header>
+<main>
+  <div>
+    <svg id="map" viewBox="0 0 640 460" role="img" aria-label="천하 지도"></svg>
+    <p id="msg" role="status"></p>
+    <section id="log"></section>
+  </div>
+  <div id="panel"></div>
+</main>
+<script src="engine.js"></script>
+<script>
+(() => {
+  const E = Engine, $ = id => document.getElementById(id), KEY = 'sot-save-v1';
+  let s, selected, picked = new Set();
+
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 불가 환경 */ } };
+  const home = () => (s.cities.find(c => c.owner === s.player) || s.cities[0]).id;
+
+  Object.entries(E.FACTIONS).forEach(([k, f]) => $('who').add(new Option(f.name + ' 세력', k)));
+
+  function start(state) {
+    s = state || E.newGame($('who').value, Date.now());
+    $('who').value = s.player;
+    selected = home(); picked.clear(); $('msg').textContent = ''; render();
+  }
+  function act(result) {
+    $('msg').textContent = s.winner === 'win' ? '천하통일! 승리했습니다.' : s.winner === 'lose' ? '모든 성을 잃었습니다. 패배…' : result.msg;
+    render();
+  }
+
+  function drawMap() {
+    const roads = E.ROADS.map(r => {
+      const a = E.city(s, r[0]), b = E.city(s, r[1]);
+      return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#8d7c5c" stroke-width="3" stroke-dasharray="6 5"/>`;
+    }).join('');
+    const cities = s.cities.map(c => `
+      <g class="city" data-id="${c.id}" tabindex="0" role="button" aria-label="${c.name}">
+        <rect x="${c.x - 17}" y="${c.y - 17}" width="34" height="34" fill="${E.factionInfo(c.owner).color}"
+          stroke="#231f1a" stroke-width="${c.id === selected ? 6 : 2}"/>
+        <text x="${c.x}" y="${c.y + 36}">${c.name}</text>
+        <text x="${c.x}" y="${c.y + 5}" style="fill:#fff;font-size:11px">${(c.troops / 1000).toFixed(1)}k</text>
+      </g>`).join('');
+    $('map').innerHTML = roads + cities;
+  }
+
+  function panel() {
+    if (s.battle) {
+      const b = s.battle, to = E.city(s, b.to);
+      return `<section><b>${to.name} 공방전</b> (${b.round}/6합)
+        <p>아군 ${b.atk}명 · 수비 ${b.def}명 · 성벽 ${to.wall}</p>
+        <p>돌격 &gt; 화계 &gt; 견수 &gt; 돌격. 이기면 피해 1.5배.</p>
+        <div class="row">${Object.entries(E.TACTICS).map(([k, t]) => `<button data-tactic="${k}">${t.name}</button>`).join('')}
+        <button data-tactic="retreat">후퇴</button></div>
+        <p>${b.report.join('<br>')}</p></section>`;
+    }
+    const c = E.city(s, selected), mine = c.owner === s.player;
+    let html = `<section><b>${c.name}</b> — ${E.factionInfo(c.owner).name}
+      <div>병사 ${c.troops} · 훈련 ${c.training} · 성벽 ${c.wall}</div>`;
+    if (mine) html += `<div>금 ${c.gold} · 군량 ${c.food} · 개간 ${c.farm} · 상업 ${c.trade}</div>`;
+    html += '</section>';
+    if (!mine) return html + '<section>이웃한 내 성을 골라 출진하세요.</section>';
+
+    const list = E.officersIn(s, c.id, s.player);
+    html += '<section><b>장수</b> (체크해서 명령)' + (list.map(o => `
+      <label class="off"><input type="checkbox" data-off="${o.id}" ${picked.has(o.id) ? 'checked' : ''} ${o.acted ? 'disabled' : ''}>
+      ${o.name} 무${o.war} 지${o.int} 정${o.pol} 매${o.cha}${o.acted ? ' (완료)' : ''}</label>`).join('') || '<p>장수가 없습니다.</p>') + '</section>';
+
+    const cmds = [['farm', '개간 50금'], ['trade', '상업 50금'], ['wall', '성벽 50금'], ['recruit', '징병 100금'], ['train', '훈련'], ['search', '인재 찾기']];
+    html += `<section><div class="row">${cmds.map(([k, n]) => `<button data-cmd="${k}">${n}</button>`).join('')}</div></section>`;
+
+    const near = E.neighbors(s, c.id);
+    html += `<section><b>출진 / 이동</b>
+      <div class="row"><select id="target">${near.map(n => `<option value="${n.id}">${n.owner === s.player ? '이동' : '공격'}: ${n.name} (${n.troops}명)</option>`).join('')}</select>
+      <input id="troops" type="number" min="0" max="${c.troops}" value="${Math.floor(c.troops * 0.8)}" aria-label="병사 수" style="width:100px">
+      <button data-go="1">실행</button></div></section>`;
+    return html;
+  }
+
+  function render() {
+    $('date').textContent = E.date(s);
+    drawMap();
+    $('panel').innerHTML = panel();
+    $('log').innerHTML = s.log.join('<br>');
+    $('end').disabled = !!(s.battle || s.winner);
+    save();
+  }
+
+  function choose(e) {
+    const g = e.target.closest('.city');
+    if (g && !s.battle) { selected = g.dataset.id; picked.clear(); render(); }
+  }
+  $('map').addEventListener('click', choose);
+  $('map').addEventListener('keydown', e => { if (e.key === 'Enter') choose(e); });
+
+  $('panel').addEventListener('change', e => {
+    const id = e.target.dataset.off;
+    if (id === undefined) return;
+    e.target.checked ? picked.add(+id) : picked.delete(+id);
+  });
+
+  $('panel').addEventListener('click', e => {
+    const d = e.target.dataset;
+    if (d.tactic) {
+      const r = E.fight(s, d.tactic);
+      if (r.over && r.won) selected = home();
+      return act(r);
+    }
+    if (!d.cmd && !d.go) return;
+    const ids = [...picked];
+    if (!ids.length) return act({ msg: '먼저 장수를 체크하세요.' });
+    let r;
+    if (d.cmd) r = ids.map(i => E.command(s, i, d.cmd)).pop();
+    else {
+      const to = $('target').value, n = +$('troops').value;
+      if (E.city(s, to).owner === s.player) r = ids.map((i, k) => E.move(s, i, to, k ? 0 : n)).pop();
+      else r = E.attack(s, ids, to, n);
+    }
+    picked.clear();
+    act(r);
+  });
+
+  $('end').onclick = () => act(E.endTurn(s));
+  $('new').onclick = () => { if (confirm('저장된 게임을 지우고 새로 시작할까요?')) start(); };
+
+  const saved = load();
+  start(saved && saved.cities ? saved : null);
+})();
+</script>
+</body>
+</html>
