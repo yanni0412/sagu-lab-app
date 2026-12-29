@@ -90,3 +90,32 @@ for (const ways of [1, 2, 3]) {
   }
   console.log('  ', ways + '방향', pct(wins / N));
 }
+
+/* 원군: 맞닿은 아군 성(병사 2000)이 있는 성을 칠 때 */
+console.log('[원군] 공격 승률 (수비 3000, 뒤에 2000을 둔 성)');
+const AID = E.RULES.aid;
+for (const share of [0, AID]) {
+  E.RULES.aid = share;
+  const row = [1.6, 2, 2.5].map(ratio => {
+    let wins = 0;
+    for (let seed = 0; seed < N; seed++) {
+      const g = E.newGame('sol', seed);
+      const from = E.city(g, 'a'), to = E.city(g, 'b'), back = E.city(g, 'd');
+      Object.assign(from, { troops: Math.round(3000 * ratio), food: 99999, training: 50 });
+      Object.assign(to, { troops: 3000, training: 50, wall: 30, owner: 'neoul', terrain: 'plain' });
+      Object.assign(back, { troops: 2000, training: 50, owner: 'neoul', food: 99999 });
+      g.officers.forEach(o => (o.city = 'j', o.faction = null));
+      Object.assign(g.officers[0], { city: 'a', faction: 'sol', war: 70, int: 70 });
+      Object.assign(g.officers[3], { city: 'b', faction: 'neoul', war: 70, int: 70 });
+      Object.assign(g.officers[4], { city: 'd', faction: 'neoul', war: 70, int: 70 });
+      g.player = 'noeul';
+      E.attack(g, [0], 'b', from.troops);
+      let last;
+      while (g.battle) last = E.fight(g);
+      if (last.won) wins++;
+    }
+    return ratio + '배 ' + pct(wins / N);
+  });
+  console.log('  ', share ? '원군 있음' : '원군 없음', row.join('  '));
+}
+E.RULES.aid = AID;

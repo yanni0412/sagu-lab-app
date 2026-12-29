@@ -103,4 +103,38 @@ assert.strictEqual(E.city(j, 'd').troops, 500);
 E.fight(j, 'retreat');
 assert.strictEqual(E.city(j, 'c').troops, 2000);
 assert.strictEqual(E.city(j, 'd').troops, 1000);
+// 원군: 첫 합 전에 부르고, 2합 뒤 도착하고, 남은 병력은 월말에 돌아간다
+function siege() {
+  const g = E.newGame('neoul', 4);
+  Object.assign(E.city(g, 'a'), { troops: 3000, food: 9000 });
+  Object.assign(E.city(g, 'b'), { owner: 'neoul', troops: 3000, food: 9000, wall: 100 });
+  Object.assign(E.city(g, 'd'), { owner: 'neoul', troops: 2000, food: 9000 });
+  g.officers.filter(o => !o.faction).forEach(o => (o.city = 'j'));
+  g.officers[3].city = 'b';
+  g.officers[4].city = 'd';
+  g.player = 'noeul'; // 공격 명령은 검사에서 직접 내린다
+  E.city(g, 'i').owner = 'noeul';
+  assert(E.attack(g, [1], 'b', 1500).ok);
+  return g;
+}
+let g = siege();
+assert.strictEqual(g.battle.aid.length, 0, '병력이 넉넉한 AI 는 원군을 부르지 않는다');
+assert(E.callAid(g, 'd').ok);
+assert(!E.callAid(g, 'd').ok, '같은 성은 한 번');
+const sent = Math.floor(2000 * E.RULES.aid), left = 2000 - sent;
+assert.strictEqual(E.city(g, 'd').troops, left);
+assert(g.officers[4].away && g.officers[4].acted);
+E.fight(g, 'hold', 'hold');
+assert(!g.battle.aid[0].arrived);
+const before = g.battle.def;
+E.fight(g, 'hold', 'hold');
+assert(g.battle.aid[0].arrived && g.battle.def > before + sent * 0.5, '2합 뒤 도착');
+assert(!E.callAid(g, 'd').ok, '첫 합 뒤에는 부를 수 없다');
+while (g.battle) E.fight(g, g.battle.challenge ? 'refuse' : 'hold', 'hold');
+assert.strictEqual(E.city(g, 'd').troops, left, '월말 전에는 돌아오지 않는다');
+const back = g.returning[0].troops, kept = E.city(g, 'b').troops;
+assert(back > 0 && kept > 0);
+E.endMonth(g);
+assert.strictEqual(E.city(g, 'd').troops >= left + back - Math.ceil((left + back) / 8), true);
+assert(!g.officers[4].away && g.returning.length === 0);
 console.log('OK  전체 검사 통과');

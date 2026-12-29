@@ -45,8 +45,9 @@
   const CITY_TERRAIN = { a: 'mountain', b: 'river', c: 'plain', d: 'river', e: 'river',
     f: 'mountain', g: 'plain', h: 'mountain', i: 'plain', j: 'mountain' };
 
-  // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스
-  const RULES = { lethal: 0.245, edge: 1.8, read: 0.7, flank: 0.05 };
+  // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스, 원군으로 나가는 병력 비율
+  const RULES = { lethal: 0.245, edge: 1.8, read: 0.7, flank: 0.05, aid: 0.3 };
+  const AID_ARRIVES = 2; // 원군은 이 합이 끝난 뒤 도착한다
 
   /* 전장이 좁아 큰 군대는 한 번에 다 싸우지 못한다: 많은 쪽은 병력비의 제곱근만큼만 유리 */
   const engaged = (own, foe) => Math.sqrt(own * Math.min(own, foe));
@@ -59,7 +60,7 @@
   }
 
   function newGame(player, seed) {
-    const s = { seed: seed | 0, turn: 0, player: player || 'sol', log: [], battle: null, winner: null, queue: [] };
+    const s = { seed: seed | 0, turn: 0, player: player || 'sol', log: [], battle: null, winner: null, queue: [], returning: [] };
     s.cities = CITY_DATA.map(([id, name, x, y, owner]) => ({
       id, name, x, y, owner, terrain: CITY_TERRAIN[id],
       gold: owner ? 500 : 100, food: owner ? 3000 : 800,
@@ -204,10 +205,80 @@
       side: from.owner === s.player ? 'atk' : defender === s.player ? 'def' : null, // 사람이 지휘하는 쪽
       atk: total, atkTraining: training, def: to.troops, round: 0, report: [],
       duelUsed: false, challenge: false, hurt: [], plan: null, intel: false, used: [],
+      aid: [], defBase: to.troops, defTraining: to.training,
     };
     say(s, `${factionInfo(from.owner).name}군이 ${to.name}(으)로 진격!${parts.length > 1 ? ` (${parts.length}방향 합동)` : ''}`);
+    if (s.battle.side !== 'def') aiAid(s); // 사람이 수비하면 직접 부른다
     prepareRound(s);
     return { ok: true, msg: '전투 시작' };
+  }
+
+  /* 원군을 보낼 수 있는 성: 공격받은 성과 맞닿은 아군 성 중, 남은 장수와 병력이 있는 곳 */
+  function aidCities(s) {
+    const b = s.battle;
+    if (!b || !b.defender || b.round > 0 || !RULES.aid) return [];
+    return neighbors(s, b.to).filter(c => c.owner === b.defender && Math.floor(c.troops * RULES.aid) >= 100 &&
+      officersIn(s, c.id, b.defender).some(o => !o.away) && !(b.aid || []).some(a => a.city === c.id));
+  }
+
+  const aidOfficer = (s, cityId) =>
+    officersIn(s, cityId, s.battle.defender).filter(o => !o.away).sort((a, b) => b.war - a.war)[0];
+
+  function callAid(s, cityId) {
+    const c = aidCities(s).find(x => x.id === cityId);
+    if (!c) return fail('지금은 그 성에서 원군을 부를 수 없습니다.');
+    const b = s.battle, o = aidOfficer(s, c.id), troops = Math.floor(c.troops * RULES.aid);
+    c.troops -= troops;
+    c.food -= Math.min(c.food, Math.floor(troops / 2));
+    o.away = o.acted = true;
+    (b.aid = b.aid || []).push({ city: c.id, officer: o.id, troops, training: c.training, arrived: false });
+    const msg = `${c.name}의 ${o.name}이(가) 병사 ${troops}명을 이끌고 옵니다. (${AID_ARRIVES}합 뒤 도착)`;
+    b.report.unshift(msg);
+    return { ok: true, msg };
+  }
+
+  /* AI 수비: 병력(성벽 포함)이 공격군보다 적으면 채워질 때까지 부른다 */
+  function aiAid(s) {
+    const b = s.battle, to = city_(s, b.to);
+    let have = b.def * (1 + to.wall / 120);
+    for (const c of aidCities(s).sort((x, y) => y.troops - x.troops)) {
+      if (have >= b.atk) break;
+      if (c.troops < 1000) continue;
+      have += Math.floor(c.troops * RULES.aid);
+      callAid(s, c.id);
+    }
+  }
+
+  function arriveAid(s) {
+    const b = s.battle;
+    for (const a of b.aid || []) {
+      if (a.arrived || b.round < AID_ARRIVES) continue;
+      a.arrived = true;
+      b.defTraining = Math.round((b.defTraining * b.def + a.training * a.troops) / (b.def + a.troops));
+      b.def += a.troops;
+      city_(s, b.to).troops = b.def;
+      b.report.unshift(`🚩 원군 도착: ${s.officers[a.officer].name}, 병사 ${a.troops}명`);
+    }
+  }
+
+  /* 전투가 끝날 때 원군 몫을 떼어 귀환 길에 올린다 (월말에 도착) */
+  function releaseAid(s) {
+    const b = s.battle, aid = b.aid || [];
+    const came = aid.filter(a => a.arrived).reduce((n, a) => n + a.troops, 0);
+    let share = came ? Math.floor(b.def * came / (b.defBase + came)) : 0;
+    b.def -= share;
+    city_(s, b.to).troops = b.def;
+    let left = came;
+    for (const a of aid) {
+      let n = a.troops;
+      if (a.arrived) {
+        n = Math.floor(share * a.troops / left);
+        share -= n;
+        left -= a.troops;
+      }
+      if (n > 0) (s.returning = s.returning || []).push({ city: a.city, faction: b.defender, troops: n });
+    }
+    b.aid = [];
   }
 
   /* 살아남은 공격군을 출발한 성으로, 보낸 비율대로 돌려보낸다 */
@@ -226,7 +297,9 @@
   const counter = t => Object.keys(TACTICS).find(k => TACTICS[k].beats === t);
   const fighters = (s, side) => {
     const b = s.battle;
-    const all = side === 'atk' ? b.officers.map(i => s.officers[i]) : officersIn(s, b.to, b.defender);
+    const all = side === 'atk' ? b.officers.map(i => s.officers[i])
+      : officersIn(s, b.to, b.defender).filter(o => !o.away)
+        .concat((b.aid || []).filter(a => a.arrived).map(a => s.officers[a.officer]));
     return all.filter(o => !b.hurt.includes(o.id));
   };
   const stat = (officers, k) => officers.reduce((m, o) => Math.max(m, o[k]), 20);
@@ -357,7 +430,7 @@
     const edge = (x, y) => (TACTICS[x].beats === y ? RULES.edge : 1);
     const luck = () => 0.85 + rand(s) * 0.3;
     const flank = RULES.flank * ((b.parts ? b.parts.length : 1) - 1);
-    const force = x => engaged(b[x], b[other(x)]) * (0.5 + (x === 'atk' ? b.atkTraining : to.training) / 200) * strength(fighters(s, x), plan[x], terrain);
+    const force = x => engaged(b[x], b[other(x)]) * (0.5 + (x === 'atk' ? b.atkTraining : b.defTraining ?? to.training) / 200) * strength(fighters(s, x), plan[x], terrain);
     const crossing = terrain === 'river' && b.round === 0 ? 0.8 : 1;
     const atkHit = force('atk') * edge(plan.atk, plan.def) * luck() * RULES.lethal * crossing * (1 + flank) / (1 + to.wall / 120);
     const defHit = force('def') * edge(plan.def, plan.atk) * luck() * RULES.lethal * (1 - flank);
@@ -369,7 +442,10 @@
     b.round++;
     b.report.unshift(`${b.round}합: 공격 ${TACTICS[plan.atk].name} vs 수비 ${TACTICS[plan.def].name} — 공격 -${lossAtk}, 수비 -${lossDef}`);
     const result = settle(s);
-    if (s.battle) prepareRound(s);
+    if (s.battle) {
+      arriveAid(s);
+      prepareRound(s);
+    }
     return result;
   }
 
@@ -378,6 +454,7 @@
     if (side === 'atk') return endBattle(s, false, '후퇴');
     if (!neighbors(s, b.to).some(c => c.owner === b.defender)) return fail('물러날 아군 성이 없습니다!');
     const refuge = neighbors(s, b.to).find(c => c.owner === b.defender);
+    releaseAid(s);
     refuge.training = Math.round((refuge.training * refuge.troops + city_(s, b.to).training * b.def) / (refuge.troops + b.def || 1));
     refuge.troops += b.def;
     b.def = 0;
@@ -387,6 +464,7 @@
   function endBattle(s, won, why) {
     const b = s.battle;
     const to = city_(s, b.to);
+    releaseAid(s);
     s.battle = null;
     if (!won) {
       goHome(s, b);
@@ -460,9 +538,16 @@
   }
 
   function endMonth(s) {
+    for (const r of s.returning || []) { // 원군 귀환. 돌아갈 성을 잃었으면 다른 아군 성으로
+      const home = city_(s, r.city);
+      const c = home.owner === r.faction ? home
+        : neighbors(s, r.city).find(n => n.owner === r.faction) || s.cities.find(n => n.owner === r.faction);
+      if (c) c.troops += r.troops;
+    }
+    s.returning = [];
     economy(s);
     s.turn++;
-    s.officers.forEach(o => (o.acted = false));
+    s.officers.forEach(o => (o.acted = o.away = false));
   }
 
   const cityTasks = (s, f) => s.cities.filter(c => c.owner === f).map(c => ({ f, id: c.id, fought: false }));
@@ -519,7 +604,7 @@
   function endTurn(s) {
     if (s.winner || s.battle) return fail('지금은 다음 달로 갈 수 없습니다.');
     const foes = Object.keys(FACTIONS).filter(f => f !== s.player);
-    s.officers.filter(o => foes.includes(o.faction)).forEach(o => (o.acted = false));
+    s.officers.filter(o => foes.includes(o.faction)).forEach(o => (o.acted = !!o.away));
     if (s.turn % 2) foes.reverse(); // 선공이 한 세력에 고정되지 않게
     s.queue = foes.flatMap(f => cityTasks(s, f));
     return runQueue(s);
@@ -535,6 +620,6 @@
     return r;
   }
 
-  return { FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });
