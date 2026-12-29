@@ -36,6 +36,18 @@
     hold:   { name: '견수', beats: 'charge' },
   };
 
+  // 지형별 전술 위력 (공격·수비 모두에 적용)
+  const TERRAINS = {
+    plain:    { name: '평야', mod: { charge: 1.25 }, hint: '돌격 +25%' },
+    mountain: { name: '산지', mod: { charge: 0.8, fire: 1.1, hold: 1.25 }, hint: '견수 +25%, 화계 +10%, 돌격 -20%' },
+    river:    { name: '강변', mod: { fire: 0.75, hold: 1.1 }, hint: '견수 +10%, 화계 -25%, 공격군은 첫 합 도하 -20%' },
+  };
+  const CITY_TERRAIN = { a: 'mountain', b: 'river', c: 'plain', d: 'river', e: 'river',
+    f: 'mountain', g: 'plain', h: 'mountain', i: 'plain', j: 'mountain' };
+
+  // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률
+  const RULES = { lethal: 0.13, edge: 1.8, read: 0.7 };
+
   function rand(s) { // 저장 가능한 난수 (mulberry32)
     s.seed = (s.seed + 0x6D2B79F5) | 0;
     let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
@@ -44,9 +56,9 @@
   }
 
   function newGame(player, seed) {
-    const s = { seed: seed | 0, turn: 0, player: player || 'sol', log: [], battle: null, winner: null };
+    const s = { seed: seed | 0, turn: 0, player: player || 'sol', log: [], battle: null, winner: null, queue: [] };
     s.cities = CITY_DATA.map(([id, name, x, y, owner]) => ({
-      id, name, x, y, owner,
+      id, name, x, y, owner, terrain: CITY_TERRAIN[id],
       gold: owner ? 500 : 100, food: owner ? 3000 : 800,
       troops: owner ? 2500 : 900, training: owner ? 50 : 30,
       farm: 40, trade: 40, wall: owner ? 40 : 20,
@@ -159,46 +171,177 @@
     from.troops -= troops;
     from.food -= supply;
     off.forEach(o => (o.acted = true));
+    const defender = to.owner;
     s.battle = {
-      from: from.id, to: to.id, attacker: from.owner, defender: to.owner, officers: ids,
+      from: from.id, to: to.id, attacker: from.owner, defender, officers: ids,
+      side: from.owner === s.player ? 'atk' : defender === s.player ? 'def' : null, // 사람이 지휘하는 쪽
       atk: troops, atkTraining: from.training, def: to.troops, round: 0, report: [],
+      duelUsed: false, challenge: false, hurt: [], plan: null, intel: false, used: [],
     };
     say(s, `${factionInfo(from.owner).name}군이 ${to.name}(으)로 진격!`);
+    prepareRound(s);
     return { ok: true, msg: '전투 시작' };
   }
 
-  function power(officers, troops, training, tactic) {
-    const best = k => officers.reduce((m, o) => Math.max(m, o[k]), 20);
-    const skill = tactic === 'fire' ? best('int') : tactic === 'hold' ? (best('int') + best('war')) / 2 : best('war');
-    return troops * (0.5 + training / 200) * (0.6 + skill / 125);
+  const other = side => (side === 'atk' ? 'def' : 'atk');
+  const counter = t => Object.keys(TACTICS).find(k => TACTICS[k].beats === t);
+  const fighters = (s, side) => {
+    const b = s.battle;
+    const all = side === 'atk' ? b.officers.map(i => s.officers[i]) : officersIn(s, b.to, b.defender);
+    return all.filter(o => !b.hurt.includes(o.id));
+  };
+  const stat = (officers, k) => officers.reduce((m, o) => Math.max(m, o[k]), 20);
+  const champion = (s, side) => fighters(s, side).sort((a, b) => b.war - a.war)[0] || null;
+
+  /* side 가 상대의 이번 합 전술을 알아챌 확률 (지력 차이와 내 지력) */
+  function peekChance(s, side) {
+    const mine = stat(fighters(s, side), 'int'), theirs = stat(fighters(s, other(side)), 'int');
+    return Math.max(0, Math.min(0.6, 0.1 + (mine - theirs) / 150 + (mine - 60) / 150));
   }
 
-  /* 한 합. retreat 또는 전술 key. 결과가 나면 s.battle 은 null */
-  function fight(s, tactic, defTactic) {
+  function tacticSkill(officers, t) {
+    const war = stat(officers, 'war'), int = stat(officers, 'int');
+    return t === 'fire' ? int : t === 'hold' ? (int + war) / 2 : war;
+  }
+  const strength = (officers, t, terrain) => (0.6 + tacticSkill(officers, t) / 125) * (TERRAINS[terrain].mod[t] || 1);
+
+  /* 자기 장수와 지형에 맞는 전술을 더 자주 고른다 */
+  function pickTactic(s, side) {
+    const terrain = city_(s, s.battle.to).terrain, off = fighters(s, side);
+    const keys = Object.keys(TACTICS), w = keys.map(k => strength(off, k, terrain) ** 3);
+    let r = rand(s) * w.reduce((a, b) => a + b, 0);
+    return keys.find((k, i) => (r -= w[i]) <= 0) || keys[0];
+  }
+
+  /* 합이 시작될 때 양쪽 계획을 미리 정해 저장한다 (새로고침해도 바뀌지 않음) */
+  function prepareRound(s) {
+    const b = s.battle;
+    b.plan = { atk: pickTactic(s, 'atk'), def: pickTactic(s, 'def') };
+    const [last, before] = b.used; // 사람이 같은 전술을 거듭 쓰면 적이 읽는다
+    if (b.side && last && last === before && rand(s) < RULES.read) b.plan[other(b.side)] = counter(last);
+    b.intel = !!b.side && rand(s) < peekChance(s, b.side);
+    if (b.side && !b.duelUsed && !b.challenge) { // 적의 일기토 신청
+      const mine = champion(s, b.side), foe = champion(s, other(b.side));
+      if (mine && foe && foe.war >= mine.war + 5 && rand(s) < 0.35) b.challenge = true;
+    }
+  }
+
+  function loseTroops(s, side, ratio) {
+    const b = s.battle, n = Math.round(b[side] * ratio);
+    b[side] -= n;
+    if (side === 'def') city_(s, b.to).troops = b.def;
+    return n;
+  }
+
+  /* 일기토: 3번 겨뤄 2번 이기면 승. 진 장수는 부상, 그 군대는 병사 20% 이탈 */
+  function duel(s, challenger) {
+    const b = s.battle, foeSide = other(challenger);
+    const me = champion(s, challenger), foe = champion(s, foeSide);
+    b.duelUsed = true;
+    b.challenge = false;
+    let wins = 0, losses = 0;
+    while (wins < 2 && losses < 2) {
+      if (me.war + rand(s) * 35 >= foe.war + rand(s) * 35) wins++;
+      else losses++;
+    }
+    const [winner, loser, loserSide] = wins > losses ? [me, foe, foeSide] : [foe, me, challenger];
+    b.hurt.push(loser.id);
+    const n = loseTroops(s, loserSide, 0.2);
+    b.report.unshift(`⚔ 일기토 ${me.name} 대 ${foe.name} — ${winner.name} 승! (${wins}:${losses}) ${loser.name} 부상, 병사 ${n}명 이탈`);
+  }
+
+  /* 상대가 일기토를 신청받음: 너무 약하면 피하고 병사 5% 이탈 */
+  function challengeFoe(s, challenger) {
+    const b = s.battle, me = champion(s, challenger), foe = champion(s, other(challenger));
+    if (foe.war >= me.war - 8 || rand(s) < 0.15) return duel(s, challenger);
+    b.duelUsed = true;
+    const n = loseTroops(s, other(challenger), 0.05);
+    b.report.unshift(`${foe.name}이(가) 일기토를 피했습니다. 적 병사 ${n}명 이탈`);
+  }
+
+  const settle = s => {
+    const b = s.battle;
+    if (b.def < 50) return endBattle(s, true, '성 함락');
+    if (b.atk < 50) return endBattle(s, false, '전멸');
+    if (b.round >= 6) return endBattle(s, false, '6합을 버텨냄');
+    return { ok: true, msg: b.report[0] };
+  };
+
+  /* 전투 한 걸음.
+     action: 전술 key | 'retreat' | 'duel'(신청) | 'accept' | 'refuse' | 없음(양쪽 모두 자동)
+     foeTactic 은 검사용으로 상대 전술을 고정할 때만 쓴다. */
+  function fight(s, action, foeTactic) {
     const b = s.battle;
     if (!b) return fail('전투가 없습니다.');
-    if (tactic === 'retreat') return endBattle(s, false, '후퇴');
-    if (!TACTICS[tactic]) return fail('알 수 없는 전술입니다.');
-    const keys = Object.keys(TACTICS);
-    defTactic = defTactic || keys[Math.floor(rand(s) * 3)];
-    const to = city_(s, b.to);
-    const atkOff = b.officers.map(i => s.officers[i]);
-    const defOff = officersIn(s, b.to, b.defender);
-    const edge = (x, y) => (TACTICS[x].beats === y ? 1.5 : 1);
+    const auto = !action;
+    const side = auto ? null : b.side || 'atk';
+
+    if (auto) {
+      if (b.challenge) b.challenge = false; // 자동 전투에서는 아래 규칙으로 처리
+      const a = champion(s, 'atk'), d = champion(s, 'def');
+      if (!b.duelUsed && b.round === 0 && a && d && Math.abs(a.war - d.war) >= 5 && rand(s) < 0.5) {
+        challengeFoe(s, a.war > d.war ? 'atk' : 'def');
+        if (b.def < 50 || b.atk < 50) return settle(s);
+      }
+    } else if (b.challenge) {
+      if (action === 'accept') { duel(s, other(side)); }
+      else if (action === 'refuse') {
+        b.challenge = false;
+        b.duelUsed = true;
+        const n = loseTroops(s, side, 0.05);
+        b.report.unshift(`일기토를 거절했습니다. 아군 병사 ${n}명 이탈`);
+      } else if (action !== 'retreat') return fail('먼저 일기토에 답해야 합니다.');
+      if (action !== 'retreat') return settle(s);
+    }
+
+    if (action === 'duel') {
+      if (b.duelUsed) return fail('일기토는 전투당 한 번입니다.');
+      if (!champion(s, side) || !champion(s, other(side))) return fail('일기토를 할 장수가 없습니다.');
+      challengeFoe(s, side);
+      return settle(s);
+    }
+    if (action === 'retreat') return retreat(s, side);
+    if (!auto && !TACTICS[action]) return fail('알 수 없는 전술입니다.');
+
+    const plan = { atk: b.plan.atk, def: b.plan.def };
+    if (auto) { // 먼저 알아챌 기회는 번갈아가며
+      const order = rand(s) < 0.5 ? ['atk', 'def'] : ['def', 'atk'];
+      const seer = order.find(x => rand(s) < peekChance(s, x));
+      if (seer) plan[seer] = counter(plan[other(seer)]);
+    } else {
+      plan[side] = action;
+      b.used.unshift(action);
+      if (foeTactic) plan[other(side)] = foeTactic;
+    }
+
+    const to = city_(s, b.to), terrain = to.terrain;
+    const edge = (x, y) => (TACTICS[x].beats === y ? RULES.edge : 1);
     const luck = () => 0.85 + rand(s) * 0.3;
-    const atkHit = power(atkOff, b.atk, b.atkTraining, tactic) * edge(tactic, defTactic) * luck() * 0.22 / (1 + to.wall / 120);
-    const defHit = power(defOff, b.def, to.training, defTactic) * edge(defTactic, tactic) * luck() * 0.22;
+    const force = x => b[x] * (0.5 + (x === 'atk' ? b.atkTraining : to.training) / 200) * strength(fighters(s, x), plan[x], terrain);
+    const crossing = terrain === 'river' && b.round === 0 ? 0.8 : 1;
+    const atkHit = force('atk') * edge(plan.atk, plan.def) * luck() * RULES.lethal * crossing / (1 + to.wall / 120);
+    const defHit = force('def') * edge(plan.def, plan.atk) * luck() * RULES.lethal;
     const lossDef = Math.min(b.def, Math.round(atkHit));
     const lossAtk = Math.min(b.atk, Math.round(defHit));
     b.def -= lossDef;
     b.atk -= lossAtk;
     to.troops = b.def;
     b.round++;
-    b.report.unshift(`${b.round}합: 아군 ${TACTICS[tactic].name} vs 수비 ${TACTICS[defTactic].name} — 아군 -${lossAtk}, 수비 -${lossDef}`);
-    if (b.def < 50) return endBattle(s, true, '성 함락');
-    if (b.atk < 50) return endBattle(s, false, '전멸');
-    if (b.round >= 6) return endBattle(s, false, '6합 안에 함락 실패');
-    return { ok: true, msg: b.report[0] };
+    b.report.unshift(`${b.round}합: 공격 ${TACTICS[plan.atk].name} vs 수비 ${TACTICS[plan.def].name} — 공격 -${lossAtk}, 수비 -${lossDef}`);
+    const result = settle(s);
+    if (s.battle) prepareRound(s);
+    return result;
+  }
+
+  function retreat(s, side) {
+    const b = s.battle;
+    if (side === 'atk') return endBattle(s, false, '후퇴');
+    if (!neighbors(s, b.to).some(c => c.owner === b.defender)) return fail('물러날 아군 성이 없습니다!');
+    const refuge = neighbors(s, b.to).find(c => c.owner === b.defender);
+    refuge.training = Math.round((refuge.training * refuge.troops + city_(s, b.to).training * b.def) / (refuge.troops + b.def || 1));
+    refuge.troops += b.def;
+    b.def = 0;
+    return endBattle(s, true, '성을 비움');
   }
 
   function endBattle(s, won, why) {
@@ -207,14 +350,15 @@
     s.battle = null;
     if (!won) {
       from.troops += b.atk;
-      say(s, `${to.name} 공격 실패 (${why}).`);
-      return { ok: true, msg: `공격 실패: ${why}`, over: true, won: false };
+      say(s, `${to.name} 전투: 수비 성공 (${why}).`);
+      return { ok: true, msg: b.side === 'def' ? `${to.name}을(를) 지켜냈습니다!` : `공격 실패: ${why}`, over: true, won: false };
     }
-    for (const o of officersIn(s, to.id, b.defender)) {
-      if (!b.defender) continue;
+    if (b.defender) {
       const refuge = neighbors(s, to.id).find(c => c.owner === b.defender);
-      if (refuge) o.city = refuge.id;
-      else o.faction = null; // 갈 곳이 없으면 재야
+      for (const o of officersIn(s, to.id, b.defender)) {
+        if (refuge) o.city = refuge.id;
+        else o.faction = null; // 갈 곳이 없으면 재야
+      }
     }
     to.owner = b.attacker;
     to.troops = b.atk;
@@ -223,7 +367,7 @@
     b.officers.forEach(i => (s.officers[i].city = to.id));
     say(s, `${factionInfo(b.attacker).name}군이 ${to.name} 점령!`);
     checkWinner(s);
-    return { ok: true, msg: `${to.name} 점령!`, over: true, won: true };
+    return { ok: true, msg: b.side === 'def' ? `${to.name}을(를) 빼앗겼습니다.` : `${to.name} 점령!`, over: true, won: true };
   }
 
   function checkWinner(s) {
@@ -231,36 +375,75 @@
     else if (s.cities.every(c => c.owner === s.player)) s.winner = 'win';
   }
 
-  /* AI 한 세력의 한 달 */
-  function aiTurn(s, f) {
-    const mine = s.cities.filter(c => c.owner === f);
-    for (const c of mine) {
-      if (s.winner) return;
-      const ready = () => officersIn(s, c.id, f).filter(o => !o.acted);
-      const targets = neighbors(s, c.id).filter(n => n.owner !== f);
-      if (targets.length) {
-        const t = targets.sort((a, b) => a.troops * (1 + a.wall / 120) - b.troops * (1 + b.wall / 120))[0];
-        const send = Math.floor(c.troops * 0.85);
-        if (ready().length && send > t.troops * (1 + t.wall / 120) * (c.troops >= 7000 ? 0.75 : 1.35) && c.food >= send) {
-          const r = attack(s, ready().sort((a, b) => b.war - a.war).slice(0, 2).map(o => o.id), t.id, send);
-          while (r.ok && s.battle) fight(s, Object.keys(TACTICS)[Math.floor(rand(s) * 3)]);
+  /* AI 성 하나의 출진. 전투가 생기면 true */
+  function aiAttack(s, f, c) {
+    const ready = officersIn(s, c.id, f).filter(o => !o.acted);
+    const targets = neighbors(s, c.id).filter(n => n.owner !== f);
+    if (!targets.length || !ready.length) return false;
+    const t = targets.sort((a, b) => a.troops * (1 + a.wall / 120) - b.troops * (1 + b.wall / 120))[0];
+    const send = Math.floor(c.troops * 0.85);
+    if (!(send > t.troops * (1 + t.wall / 120) * (c.troops >= 7000 ? 0.75 : 1.35) && c.food >= send)) return false;
+    return attack(s, ready.sort((a, b) => b.war - a.war).slice(0, 2).map(o => o.id), t.id, send).ok;
+  }
+
+  /* AI 성 하나의 이동과 내정 */
+  function aiDomestic(s, f, c) {
+    const ready = () => officersIn(s, c.id, f).filter(o => !o.acted);
+    if (!neighbors(s, c.id).some(n => n.owner !== f)) { // 후방 병력과 장수는 전선 쪽으로
+      const front = neighbors(s, c.id).find(n => neighbors(s, n.id).some(m => m.owner !== f));
+      const o = ready()[0];
+      const next = front || neighbors(s, c.id).find(n => n.owner === f && officersIn(s, n.id, f).length === 0);
+      if (next && o && (officersIn(s, c.id, f).length > 1 || !officersIn(s, next.id, f).length))
+        move(s, o.id, next.id, c.troops - 400);
+    }
+    for (const o of ready()) {
+      const free = officersIn(s, c.id, null).length;
+      const type = free && rand(s) < 0.5 ? 'search'
+        : c.gold >= 100 && c.troops < 9000 && c.food > c.troops ? 'recruit'
+        : c.training < 80 ? 'train'
+        : c.farm < 100 ? 'farm' : 'trade';
+      if (!command(s, o.id, type).ok) command(s, o.id, 'train');
+    }
+  }
+
+  function endMonth(s) {
+    economy(s);
+    s.turn++;
+    s.officers.forEach(o => (o.acted = false));
+  }
+
+  const cityTasks = (s, f) => s.cities.filter(c => c.owner === f).map(c => ({ f, id: c.id, fought: false }));
+
+  /* 대기열을 처리한다. 플레이어가 공격받으면 멈춘다. */
+  function runQueue(s) {
+    while (s.queue.length && !s.winner) {
+      const task = s.queue[0], c = city_(s, task.id);
+      if (c.owner !== task.f) { s.queue.shift(); continue; }
+      if (!task.fought) {
+        task.fought = true;
+        if (aiAttack(s, task.f, c)) {
+          if (s.battle.side === 'def') return { ok: true, msg: `적군이 ${city_(s, s.battle.to).name}에 쳐들어왔습니다! 방어를 지휘하세요.` };
+          while (s.battle) fight(s);
         }
-      } else {
-        // 후방 병력과 장수는 전선 쪽으로
-        const front = neighbors(s, c.id).find(n => neighbors(s, n.id).some(m => m.owner !== f));
-        const o = ready()[0];
-        const next = front || neighbors(s, c.id).find(n => n.owner === f && officersIn(s, n.id, f).length === 0);
-        if (next && o && (officersIn(s, c.id, f).length > 1 || !officersIn(s, next.id, f).length))
-          move(s, o.id, next.id, c.troops - 400);
+        continue;
       }
-      for (const o of ready()) {
-        const free = officersIn(s, c.id, null).length;
-        const type = free && rand(s) < 0.5 ? 'search'
-          : c.gold >= 100 && c.troops < 9000 && c.food > c.troops ? 'recruit'
-          : c.training < 80 ? 'train'
-          : c.farm < 100 ? 'farm' : 'trade';
-        if (!command(s, o.id, type).ok) command(s, o.id, 'train');
-      }
+      s.queue.shift();
+      aiDomestic(s, task.f, c);
+    }
+    s.queue = [];
+    if (s.winner) return { ok: true, msg: '' };
+    endMonth(s);
+    checkWinner(s);
+    return { ok: true, msg: `${date(s)}이 되었습니다.` };
+  }
+
+  /* AI 한 세력의 한 달을 통째로 자동 진행 (검사·자동 대전용) */
+  function aiTurn(s, f) {
+    for (const c of s.cities.filter(c => c.owner === f)) {
+      if (s.winner) return;
+      if (c.owner !== f) continue;
+      if (aiAttack(s, f, c)) while (s.battle) fight(s);
+      aiDomestic(s, f, c);
     }
   }
 
@@ -282,18 +465,23 @@
 
   function endTurn(s) {
     if (s.winner || s.battle) return fail('지금은 다음 달로 갈 수 없습니다.');
-    for (const f of Object.keys(FACTIONS)) {
-      if (f === s.player) continue;
-      s.officers.filter(o => o.faction === f).forEach(o => (o.acted = false));
-      aiTurn(s, f);
-    }
-    economy(s);
-    s.turn++;
-    s.officers.forEach(o => (o.acted = false));
-    checkWinner(s);
-    return { ok: true, msg: `${date(s)}이 되었습니다.` };
+    const foes = Object.keys(FACTIONS).filter(f => f !== s.player);
+    s.officers.filter(o => foes.includes(o.faction)).forEach(o => (o.acted = false));
+    if (s.turn % 2) foes.reverse(); // 선공이 한 세력에 고정되지 않게
+    s.queue = foes.flatMap(f => cityTasks(s, f));
+    return runQueue(s);
   }
 
-  return { FACTIONS, ROADS, TACTICS, newGame, command, move, attack, fight, endTurn, aiTurn,
+  /* 화면용: 전투 한 걸음 뒤, 방어전이 끝났으면 남은 턴을 이어서 진행 */
+  function play(s, action) {
+    const r = fight(s, action);
+    if (r.over && s.queue.length) {
+      const next = runQueue(s);
+      return { ...r, msg: `${r.msg} ${next.msg}`.trim() };
+    }
+    return r;
+  }
+
+  return { FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, factionInfo, date, city: city_ };
 });

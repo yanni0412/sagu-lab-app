@@ -21,6 +21,9 @@
   .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
   .off{display:block;padding:2px 0}
   #log{max-height:180px;overflow:auto;font-size:13px}
+  .alert{border:3px solid var(--seal)}
+  .intel{color:var(--seal);font-weight:700}
+  main.fighting #panel{order:-1}
   #msg{color:var(--seal);font-weight:700;min-height:1.5em}
 </style>
 </head>
@@ -43,7 +46,7 @@
 <script src="engine.js"></script>
 <script>
 (() => {
-  const E = Engine, $ = id => document.getElementById(id), KEY = 'sot-save-v1';
+  const E = Engine, $ = id => document.getElementById(id), KEY = 'sot-save-v2';
   let s, selected, picked = new Set();
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
@@ -73,23 +76,41 @@
           stroke="#231f1a" stroke-width="${c.id === selected ? 6 : 2}"/>
         <text x="${c.x}" y="${c.y + 36}">${c.name}</text>
         <text x="${c.x}" y="${c.y + 5}" style="fill:#fff;font-size:11px">${(c.troops / 1000).toFixed(1)}k</text>
+        <text x="${c.x + 24}" y="${c.y - 12}" aria-hidden="true">${{ plain: '🌾', mountain: '⛰', river: '🌊' }[c.terrain]}</text>
       </g>`).join('');
     $('map').innerHTML = roads + cities;
   }
 
-  function panel() {
-    if (s.battle) {
-      const b = s.battle, to = E.city(s, b.to);
-      return `<section><b>${to.name} 공방전</b> (${b.round}/6합)
-        <p>아군 ${b.atk}명 · 수비 ${b.def}명 · 성벽 ${to.wall}</p>
-        <p>돌격 &gt; 화계 &gt; 견수 &gt; 돌격. 이기면 피해 1.5배.</p>
-        <div class="row">${Object.entries(E.TACTICS).map(([k, t]) => `<button data-tactic="${k}">${t.name}</button>`).join('')}
-        <button data-tactic="retreat">후퇴</button></div>
-        <p>${b.report.join('<br>')}</p></section>`;
+  function battlePanel() {
+    const b = s.battle, to = E.city(s, b.to), t = E.TERRAINS[to.terrain];
+    const side = b.side, foeSide = side === 'atk' ? 'def' : 'atk';
+    const me = E.champion(s, side), foe = E.champion(s, foeSide);
+    const chance = Math.round(E.peekChance(s, side) * 100);
+    const who = o => (o ? `${o.name} (무${o.war} 지${o.int})` : '장수 없음');
+    let actions;
+    if (b.challenge) {
+      actions = `<p class="intel">${foe.name}(무${foe.war})이 일기토를 신청했습니다! 상대: ${who(me)}</p>
+        <div class="row"><button data-act="accept">받아들인다</button><button data-act="refuse">거절 (병사 5% 이탈)</button>
+        <button data-act="retreat">후퇴</button></div>`;
+    } else {
+      actions = `<div class="row">${Object.entries(E.TACTICS).map(([k, v]) => `<button data-act="${k}">${v.name}</button>`).join('')}
+        <button data-act="duel" ${b.duelUsed || !me || !foe ? 'disabled' : ''}>일기토</button>
+        <button data-act="retreat">${side === 'def' ? '성 버리고 후퇴' : '후퇴'}</button></div>`;
     }
+    return `<section class="alert"><b>${to.name} ${side === 'def' ? '방어전' : '공략전'}</b> (${b.round}/6합)
+      <p>${t.name} — ${t.hint}</p>
+      <p>아군 ${b[side]}명 · 적군 ${b[foeSide]}명 · 성벽 ${to.wall}<br>아군 ${who(me)}<br>적군 ${who(foe)}</p>
+      <p class="intel">${b.intel ? `첩보 성공: 적은 「${E.TACTICS[b.plan[foeSide]].name}」 준비 중!` : `첩보 실패: 적의 속셈을 알 수 없습니다. (성공률 ${chance}%)`}</p>
+      <p>돌격 &gt; 화계 &gt; 견수 &gt; 돌격. 이기면 피해 ${E.RULES.edge}배.</p>
+      ${actions}
+      <p>${b.report.join('<br>')}</p></section>`;
+  }
+
+  function panel() {
+    if (s.battle) return battlePanel();
     const c = E.city(s, selected), mine = c.owner === s.player;
     let html = `<section><b>${c.name}</b> — ${E.factionInfo(c.owner).name}
-      <div>병사 ${c.troops} · 훈련 ${c.training} · 성벽 ${c.wall}</div>`;
+      <div>병사 ${c.troops} · 훈련 ${c.training} · 성벽 ${c.wall} · ${E.TERRAINS[c.terrain].name}</div>`;
     if (mine) html += `<div>금 ${c.gold} · 군량 ${c.food} · 개간 ${c.farm} · 상업 ${c.trade}</div>`;
     html += '</section>';
     if (!mine) return html + '<section>이웃한 내 성을 골라 출진하세요.</section>';
@@ -113,6 +134,7 @@
   function render() {
     $('date').textContent = E.date(s);
     drawMap();
+    document.querySelector('main').classList.toggle('fighting', !!s.battle);
     $('panel').innerHTML = panel();
     $('log').innerHTML = s.log.join('<br>');
     $('end').disabled = !!(s.battle || s.winner);
@@ -134,9 +156,9 @@
 
   $('panel').addEventListener('click', e => {
     const d = e.target.dataset;
-    if (d.tactic) {
-      const r = E.fight(s, d.tactic);
-      if (r.over && r.won) selected = home();
+    if (d.act) {
+      const r = E.play(s, d.act);
+      if (!s.battle && E.city(s, selected).owner !== s.player) selected = home();
       return act(r);
     }
     if (!d.cmd && !d.go) return;
@@ -151,9 +173,10 @@
     }
     picked.clear();
     act(r);
+    if (s.battle) scrollTo(0, 0);
   });
 
-  $('end').onclick = () => act(E.endTurn(s));
+  $('end').onclick = () => { act(E.endTurn(s)); if (s.battle) scrollTo(0, 0); };
   $('new').onclick = () => { if (confirm('저장된 게임을 지우고 새로 시작할까요?')) start(); };
 
   const saved = load();
