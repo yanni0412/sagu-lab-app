@@ -19,7 +19,7 @@
     ['g', '한들', 345, 270, null], ['h', '바람목', 140, 340, null], ['i', '노을성', 310, 400, 'noeul'],
     ['j', '돌마루', 490, 360, null],
   ];
-  const ROADS = ['ab', 'ac', 'bd', 'cg', 'ch', 'de', 'dg', 'df', 'ef', 'fg', 'fj', 'gi', 'hi', 'ij'];
+  const ROADS = ['ab', 'ac', 'bd', 'cg', 'ch', 'de', 'dg', 'df', 'ef', 'fg', 'fj', 'gi', 'ij'];
 
   // [이름, 무력, 지력, 정치, 매력, 시작 도시(없으면 재야)]
   const OFFICER_DATA = [
@@ -29,6 +29,9 @@
     ['길바위', 80, 35, 30, 40, null], ['서이슬', 40, 86, 70, 75, null], ['도깨비손', 95, 25, 15, 30, null],
     ['윤셈', 20, 70, 95, 65, null], ['차돌매', 76, 66, 50, 58, null], ['나루지기', 55, 60, 68, 80, null],
   ];
+
+  // 세력 균형: 솔고개는 자리가 불리해 개간을 조금 앞서 시작한다
+  const START_FARM = { a: 45 };
 
   const TACTICS = {
     charge: { name: '돌격', beats: 'fire' },
@@ -65,7 +68,7 @@
       id, name, x, y, owner, terrain: CITY_TERRAIN[id],
       gold: owner ? 500 : 100, food: owner ? 3000 : 800,
       troops: owner ? 2500 : 900, training: owner ? 50 : 30,
-      farm: 40, trade: 40, wall: owner ? 40 : 20,
+      farm: START_FARM[id] || 40, trade: 40, wall: owner ? 40 : 20,
     }));
     s.officers = OFFICER_DATA.map(([name, war, int, pol, cha, at], i) => {
       let city = at;
