@@ -24,7 +24,7 @@
   .alert{border:3px solid var(--seal)}
   .intel{color:var(--seal);font-weight:700}
   main.fighting #panel{order:-1}
-  #msg{color:var(--seal);font-weight:700;min-height:1.5em}
+  #msg{color:var(--seal);font-weight:700;min-height:1.5em;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -47,7 +47,7 @@
 <script>
 (() => {
   const E = Engine, $ = id => document.getElementById(id), KEY = 'sot-save-v2';
-  let s, selected, picked = new Set(), aim = null, helpers = new Set();
+  let s, selected, skipped = new Set(), aim = null, helpers = new Set();
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 불가 환경 */ } };
@@ -58,7 +58,7 @@
   function start(state) {
     s = state || E.newGame($('who').value, Date.now());
     $('who').value = s.player;
-    selected = home(); picked.clear(); helpers.clear(); aim = null; $('msg').textContent = ''; render();
+    selected = home(); skipped.clear(); helpers.clear(); aim = null; $('msg').textContent = ''; render();
   }
   function act(result) {
     $('msg').textContent = s.winner === 'win' ? '천하통일! 승리했습니다.' : s.winner === 'lose' ? '모든 성을 잃었습니다. 패배…' : result.msg;
@@ -99,10 +99,13 @@
     let actions;
     if (b.challenge) {
       actions = `<p class="intel">${foe.name}(무${foe.war})이 일기토를 신청했습니다! 상대: ${who(me)}</p>
+        <div class="row"><button data-auto="1">자동 진행 (전투 끝까지)</button></div>
         <div class="row"><button data-act="accept">받아들인다</button><button data-act="refuse">거절 (병사 5% 이탈)</button>
         <button data-act="retreat">후퇴</button></div>`;
     } else {
-      actions = `<div class="row">${Object.entries(E.TACTICS).map(([k, v]) => `<button data-act="${k}">${v.name}</button>`).join('')}
+      actions = `<div class="row"><button data-auto="1">자동 진행 (전투 끝까지)</button></div>
+        <p>첩보에 성공하면 받아칩니다. 후퇴와 원군 요청은 하지 않습니다.</p>
+        <div class="row">${Object.entries(E.TACTICS).map(([k, v]) => `<button data-act="${k}">${v.name}</button>`).join('')}
         <button data-act="duel" ${b.duelUsed || !me || !foe ? 'disabled' : ''}>일기토</button>
         <button data-act="retreat">${side === 'def' ? '성 버리고 후퇴' : '후퇴'}</button></div>`;
     }
@@ -130,8 +133,8 @@
     if (!mine) return html + '<section>이웃한 내 성을 골라 출진하세요.</section>';
 
     const list = E.officersIn(s, c.id, s.player);
-    html += '<section><b>장수</b> (체크해서 명령)' + (list.map(o => `
-      <label class="off"><input type="checkbox" data-off="${o.id}" ${picked.has(o.id) ? 'checked' : ''} ${o.acted ? 'disabled' : ''}>
+    html += '<section><b>장수</b> (쉬는 장수는 모두 선택됨 · 뺄 사람만 해제)' + (list.map(o => `
+      <label class="off"><input type="checkbox" data-off="${o.id}" ${!o.acted && !skipped.has(o.id) ? 'checked' : ''} ${o.acted ? 'disabled' : ''}>
       ${o.name} 무${o.war} 지${o.int} 정${o.pol} 매${o.cha}${o.acted ? ' (완료)' : ''}</label>`).join('') || '<p>장수가 없습니다.</p>') + '</section>';
 
     const cmds = [['farm', '개간 50금'], ['trade', '상업 50금'], ['wall', '성벽 50금'], ['recruit', '징병 100금'], ['train', '훈련'], ['search', '인재 찾기']];
@@ -162,7 +165,7 @@
 
   function choose(e) {
     const g = e.target.closest('.city');
-    if (g && !s.battle) { selected = g.dataset.id; picked.clear(); helpers.clear(); aim = null; render(); }
+    if (g && !s.battle) { selected = g.dataset.id; skipped.clear(); helpers.clear(); aim = null; render(); }
   }
   $('map').addEventListener('click', choose);
   $('map').addEventListener('keydown', e => { if (e.key === 'Enter') choose(e); });
@@ -173,29 +176,44 @@
     if (ally !== undefined) return void (e.target.checked ? helpers.add(ally) : helpers.delete(ally));
     const id = e.target.dataset.off;
     if (id === undefined) return;
-    e.target.checked ? picked.add(+id) : picked.delete(+id);
+    e.target.checked ? skipped.delete(+id) : skipped.add(+id);
   });
 
   $('panel').addEventListener('click', e => {
     const d = e.target.dataset;
     if (d.aid) return act(E.callAid(s, d.aid));
-    if (d.act) {
-      const r = E.play(s, d.act);
+    if (d.act || d.auto) {
+      let r;
+      if (d.auto) { // 이번 전투만 끝까지. 이어서 다른 방어전이 생기면 멈춘다
+        const battle = s.battle;
+        for (let i = 0; i < 20 && s.battle === battle; i++) r = E.play(s, E.autoAction(s));
+      } else r = E.play(s, d.act);
       if (!s.battle && E.city(s, selected).owner !== s.player) selected = home();
       return act(r);
     }
     if (!d.cmd && !d.go) return;
-    const ids = [...picked];
-    if (!ids.length) return act({ msg: '먼저 장수를 체크하세요.' });
+    const ids = E.officersIn(s, selected, s.player).filter(o => !o.acted && !skipped.has(o.id)).map(o => o.id);
+    if (!ids.length) return act({ msg: '명령할 장수가 없습니다.' });
+    // 여러 명이면 누가 어떻게 됐는지 한 줄씩 보여 준다
+    const each = run => {
+      const lines = ids.map((i, k) => {
+        const r = run(i, k);
+        return ids.length > 1 && !r.msg.startsWith(s.officers[i].name) ? `${s.officers[i].name}: ${r.msg}` : r.msg;
+      });
+      return { ok: true, msg: lines.join('\n') };
+    };
     let r;
-    if (d.cmd) r = ids.map(i => E.command(s, i, d.cmd)).pop();
+    if (d.cmd) r = each(i => E.command(s, i, d.cmd));
     else {
       const to = $('target').value, n = +$('troops').value;
-      if (E.city(s, to).owner === s.player) r = ids.map((i, k) => E.move(s, i, to, k ? 0 : n)).pop();
-      else r = E.attack(s, ids, to, n, E.allyCities(s, selected, to).filter(h => helpers.has(h.id))
-        .map(h => ({ officer: helper(h.id).id, troops: Math.floor(h.troops * 0.8) })));
+      if (E.city(s, to).owner === s.player) r = each((i, k) => E.move(s, i, to, k ? 0 : n));
+      else { // 출진은 3명까지: 무력이 높은 순
+        const band = ids.slice().sort((a, b) => s.officers[b].war - s.officers[a].war).slice(0, 3);
+        r = E.attack(s, band, to, n, E.allyCities(s, selected, to).filter(h => helpers.has(h.id))
+          .map(h => ({ officer: helper(h.id).id, troops: Math.floor(h.troops * 0.8) })));
+      }
     }
-    picked.clear();
+    skipped.clear();
     if (r.ok) helpers.clear();
     act(r);
     if (s.battle) scrollTo(0, 0);

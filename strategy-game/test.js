@@ -156,6 +156,15 @@ const r2 = E.fight(w, 'hold', 'hold');
 assert(r2.over && r2.won && r2.msg.includes('사기'), '기준 밑이면 붕괴');
 assert.strictEqual(E.city(w, 'b').owner, 'sol');
 assert.strictEqual(E.collapseAt({ defBase: 1000, aid: [{ troops: 500, arrived: true }, { troops: 900, arrived: false }] }), 1500 * E.RULES.collapse);
+// 자동 진행: 사람이 지휘하는 전투를 끝까지 마친다
+for (let seed = 0; seed < 50; seed++) {
+  const g = E.newGame('sol', seed);
+  assert(E.attack(g, [1], 'b', 2000).ok);
+  const battle = g.battle;
+  for (let i = 0; i < 20 && g.battle === battle; i++) assert(E.play(g, E.autoAction(g)).ok, `seed ${seed}`);
+  assert.strictEqual(g.battle, null);
+}
+
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js
 if (process.env.SKIP_BALANCE) console.log('--  균형 검사 건너뜀');
 else {

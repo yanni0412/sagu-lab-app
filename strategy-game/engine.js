@@ -456,6 +456,14 @@
     return result;
   }
 
+  /* 「자동 진행」이 대신 고르는 행동: 일기토는 해볼 만할 때만 받고,
+     첩보에 성공했으면 받아치고, 아니면 AI 가 그 편을 위해 골라 둔 전술을 쓴다. 후퇴와 원군은 하지 않는다. */
+  function autoAction(s) {
+    const b = s.battle, side = b.side || 'atk';
+    if (b.challenge) return champion(s, side).war >= champion(s, other(side)).war - 5 ? 'accept' : 'refuse';
+    return b.intel ? counter(b.plan[other(side)]) : b.plan[side];
+  }
+
   function retreat(s, side) {
     const b = s.battle;
     if (side === 'atk') return endBattle(s, false, '후퇴');
@@ -628,6 +636,6 @@
     return r;
   }
 
-  return { FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });
