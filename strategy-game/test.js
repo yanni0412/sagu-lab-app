@@ -216,6 +216,18 @@ for (let seed = 0; seed < 50; seed++) {
   assert.strictEqual(E.POLICIES.basic.pick(c), 'recruit');
 }
 
+// 침공 경고: 장수가 있는 이웃 적이 방어력만큼 병력을 모을 수 있을 때만
+{
+  const g = E.newGame('sol', 1);
+  assert.strictEqual(E.threat(g, 'a'), null, '시작할 때는 이웃이 모두 빈 성');
+  Object.assign(E.city(g, 'b'), { owner: 'neoul', troops: 9000 });
+  assert.strictEqual(E.threat(g, 'a'), null, '장수 없는 성은 못 쳐들어온다');
+  Object.assign(g.officers[3], { city: 'b', faction: 'neoul' });
+  assert(E.threat(g, 'a'));
+  E.city(g, 'b').troops = 1000;
+  assert.strictEqual(E.threat(g, 'a'), null);
+}
+
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js
 if (process.env.SKIP_BALANCE) console.log('--  균형 검사 건너뜀');
 else {

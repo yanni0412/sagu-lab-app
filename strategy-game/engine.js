@@ -50,7 +50,7 @@
     f: 'mountain', g: 'plain', h: 'mountain', i: 'plain', j: 'mountain' };
 
   // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스, 원군으로 나가는 병력 비율, 수비군 사기가 무너지는 병력 비율, 지휘관이 버릇대로 고를 확률, 지력 높은 적장이 버릇을 속이는 최대 비율
-  const RULES = { lethal: 0.13, edge: 1.8, read: 0.4, flank: 0.05, aid: 0.3, collapse: 0.3, habit: 0.5, bluff: 0.4 };
+  const RULES = { lethal: 0.13, edge: 1.8, read: 0.4, flank: 0.05, aid: 0.3, collapse: 0.3, habit: 0.5, bluff: 0.4, warn: 1.0 };
   const AID_ARRIVES = 2; // 원군은 이 합이 끝난 뒤 도착한다
 
   /* 전장이 좁아 큰 군대는 한 번에 다 싸우지 못한다: 많은 쪽은 병력비의 제곱근만큼만 유리 */
@@ -554,8 +554,24 @@
       if (next && o && (officersIn(s, c.id, f).length > 1 || !officersIn(s, next.id, f).length))
         move(s, o.id, next.id, c.troops - 400);
     }
-    const plan = (s.plans || {})[f]; // 실험용: 세력별 {front, rear} 방침
-    domesticWork(s, f, c, plan && plan[neighbors(s, c.id).some(n => n.owner !== f) ? 'front' : 'rear']);
+    const plan = (s.plans || {})[f]; // 실험용: 세력별 {front, rear, warned} 방침
+    const where = plan && (plan.warned && threat(s, c.id) ? 'warned' : neighbors(s, c.id).some(n => n.owner !== f) ? 'front' : 'rear');
+    domesticWork(s, f, c, plan && plan[where]);
+  }
+
+  /* 침공 위험: 이웃한 한 세력이 모을 수 있는 병력(주력 85% + 다른 성 70%)이 성의 방어력(병사×성벽 보정)의
+     RULES.warn 배 이상이면 {force, from} 을, 아니면 null 을 돌려준다. 장수가 없는 성은 쳐들어오지 못한다 */
+  function threat(s, cityId) {
+    const c = city_(s, cityId);
+    let worst = null;
+    for (const f of Object.keys(FACTIONS).filter(f => f !== c.owner)) {
+      const hosts = neighbors(s, cityId).filter(n => n.owner === f && officersIn(s, n.id, f).length)
+        .sort((a, b) => b.troops - a.troops);
+      if (!hosts.length) continue;
+      const force = Math.floor(hosts[0].troops * 0.85) + hosts.slice(1).filter(h => h.troops * 0.7 >= 500).reduce((n, h) => n + Math.floor(h.troops * 0.7), 0);
+      if (force >= c.troops * (1 + c.wall / 120) * RULES.warn && (!worst || force > worst.force)) worst = { force, from: hosts[0].name };
+    }
+    return worst;
   }
 
   /* 내정 방침: 이번에 할 일 하나를 고른다 */
@@ -688,6 +704,6 @@
     return r;
   }
 
-  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, threat, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });
