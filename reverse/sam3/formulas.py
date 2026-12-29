@@ -183,3 +183,82 @@ def develop_order(job, base, land):
     if job == 5:
         return base // 2500
     raise ValueError(job)
+
+
+# ---- 헥스 전장 ----
+TERRAIN_FACTOR = (1, 10, 8, 4, 5, 8, 2, 7, 10, 2, 4, 4, 1, 5)   # DS:0xC502, 지형 번호 0~13
+SHIP_FACTOR = (None, 6, 3, 2)          # DS:0xC510, 수전에서 함선 번호 1~3 (0번은 쓰지 않는 것으로 추정)
+
+
+def battle_power(war, land_or_water, training, morale, soldiers):
+    """부대 전투력(0x4041D). war=+0x25 계열(아이템 포함), land_or_water=육지 또는 수지."""
+    base = war + land_or_water + (training + morale) * 3 // 2
+    return base * isqrt(soldiers) // 7 + 1
+
+
+def field_power(power, *, weakened=False, terrain=None, ship=None, doubled=False):
+    """지형·함선·상태 보정(0x40483). 육전은 terrain, 수전은 ship 을 준다."""
+    if weakened:
+        power = power * 75 // 100
+    if ship is not None:
+        return power * SHIP_FACTOR[ship] // 3 + 1
+    power = power * (TERRAIN_FACTOR[terrain] + 2) // 12
+    return (power * 2 if doubled else power) + 1
+
+
+def loss_part(unit, share, total, roll_add, roll_pct):
+    """기본 손실(0x404FB). roll_add=random(50), roll_pct=random(41)"""
+    return (unit * (roll_pct + 80) // 100) * share // total + roll_add + 1
+
+
+def attack(att_soldiers, def_soldiers, att_power, def_power, mode, rolls):
+    """일반 공격(mode 1)과 반격 없는 특수 공격(3: 3배, 4: 2배). (0x40534)
+
+    att_power, def_power 는 field_power 를 거친 값. rolls 는 난수 결과를 순서대로 준다:
+    random(50), random(41), random(10), [mode<=2: random(15), random(50), random(41)]
+    반환: (공격측 손실, 방어측 손실)
+    """
+    roll = iter(rolls).__next__
+    r = ratio(def_power, att_power)                   # 방어측 몫 1~99
+    mine, theirs = (100 - r) ** 2, r ** 2
+    total = mine + theirs
+    d_unit = def_soldiers // (32 if mode == 2 else 16) + 1
+    a_unit = att_soldiers // 16 + 1
+    base = loss_part(d_unit, mine, total, roll(), roll())
+    def_loss = base + min(2000, a_unit * (roll() + 5) // d_unit)
+    if mode == 3:
+        def_loss *= 3
+    elif mode == 4:
+        def_loss *= 2
+    att_loss = 0
+    if mode <= 2:
+        extra = min(2000, d_unit * (roll() + 5) // a_unit)
+        att_loss = loss_part(a_unit, theirs, total, roll(), roll()) + extra
+    return att_loss & 0xFFFF, def_loss & 0xFFFF
+
+
+def joint_attack(att_soldiers, def_soldiers, all_attackers, att_power, def_power, rolls,
+                 att_mod=None, def_mod=None):
+    """합동 공격 한 부대 몫(0x4084D). 방어측은 이 부대의 병력 비중만큼만 맞선다.
+
+    att_power, def_power 는 battle_power 값, att_mod/def_mod 는 field_power 에 줄 인수.
+    rolls: random(10), random(50), random(41), random(15), random(50), random(41)
+    """
+    roll = iter(rolls).__next__
+    share = def_power * att_soldiers // (all_attackers + 1)
+    r = ratio(field_power(share, **def_mod), field_power(att_power, **att_mod))
+    facing = def_soldiers * att_soldiers // (all_attackers + 1)
+    a_unit, d_unit = att_soldiers // 12 + 1, facing // 12 + 1
+    extra = min(20000, a_unit * (roll() + 10) // d_unit)
+    mine, theirs = (100 - r) ** 2, r ** 2
+    total = mine + theirs
+    def_loss = loss_part(d_unit, mine, total, roll(), roll()) + extra
+    extra = min(20000, d_unit * (roll() + 5) // a_unit)
+    att_loss = loss_part(a_unit, theirs, total, roll(), roll()) + extra
+    att_loss -= att_loss // 20                        # 합동 공격은 반격 피해 5% 감소
+    return att_loss & 0xFFFF, def_loss & 0xFFFF
+
+
+def wall_damage(power, wall_grade, roll):
+    """성벽(성문) 피해(0x40670). wall_grade=DS:0xB76A 표의 값, roll=random(4)"""
+    return ratio(power, wall_grade * wall_grade) // 3 + roll + 1

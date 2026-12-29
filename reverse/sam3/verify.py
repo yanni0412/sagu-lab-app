@@ -263,6 +263,81 @@ def main(path):
         return sent['value'], F.develop_order(job, base, land)
     check('개발 진행값', 1500, t_develop_order)
 
+    ATT, DEF = 1, 2
+
+    def battle(units, rolls, ship_battle):
+        """전장 함수가 읽는 부대 정보를 파이썬 표로 바꾼다. 난수는 rolls 를 순서대로 준다."""
+        feed = iter(rolls)
+        g.stubs = {0x64DB: lambda x, d: next(feed)}
+        for addr, key in ((0x3340F, 'soldiers'), (0x36C52, 'war'), (0x36C9A, 'field'), (0x33433, 'training'),
+                          (0x33729, 'morale'), (0x36D80, 'weakened'), (0x36E6A, 'terrain'), (0x33874, 'ship'),
+                          (0x36DBB, 'doubled')):
+            g.stubs[addr] = lambda x, d, k=key: units[x][k]
+        g.stubs[0x3341C] = lambda x, d: units[x].__setitem__('soldiers', g.uc.reg_read(DX))
+        for addr in (0x33440, 0x33736, 0x33842, 0x33887, 0x39E96, 0x36D48):
+            g.stubs[addr] = lambda x, d: None
+        g.word(0xBEF4, int(ship_battle))
+
+    def unit():
+        return {'soldiers': n(1, 20001), 'war': n(1, 116), 'field': n(1, 101), 'training': n(101),
+                'morale': n(101), 'weakened': n(2), 'terrain': n(14), 'ship': n(1, 4), 'doubled': n(2)}
+
+    def power(u):
+        return F.battle_power(u['war'], u['field'], u['training'], u['morale'], u['soldiers'])
+
+    def mods(u, ship_battle):
+        if ship_battle:
+            return {'weakened': u['weakened'], 'ship': u['ship']}
+        return {'weakened': u['weakened'], 'terrain': u['terrain'], 'doubled': u['doubled']}
+
+    def t_power():
+        u = unit()
+        battle({ATT: u}, [], False)
+        return g.call(0x4041D, ax=ATT), power(u)
+    check('부대 전투력', 2000, t_power)
+
+    def t_field():
+        u, ship, p = unit(), bool(n(2)), n(1, 8000)
+        battle({ATT: u}, [], ship)
+        return g.call(0x40483, ax=ATT, dx=p, bx=1), F.field_power(p, **mods(u, ship))
+    check('지형·함선 보정', 2000, t_field)
+
+    def t_attack():
+        mode, ship = r.choice([1, 3, 4]), bool(n(2))
+        units = {ATT: unit(), DEF: unit()}
+        a, d = units[ATT], units[DEF]
+        rolls = [n(50), n(41), n(10), n(15), n(50), n(41)]
+        sa, sd = a['soldiers'], d['soldiers']
+        al, dl = F.attack(sa, sd, F.field_power(power(a), **mods(a, ship)),
+                          F.field_power(power(d), **mods(d, ship)), mode, rolls)
+        battle(units, rolls, ship)
+        g.call(0x40534, ax=ATT, dx=DEF, bx=mode)
+        return (a['soldiers'], d['soldiers']), (max(0, sa - al), max(0, sd - dl))
+    check('일반·특수 공격 손실', 3000, t_attack)
+
+    def t_joint():
+        ship = bool(n(2))
+        units = {ATT: unit(), DEF: unit()}
+        a, d = units[ATT], units[DEF]
+        sa, sd = a['soldiers'], d['soldiers']
+        total = sa + n(0, 60001)
+        rolls = [n(10), n(50), n(41), n(15), n(50), n(41)]
+        al, dl = F.joint_attack(sa, sd, total, power(a), power(d), rolls, mods(a, ship), mods(d, ship))
+        battle(units, rolls, ship)
+        g.call(0x4084D, ax=ATT, dx=DEF, bx=2, stack=(total & 0xFFFF, total >> 16))
+        return (a['soldiers'], d['soldiers']), (max(0, sa - al), max(0, sd - dl))
+    check('합동 공격 손실', 3000, t_joint)
+
+    def t_wall():
+        u, city, gate, roll, hp = unit(), n(12), n(4), n(4), n(101)
+        battle({ATT: u}, [], False)
+        g.stubs[0x871E] = lambda x, d: roll
+        g.byte(0xB7B2, city)
+        g.byte(0xC98F + gate, hp)
+        g.call(0x40670, ax=ATT, dx=gate)
+        return g.byte(0xC98F + gate), max(0, hp - F.wall_damage(power(u), g.byte(0xB76A + city), roll))
+    check('성벽 피해', 1000, t_wall)
+
 
 if __name__ == '__main__':
     if len(sys.argv) != 2:
