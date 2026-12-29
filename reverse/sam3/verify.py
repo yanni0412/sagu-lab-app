@@ -53,14 +53,15 @@ class Game:
             return self.uc.mem_read(DS * 16 + offset, 1)[0]
         self.uc.mem_write(DS * 16 + offset, bytes([value]))
 
-    def call(self, func, ax=0, dx=0, bx=0):
+    def call(self, func, ax=0, dx=0, bx=0, stack=()):
         base = max(s for s in SEGMENTS if s <= func)
         cs = LOAD + base // 16
         for reg, value in ((x86.UC_X86_REG_CS, cs), (x86.UC_X86_REG_DS, DS), (x86.UC_X86_REG_ES, DS),
                            (x86.UC_X86_REG_SS, DS), (SP, 0xFF00), (BP, 0xFF80), (AX, ax), (DX, dx), (BX, bx)):
             self.uc.reg_write(reg, value)
         stop = 0xFFF0                               # 가짜 복귀 주소
-        self.uc.mem_write(DS * 16 + 0xFF00, struct.pack('<2H', stop, cs))
+        frame = (stop, cs, *stack)
+        self.uc.mem_write(DS * 16 + 0xFF00, struct.pack(f'<{len(frame)}H', *frame))
         self.uc.emu_start(cs * 16 + func - base, cs * 16 + stop, count=200_000)
         return self.uc.reg_read(AX)
 
@@ -156,6 +157,43 @@ def main(path):
         g.call(0x3E801, ax=0xFE00, dx=0xFE02, bx=OBJ)
         return (g.word(0xFE00), g.word(0xFE02)), F.duel_power(value, hp, low, high, rounds)
     check('일기토 공격·방어', 1000, t_power)
+
+    def t_develop():
+        total, amount, count, level = n(1, 600), n(1, 1000), n(1, 6), n(1, 6)
+        code, pop, flag = r.choice([0, 6, 0xFF]), n(1, 32768), n(2)
+        bonus = {0: 20, 6: 0, 0xFF: -20}[code]
+        g.stubs = {0xA674: lambda x, d: code, 0x1E2A4: lambda x, d: total}
+        g.word(0x13D4, OBJ)
+        g.word(OBJ + 0x12, pop)
+        got = g.call(0x29C68, ax=count, dx=amount, bx=level, stack=(flag,))
+        return got, F.develop_base(total, amount, count, level, bonus, pop if flag else None)
+    check('개발 공통 값', 1000, t_develop)
+
+    def t_conscript():
+        city = {'loyalty': n(101), 'gold': n(65536), 'food': n(3000001), 'population': n(65536)}
+        count, gold_each, food_each = n(1, 5000), n(10), n(10)
+        g.stubs = {}
+        g.word(0x13D4, OBJ)
+        g.byte(OBJ + 0x2B, city['loyalty'])
+        g.word(OBJ + 0x14, city['gold'])
+        g.word(OBJ + 0x16, city['food'] & 0xFFFF)
+        g.word(OBJ + 0x18, city['food'] >> 16)
+        g.word(OBJ + 0x12, city['population'])
+        g.call(0x1E131, ax=count, dx=gold_each, bx=food_each)
+        got = {'loyalty': g.byte(OBJ + 0x2B), 'gold': g.word(OBJ + 0x14),
+               'food': g.word(OBJ + 0x16) | g.word(OBJ + 0x18) << 16, 'population': g.word(OBJ + 0x12)}
+        # 곱셈은 16비트
+        want = F.conscription_cost(city, count, gold_each, food_each)
+        return got, want
+    check('징병 차감', 1000, t_conscript)
+
+    def t_grant():
+        charm, amount, dist = n(1, 101), n(0, 256), n(76)
+        g.stubs = {0xA357: lambda x, d: charm, 0xA64E: lambda x, d: dist}
+        g.word(0x13D4, OBJ)
+        g.word(0x13D0, 1)
+        return g.call(0x1E2D2, ax=2, dx=0, bx=amount), F.grant_loyalty(charm, amount, dist)
+    check('지급 충성', 1000, t_grant)
 
 
 if __name__ == '__main__':

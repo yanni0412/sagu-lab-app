@@ -89,3 +89,32 @@ def duel_power(value, hp, nibble_low, nibble_high, rounds):
 
 def duel_damage(attack, enemy_defense):
     return ratio(attack, enemy_defense) * 60 // 100
+
+
+def develop_base(politics_sum, amount, count, level, event_bonus, population=None):
+    """개발 4종의 공통 값(0x29C68). count 는 나누는 수(참여 장수 수로 추정).
+
+    event_bonus 는 +20 / 0 / -20. population 을 주면 상업투자처럼 √인구/2 를 더한다.
+    16비트 계산이라 큰 값은 넘쳐서 작아진다.
+    """
+    base = politics_sum // 2
+    if population is not None:
+        base += isqrt16(population) // 2 if population < 32768 else 0
+    value = ((amount // count) * base + (level - 1) * event_bonus) & 0xFFFF
+    return 0 if value >= 0x8000 else value
+
+
+def conscription_cost(city, count, gold_each, food_each):
+    """징병(0x1E131): 도시 값에서 차감. city = dict(loyalty, gold, food, population)"""
+    return {'loyalty': max(0, city['loyalty'] - count // 50),
+            'gold': (city['gold'] - count * gold_each) & 0xFFFF,
+            'food': (city['food'] - count * food_each) & 0xFFFFFFFF,
+            'population': (city['population'] - count) & 0xFFFF}
+
+
+def grant_loyalty(charm, amount, affinity):
+    """금품 지급으로 오르는 충성(0x1E2D2, 종류 0). 결과가 0 이면 원본은 -1 을 돌려준다."""
+    near = 75 - affinity
+    bonus = near // 15 if near >= 0 else -((-near) // 15)
+    value = (isqrt((charm * (amount & 0xFF)) & 0xFFFF) // 12 + bonus) & 0xFF
+    return value or 0xFFFF
