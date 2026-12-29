@@ -554,18 +554,35 @@
       if (next && o && (officersIn(s, c.id, f).length > 1 || !officersIn(s, next.id, f).length))
         move(s, o.id, next.id, c.troops - 400);
     }
-    domesticWork(s, f, c);
+    const plan = (s.plans || {})[f]; // 실험용: 세력별 {front, rear} 방침
+    domesticWork(s, f, c, plan && plan[neighbors(s, c.id).some(n => n.owner !== f) ? 'front' : 'rear']);
   }
 
+  /* 내정 방침: 이번에 할 일 하나를 고른다 */
+  const POLICIES = {
+    basic: { name: '기본', hint: '징병 → 훈련 → 개간 → 상업', pick: c =>
+      (c.gold >= 100 && c.troops < 9000 && c.food > c.troops ? 'recruit'
+        : c.training < 80 ? 'train' : c.farm < 100 ? 'farm' : 'trade') },
+    // 성벽부터 지으면 징병이 밀려 첫 달에 더 약해지므로, 성벽은 징병하고 남는 돈으로 짓는다
+    defend: { name: '방어', hint: '징병 → 훈련 80까지 → 남는 돈으로 성벽', pick: c =>
+      (c.gold >= 100 && c.troops < 9000 && c.food > c.troops ? 'recruit'
+        : c.training < 80 ? 'train'
+        : c.gold >= 50 && c.wall < 100 ? 'wall'
+        : c.farm < 100 ? 'farm' : 'trade') },
+    grow: { name: '성장', hint: '병사 1500 유지 → 개간·상업 → 훈련 → 징병', pick: c => {
+      const can = c.gold >= 100 && c.troops < 9000 && c.food > c.troops;
+      if (can && c.troops < 1500) return 'recruit';
+      if (c.gold >= 50 && Math.min(c.farm, c.trade) < 100) return c.farm <= c.trade ? 'farm' : 'trade';
+      return c.training < 80 ? 'train' : can ? 'recruit' : 'train';
+    } },
+  };
+
   /* 성에 남은 장수에게 내정을 맡긴다 (AI 와 「내정 위임」이 함께 쓴다). 한 일의 목록을 돌려준다 */
-  function domesticWork(s, f, c) {
+  function domesticWork(s, f, c, policy) {
     const done = [];
     for (const o of officersIn(s, c.id, f).filter(o => !o.acted)) {
       const free = officersIn(s, c.id, null).length;
-      const type = free && rand(s) < 0.5 ? 'search'
-        : c.gold >= 100 && c.troops < 9000 && c.food > c.troops ? 'recruit'
-        : c.training < 80 ? 'train'
-        : c.farm < 100 ? 'farm' : 'trade';
+      const type = free && rand(s) < 0.5 ? 'search' : (POLICIES[policy] || POLICIES.basic).pick(c);
       let r = command(s, o.id, type);
       if (!r.ok) r = command(s, o.id, 'train');
       if (r.ok) done.push(r.msg);
@@ -638,18 +655,20 @@
   }
 
   /* 내정 위임 켜기·끄기. 위임한 성은 다음 달로 넘길 때 쉬는 장수가 내정을 본다 (출진·이동은 하지 않는다) */
-  function delegate(s, cityId, on) {
+  function delegate(s, cityId, policy) {
     const c = city_(s, cityId);
     if (!c || c.owner !== s.player) return fail('내 성만 위임할 수 있습니다.');
     s.delegated = s.delegated || {};
-    on ? (s.delegated[cityId] = true) : delete s.delegated[cityId];
-    return { ok: true, msg: on ? `${c.name}: 내정을 위임했습니다. 다음 달로 넘길 때 쉬는 장수가 일합니다.` : `${c.name}: 내정 위임을 풀었습니다.` };
+    if (!policy) { delete s.delegated[cityId]; return { ok: true, msg: `${c.name}: 내정 위임을 풀었습니다.` }; }
+    if (!POLICIES[policy]) return fail('알 수 없는 방침입니다.');
+    s.delegated[cityId] = policy;
+    return { ok: true, msg: `${c.name}: 「${POLICIES[policy].name}」 방침으로 위임했습니다. 다음 달로 넘길 때 쉬는 장수가 일합니다.` };
   }
 
   function endTurn(s) {
     if (s.winner || s.battle) return fail('지금은 다음 달로 갈 수 없습니다.');
     for (const c of s.cities.filter(c => c.owner === s.player && (s.delegated || {})[c.id])) {
-      const done = domesticWork(s, s.player, c);
+      const done = domesticWork(s, s.player, c, s.delegated[c.id]); // 예전 저장의 true 는 기본 방침
       if (done.length) say(s, `[위임] ${done.join(' · ')}`);
     }
     const foes = Object.keys(FACTIONS).filter(f => f !== s.player);
@@ -669,6 +688,6 @@
     return r;
   }
 
-  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, delegate, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });

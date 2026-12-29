@@ -198,12 +198,22 @@ for (let seed = 0; seed < 50; seed++) {
 // 내정 위임: 위임한 성의 쉬는 장수만 일하고, 끄면 일하지 않는다
 {
   const a = E.newGame('sol', 3), b = E.newGame('sol', 3);
-  assert(!E.delegate(a, 'b', true).ok, '남의 성은 위임할 수 없다');
-  assert(E.delegate(a, 'a', true).ok);
-  assert(E.delegate(b, 'a', true).ok && E.delegate(b, 'a', false).ok);
+  assert(!E.delegate(a, 'b', 'basic').ok, '남의 성은 위임할 수 없다');
+  assert(E.delegate(a, 'a', 'basic').ok);
+  assert(E.delegate(b, 'a', 'grow').ok && E.delegate(b, 'a', '').ok);
+  assert(!E.delegate(a, 'a', '없는방침').ok);
   E.endTurn(a); E.endTurn(b);
   assert(a.log.some(x => x.includes('[위임]')), '위임한 성은 일한다');
   assert(!b.log.some(x => x.includes('[위임]')), '끈 성은 일하지 않는다');
+}
+
+// 위임 방침: 방어는 징병 뒤 남는 돈으로 성벽, 성장은 개간·상업부터
+{
+  const c = { gold: 500, food: 3000, troops: 2500, training: 50, wall: 40, farm: 40, trade: 40 };
+  assert.strictEqual(E.POLICIES.defend.pick(c), 'recruit');
+  assert.strictEqual(E.POLICIES.defend.pick({ ...c, gold: 60, training: 90 }), 'wall');
+  assert.strictEqual(E.POLICIES.grow.pick(c), 'farm');
+  assert.strictEqual(E.POLICIES.basic.pick(c), 'recruit');
 }
 
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js
