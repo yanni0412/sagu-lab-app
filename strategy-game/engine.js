@@ -45,8 +45,8 @@
   const CITY_TERRAIN = { a: 'mountain', b: 'river', c: 'plain', d: 'river', e: 'river',
     f: 'mountain', g: 'plain', h: 'mountain', i: 'plain', j: 'mountain' };
 
-  // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스, 원군으로 나가는 병력 비율
-  const RULES = { lethal: 0.245, edge: 1.8, read: 0.7, flank: 0.05, aid: 0.3 };
+  // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스, 원군으로 나가는 병력 비율, 수비군 사기가 무너지는 병력 비율
+  const RULES = { lethal: 0.13, edge: 1.8, read: 0.7, flank: 0.05, aid: 0.3, collapse: 0.3 };
   const AID_ARRIVES = 2; // 원군은 이 합이 끝난 뒤 도착한다
 
   /* 전장이 좁아 큰 군대는 한 번에 다 싸우지 못한다: 많은 쪽은 병력비의 제곱근만큼만 유리 */
@@ -371,9 +371,13 @@
     b.report.unshift(`${foe.name}이(가) 일기토를 피했습니다. 적 병사 ${n}명 이탈`);
   }
 
+  /* 수비군이 이 병력 밑으로 줄면 사기가 무너진다. 도착한 원군은 처음 병력에 더해 센다 */
+  const collapseAt = b => ((b.defBase || 0) + (b.aid || []).reduce((n, a) => n + (a.arrived ? a.troops : 0), 0)) * RULES.collapse;
+
   const settle = s => {
     const b = s.battle;
     if (b.def < 50) return endBattle(s, true, '성 함락');
+    if (b.def < collapseAt(b)) return endBattle(s, true, '사기 붕괴');
     if (b.atk < 50) return endBattle(s, false, '전멸');
     if (b.round >= 6) return endBattle(s, false, '6합을 버텨냄');
     return { ok: true, msg: b.report[0] };
@@ -393,7 +397,7 @@
       const a = champion(s, 'atk'), d = champion(s, 'def');
       if (!b.duelUsed && b.round === 0 && a && d && Math.abs(a.war - d.war) >= 5 && rand(s) < 0.5) {
         challengeFoe(s, a.war > d.war ? 'atk' : 'def');
-        if (b.def < 50 || b.atk < 50) return settle(s);
+        if (b.def < Math.max(50, collapseAt(b)) || b.atk < 50) return settle(s);
       }
     } else if (b.challenge) {
       if (action === 'accept') { duel(s, other(side)); }
@@ -463,6 +467,7 @@
 
   function endBattle(s, won, why) {
     const b = s.battle;
+    const routed = why === '사기 붕괴' ? '수비군의 사기가 무너졌습니다! ' : '';
     const to = city_(s, b.to);
     releaseAid(s);
     s.battle = null;
@@ -483,9 +488,9 @@
     to.training = b.atkTraining;
     to.wall = Math.max(10, to.wall - 10);
     b.officers.forEach(i => (s.officers[i].city = to.id));
-    say(s, `${factionInfo(b.attacker).name}군이 ${to.name} 점령!`);
+    say(s, `${routed}${factionInfo(b.attacker).name}군이 ${to.name} 점령!`);
     checkWinner(s);
-    return { ok: true, msg: b.side === 'def' ? `${to.name}을(를) 빼앗겼습니다.` : `${to.name} 점령!`, over: true, won: true };
+    return { ok: true, msg: routed + (b.side === 'def' ? `${to.name}을(를) 빼앗겼습니다.` : `${to.name} 점령!`), over: true, won: true };
   }
 
   function checkWinner(s) {
@@ -620,6 +625,6 @@
     return r;
   }
 
-  return { FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });

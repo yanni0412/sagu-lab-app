@@ -137,4 +137,23 @@ assert(back > 0 && kept > 0);
 E.endMonth(g);
 assert.strictEqual(E.city(g, 'd').troops >= left + back - Math.ceil((left + back) / 8), true);
 assert(!g.officers[4].away && g.returning.length === 0);
+// 사기 붕괴: 수비군이 처음의 30% 밑으로 줄면 50명 이상 남아도 함락
+function weak(def) {
+  const g = E.newGame('sol', 1);
+  assert(E.attack(g, [1], 'b', 2000).ok);
+  g.battle.duelUsed = true;
+  g.battle.challenge = false;
+  g.battle.defBase = 1000;
+  g.battle.def = E.city(g, 'b').troops = def;
+  return g;
+}
+const limit = 1000 * E.RULES.collapse;
+let w = weak(limit + 400);
+E.fight(w, 'hold', 'hold');
+assert(w.battle && w.battle.def >= limit, '기준 위에서는 계속 싸운다');
+w = weak(limit + 20);
+const r2 = E.fight(w, 'hold', 'hold');
+assert(r2.over && r2.won && r2.msg.includes('사기'), '기준 밑이면 붕괴');
+assert.strictEqual(E.city(w, 'b').owner, 'sol');
+assert.strictEqual(E.collapseAt({ defBase: 1000, aid: [{ troops: 500, arrived: true }, { troops: 900, arrived: false }] }), 1500 * E.RULES.collapse);
 console.log('OK  전체 검사 통과');
