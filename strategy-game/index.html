@@ -39,6 +39,7 @@
   <div>
     <svg id="map" viewBox="0 0 640 460" role="img" aria-label="천하 지도"></svg>
     <p id="msg" role="status"></p>
+    <div id="quick" class="row"></div>
     <section id="log"></section>
   </div>
   <div id="panel"></div>
@@ -47,7 +48,7 @@
 <script>
 (() => {
   const E = Engine, $ = id => document.getElementById(id), KEY = 'sot-save-v2';
-  let s, selected, skipped = new Set(), aim = null, helpers = new Set();
+  let s, selected, offers = [], skipped = new Set(), aim = null, helpers = new Set();
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 불가 환경 */ } };
@@ -59,7 +60,7 @@
     s = state || E.newGame($('who').value, Date.now());
     s.officers.forEach(o => { if (o.style === undefined) o.style = E.STYLES[o.id]; }); // 예전 저장 파일
     $('who').value = s.player;
-    selected = home(); skipped.clear(); helpers.clear(); aim = null; $('msg').textContent = ''; render();
+    selected = home(); offers = []; skipped.clear(); helpers.clear(); aim = null; $('msg').textContent = ''; render();
   }
   function act(result) {
     $('msg').textContent = s.winner === 'win' ? '천하통일! 승리했습니다.' : s.winner === 'lose' ? '모든 성을 잃었습니다. 패배…' : result.msg;
@@ -166,7 +167,18 @@
     return html;
   }
 
+  /* 「넘기기」가 알려 준 공격 기회 중 지금도 유효한 것 */
+  function drawOffers() {
+    const open = offers.length && !s.battle && !s.winner ? E.chances(s) : [];
+    $('quick').innerHTML = offers.filter(o => open.some(x => x.from === o.from && x.to === o.to)).map(o => {
+      const f = E.quickForce(s, o.from);
+      return f.officers.length ? `<button data-quick="${o.from}:${o.to}">바로 출진: ${E.city(s, o.from).name} → ${E.city(s, o.to).name}
+        (병사 ${f.troops}, 장수 ${f.officers.length}명 · 남는 병사 ${f.left})</button>` : '';
+    }).join('');
+  }
+
   function render() {
+    drawOffers();
     $('date').textContent = E.date(s);
     drawMap();
     document.querySelector('main').classList.toggle('fighting', !!s.battle);
@@ -233,8 +245,16 @@
     if (s.battle) scrollTo(0, 0);
   });
 
-  $('end').onclick = () => { act(E.endTurn(s)); if (s.battle) scrollTo(0, 0); };
-  $('skip').onclick = () => { act(E.skip(s)); if (s.battle) scrollTo(0, 0); };
+  $('end').onclick = () => { offers = []; act(E.endTurn(s)); if (s.battle) scrollTo(0, 0); };
+  $('skip').onclick = () => { const r = E.skip(s); offers = r.offers || []; act(r); if (s.battle) scrollTo(0, 0); };
+  $('quick').onclick = e => {
+    const key = e.target.dataset.quick;
+    if (!key) return;
+    const [from, to] = key.split(':');
+    selected = from; skipped.clear(); helpers.clear(); aim = null;
+    act(E.quickAttack(s, from, to));
+    if (s.battle) scrollTo(0, 0);
+  };
   $('new').onclick = () => { if (confirm('저장된 게임을 지우고 새로 시작할까요?')) start(); };
 
   const saved = load();

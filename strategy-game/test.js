@@ -276,6 +276,10 @@ for (let seed = 0; seed < 50; seed++) {
   assert(E.delegate(g, 'a', 'basic').ok); // 징병하다 보면 기회가 생긴다
   const r = E.skip(g, 12);
   assert(/새 공격 기회/.test(r.msg) && r.months < 12, r.msg);
+  const [offer] = r.offers, force = E.quickForce(g, offer.from);
+  assert(offer && force.officers.length && force.officers.length <= 3 && force.troops + force.left === E.city(g, 'a').troops);
+  assert(!E.quickAttack(g, offer.to, offer.from).ok, '남의 성에서는 출진 불가');
+  assert(E.quickAttack(g, offer.from, offer.to).ok);
 }
 
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js

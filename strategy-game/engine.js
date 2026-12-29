@@ -713,22 +713,37 @@
     });
   }
 
+  /* 「바로 출진」: 남은 장수 중 무력이 높은 3명까지가 병력 85%(기회 판정과 같은 값)를 이끌고 친다. 합동 공격은 하지 않는다 */
+  function quickForce(s, fromId) {
+    const officers = officersIn(s, fromId, s.player).filter(o => !o.acted).sort((a, b) => b.war - a.war).slice(0, 3);
+    const troops = Math.floor(city_(s, fromId).troops * 0.85);
+    return { officers, troops, left: city_(s, fromId).troops - troops };
+  }
+  function quickAttack(s, fromId, toId) {
+    if (city_(s, fromId).owner !== s.player) return fail('내 성에서만 출진할 수 있습니다.');
+    const { officers, troops } = quickForce(s, fromId);
+    if (!officers.length) return fail('출진할 장수가 없습니다.');
+    return attack(s, officers.map(o => o.id), toId, troops);
+  }
+
   /* 「넘기기」: 내가 지휘할 전투, 새 침공 경고, 새 공격 기회, 승패가 생길 때까지 달을 넘긴다 (최대 max 개월).
      위임하지 않은 성의 장수는 그동안 쉰다 */
   function skip(s, max = 12) {
     const warned = () => s.cities.filter(c => c.owner === s.player && threat(s, c.id)).map(c => c.id);
     const from = s.turn;
     let before = warned(), targets = chances(s).map(x => x.to);
-    const stop = why => ({ ok: true, msg: `${s.turn - from}개월 넘김 — ${why}`, months: s.turn - from });
+    const stop = (why, offers = []) => ({ ok: true, msg: `${s.turn - from}개월 넘김 — ${why}`, months: s.turn - from, offers });
     for (let i = 0; i < max; i++) {
       const r = endTurn(s);
       if (!r.ok) return r;
       if (s.battle) return stop(r.msg);
       if (s.winner) return stop('승패가 결정되었습니다.');
       const now = warned(), fresh = now.filter(id => !before.includes(id));
-      if (fresh.length) return stop(`새 침공 경고: ${fresh.map(id => city_(s, id).name).join(', ')}`);
-      const open = chances(s), found = open.find(x => !targets.includes(x.to));
-      if (found) return stop(`새 공격 기회: ${city_(s, found.from).name} → ${city_(s, found.to).name}`);
+      const open = chances(s), offers = open.filter(x => !targets.includes(x.to));
+      const why = [];
+      if (fresh.length) why.push(`새 침공 경고: ${fresh.map(id => city_(s, id).name).join(', ')}`);
+      if (offers.length) why.push(`새 공격 기회: ${offers.map(x => `${city_(s, x.from).name} → ${city_(s, x.to).name}`).join(', ')}`);
+      if (why.length) return stop(why.join(' / '), offers);
       before = now;
       targets = open.map(x => x.to);
     }
@@ -745,6 +760,6 @@
     return r;
   }
 
-  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, threat, activePolicy, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, skip, chances, aiTurn, peekChance, champion, endMonth,
+  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, threat, activePolicy, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, skip, chances, quickForce, quickAttack, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });
