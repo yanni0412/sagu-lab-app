@@ -78,7 +78,7 @@
         <text x="${c.x}" y="${c.y + 36}">${c.name}</text>
         <text x="${c.x}" y="${c.y + 5}" style="fill:#fff;font-size:11px">${(c.troops / 1000).toFixed(1)}k</text>
         <text x="${c.x + 24}" y="${c.y - 12}" aria-hidden="true">${{ plain: '🌾', mountain: '⛰', river: '🌊' }[c.terrain]}</text>
-        ${(s.delegated || {})[c.id] ? `<text x="${c.x - 24}" y="${c.y - 14}" style="font-size:14px;font-weight:700">${(E.POLICIES[s.delegated[c.id]] || E.POLICIES.basic).name}</text>` : ''}
+        ${(s.delegated || {})[c.id] ? `<text x="${c.x - 24}" y="${c.y - 14}" style="font-size:14px;font-weight:700">${E.POLICIES[E.activePolicy(s, c.id)].name}</text>` : ''}
         ${c.owner === s.player && E.threat(s, c.id) ? `<text x="${c.x - 24}" y="${c.y + 8}" style="font-size:18px" aria-label="침공 위험">⚠️</text>` : ''}
       </g>`).join('');
     $('map').innerHTML = roads + cities;
@@ -136,7 +136,7 @@
     if (mine) html += `<div>금 ${c.gold} · 군량 ${c.food} · 개간 ${c.farm} · 상업 ${c.trade}</div>`;
     if (mine) {
       const t = E.threat(s, c.id);
-      if (t) html += `<p class="intel">⚠️ 침공 위험: ${t.from} 쪽에서 약 ${t.force}명이 몰려올 수 있습니다. 「방어」 위임을 권합니다.</p>`;
+      if (t) html += `<p class="intel">⚠️ 침공 위험: ${t.from} 쪽에서 약 ${t.force}명이 몰려올 수 있습니다. ${(s.delegated || {})[c.id] ? '위임 중이라 이번 달은 「방어」로 일합니다.' : '「방어」 위임을 권합니다.'}</p>`;
       const d = (s.delegated || {})[c.id], on = d === true ? 'basic' : d || '';
       html += `<div class="row"><span>내정 위임</span>${[['', '끔'], ...Object.entries(E.POLICIES).map(([k, v]) => [k, v.name])]
         .map(([k, n]) => `<button data-delegate="${k}" aria-pressed="${k === on}" ${k === on ? 'style="font-weight:700;border-width:3px"' : ''}>${n}</button>`).join('')}</div>

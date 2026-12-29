@@ -556,7 +556,14 @@
     }
     const plan = (s.plans || {})[f]; // 실험용: 세력별 {front, rear, warned} 방침
     const where = plan && (plan.warned && threat(s, c.id) ? 'warned' : neighbors(s, c.id).some(n => n.owner !== f) ? 'front' : 'rear');
-    domesticWork(s, f, c, plan && plan[where]);
+    domesticWork(s, f, c, (s.delegated || {})[c.id] ? activePolicy(s, c.id) : plan && plan[where]);
+  }
+
+  /* 위임한 성이 이번 달에 따를 방침: 침공 경고가 떠 있으면 「방어」, 아니면 골라 둔 방침 (위임 안 했으면 null) */
+  function activePolicy(s, cityId) {
+    const chosen = (s.delegated || {})[cityId];
+    if (!chosen) return null;
+    return threat(s, cityId) ? 'defend' : chosen === true ? 'basic' : chosen; // 예전 저장의 true 는 기본
   }
 
   /* 침공 위험: 이웃한 한 세력이 모을 수 있는 병력(주력 85% + 다른 성 70%)이 성의 방어력(병사×성벽 보정)의
@@ -684,8 +691,9 @@
   function endTurn(s) {
     if (s.winner || s.battle) return fail('지금은 다음 달로 갈 수 없습니다.');
     for (const c of s.cities.filter(c => c.owner === s.player && (s.delegated || {})[c.id])) {
-      const done = domesticWork(s, s.player, c, s.delegated[c.id]); // 예전 저장의 true 는 기본 방침
-      if (done.length) say(s, `[위임] ${done.join(' · ')}`);
+      const policy = activePolicy(s, c.id), switched = policy === 'defend' && s.delegated[c.id] !== 'defend';
+      const done = domesticWork(s, s.player, c, policy);
+      if (done.length) say(s, `[위임${switched ? ' · 경고로 방어' : ''}] ${done.join(' · ')}`);
     }
     const foes = Object.keys(FACTIONS).filter(f => f !== s.player);
     s.officers.filter(o => foes.includes(o.faction)).forEach(o => (o.acted = !!o.away));
@@ -704,6 +712,6 @@
     return r;
   }
 
-  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, threat, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, threat, activePolicy, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });

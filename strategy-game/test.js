@@ -228,6 +228,20 @@ for (let seed = 0; seed < 50; seed++) {
   assert.strictEqual(E.threat(g, 'a'), null);
 }
 
+// 위임한 성은 경고가 뜨면 방어로, 사라지면 골라 둔 방침으로
+{
+  const g = E.newGame('sol', 1);
+  assert.strictEqual(E.activePolicy(g, 'a'), null);
+  assert(E.delegate(g, 'a', 'grow').ok);
+  assert.strictEqual(E.activePolicy(g, 'a'), 'grow');
+  Object.assign(E.city(g, 'b'), { owner: 'neoul', troops: 9000 });
+  Object.assign(g.officers[3], { city: 'b', faction: 'neoul' });
+  assert.strictEqual(E.activePolicy(g, 'a'), 'defend');
+  assert.strictEqual(g.delegated.a, 'grow', '골라 둔 방침은 그대로');
+  E.city(g, 'b').troops = 100;
+  assert.strictEqual(E.activePolicy(g, 'a'), 'grow');
+}
+
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js
 if (process.env.SKIP_BALANCE) console.log('--  균형 검사 건너뜀');
 else {
