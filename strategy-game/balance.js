@@ -1,31 +1,7 @@
 /* node strategy-game/balance.js — 전투 균형 실험 */
-const E = require('./engine.js');
+const { E, attackWinRate: run, factionWins } = require('./sim.js');
 const N = 4000;
 const pct = x => (x * 100).toFixed(1) + '%';
-
-/* 같은 조건의 가상 장수끼리 한 성을 두고 싸운다. 반환: 공격 승률 */
-function run({ terrain = 'plain', atk = {}, def = {}, ratio = 1.6, side = null, strategy = null }) {
-  let wins = 0;
-  for (let seed = 0; seed < N; seed++) {
-    const g = E.newGame('sol', seed);
-    const from = E.city(g, 'a'), to = E.city(g, 'b');
-    Object.assign(from, { troops: Math.round(3000 * ratio), food: 99999, training: 50 });
-    Object.assign(to, { troops: 3000, training: 50, wall: 30, owner: 'neoul', terrain });
-    g.officers.forEach(o => (o.city = 'j', o.faction = null));
-    Object.assign(g.officers[0], { city: 'a', faction: 'sol', war: 70, int: 70 }, atk);
-    Object.assign(g.officers[3], { city: 'b', faction: 'neoul', war: 70, int: 70 }, def);
-    g.player = side === 'def' ? 'neoul' : side === 'atk' ? 'sol' : 'noeul';
-    E.attack(g, [0], 'b', from.troops);
-    let last;
-    while (g.battle) {
-      const b = g.battle;
-      if (!strategy) last = E.fight(g);
-      else last = E.fight(g, b.challenge ? 'refuse' : strategy(g, b));
-    }
-    if (last.won) wins++;
-  }
-  return wins / N;
-}
 
 console.log('[지형] 병력 1.6배 공격 승률');
 for (const t of Object.keys(E.TERRAINS)) console.log('  ', E.TERRAINS[t].name, pct(run({ terrain: t })));
@@ -54,20 +30,7 @@ for (const [side, label] of [['atk', '사람이 공격 (공격 승률)'], ['def'
 }
 
 console.log('[세력] 세 AI 자동 대전 1500판 최종 승자');
-const tally = {};
-for (let seed = 0; seed < 1500; seed++) {
-  const g = E.newGame('sol', seed);
-  let who = 'timeout';
-  while (g.turn < 240) {
-    const order = Object.keys(E.FACTIONS);
-    for (let i = 0; i < 3; i++) E.aiTurn(g, order[(seed + g.turn + i) % 3]); // 선공 순서를 돌려 공정하게
-    const owners = new Set(g.cities.map(c => c.owner));
-    if (owners.size === 1) { who = [...owners][0]; break; }
-    g.winner = null; // 한 세력이 탈락해도 계속
-    E.endMonth(g);
-  }
-  tally[who] = (tally[who] || 0) + 1;
-}
+const tally = factionWins(0, 1500);
 console.log('  ', tally);
 
 /* 합동 공격: 총병력은 같게 두고 방향 수만 바꾼다 */

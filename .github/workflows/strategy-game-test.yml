@@ -1,0 +1,23 @@
+name: Strategy game checks
+
+# 게임 파일이 바뀌면 규칙 검사와 균형 검사를 돌립니다. 균형이 벗어나면 실패합니다.
+on:
+  push:
+    paths: ['strategy-game/**', '.github/workflows/strategy-game-test.yml']
+  pull_request:
+    paths: ['strategy-game/**', '.github/workflows/strategy-game-test.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node strategy-game/test.js

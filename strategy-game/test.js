@@ -156,4 +156,11 @@ const r2 = E.fight(w, 'hold', 'hold');
 assert(r2.over && r2.won && r2.msg.includes('사기'), '기준 밑이면 붕괴');
 assert.strictEqual(E.city(w, 'b').owner, 'sol');
 assert.strictEqual(E.collapseAt({ defBase: 1000, aid: [{ troops: 500, arrived: true }, { troops: 900, arrived: false }] }), 1500 * E.RULES.collapse);
+// 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js
+if (process.env.SKIP_BALANCE) console.log('--  균형 검사 건너뜀');
+else {
+  const r = require('./balance-check.js').check();
+  console.log(r.lines.join('\n'));
+  assert(r.ok, '균형 검사 실패:\n' + r.failures.join('\n'));
+}
 console.log('OK  전체 검사 통과');

@@ -4,7 +4,9 @@
 이름·장수·지도·그림은 모두 새로 만들었고, 특정 상용 게임의 코드나 자원은 쓰지 않았습니다.
 
 - 실행: `index.html` 을 브라우저로 열기
-- 검사: `node test.js` / 균형 실험: `node balance.js`
+- 검사: `node test.js` (규칙 + 균형, 약 1분). 규칙만 빨리: `SKIP_BALANCE=1 node test.js`
+- 균형 검사만: `node balance-check.js` / 균형 실험: `node balance.js`
+- 균형 기준: 1500판씩 8구간에서 세력별 평균 우승 500±20, 병력비 승률이 `balance-check.js` 의 기준값에서 3%p 미만
 - `engine.js` 규칙 / `index.html` 화면
 
 ## 규칙 요약
