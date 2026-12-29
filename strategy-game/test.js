@@ -245,6 +245,7 @@ for (let seed = 0; seed < 50; seed++) {
 // 넘기기: 새 경고나 전투가 없으면 최대 개월까지, 새 경고가 생기면 그 달에 멈춘다
 {
   const quiet = E.newGame('sol', 1);
+  quiet.cities.forEach(c => c.owner !== 'sol' && (c.troops = 99999, c.food = 0, c.gold = 0)); // 공격 기회 없음
   quiet.officers.filter(o => o.faction !== 'sol').forEach(o => Object.assign(o, { faction: null, city: 'j' }));
   assert.strictEqual(E.skip(quiet, 6).months, 6);
 
@@ -254,8 +255,27 @@ for (let seed = 0; seed < 50; seed++) {
   Object.assign(g.officers[3], { city: 'b', faction: 'neoul' });
   assert(E.threat(g, 'a'), '이미 떠 있는 경고');
   const r = E.skip(g, 3);
-  assert(r.months === 3 || g.battle || /새 침공 경고/.test(r.msg), r.msg);
+  assert(r.months === 3 || g.battle || /새 (침공 경고|공격 기회)/.test(r.msg), r.msg);
   assert(E.skip(E.newGame('sol', 2), 0).months === 0);
+}
+
+// 공격 기회: 병력이 충분한 이웃만, 넘기기는 새로 생긴 기회에서 멈춘다
+{
+  const g = E.newGame('sol', 1);
+  g.officers.filter(o => o.faction !== 'sol').forEach(o => Object.assign(o, { faction: null, city: 'j' }));
+  g.cities.forEach(c => c.owner !== 'sol' && (c.troops = 99999));
+  assert.deepStrictEqual(E.chances(g), []);
+  E.city(g, 'b').troops = 100;
+  assert(E.chances(g).some(x => x.from === 'a' && x.to === 'b'));
+  assert.strictEqual(E.skip(g, 2).months, 2, '이미 있던 기회로는 멈추지 않는다');
+  E.city(g, 'b').troops = 99999; E.city(g, 'c').troops = 99999;
+  E.city(g, 'a').troops = 100; E.city(g, 'a').food = 99999;
+  Object.assign(E.city(g, 'b'), { troops: 2000, wall: 0 });
+  assert.deepStrictEqual(E.chances(g), []);
+  E.city(g, 'a').gold = 9999;
+  assert(E.delegate(g, 'a', 'basic').ok); // 징병하다 보면 기회가 생긴다
+  const r = E.skip(g, 12);
+  assert(/새 공격 기회/.test(r.msg) && r.months < 12, r.msg);
 }
 
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js

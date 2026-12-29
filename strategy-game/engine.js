@@ -50,7 +50,7 @@
     f: 'mountain', g: 'plain', h: 'mountain', i: 'plain', j: 'mountain' };
 
   // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스, 원군으로 나가는 병력 비율, 수비군 사기가 무너지는 병력 비율, 지휘관이 버릇대로 고를 확률, 지력 높은 적장이 버릇을 속이는 최대 비율
-  const RULES = { lethal: 0.13, edge: 1.8, read: 0.4, flank: 0.05, aid: 0.3, collapse: 0.3, habit: 0.5, bluff: 0.4, warn: 1.0 };
+  const RULES = { lethal: 0.13, edge: 1.8, read: 0.4, flank: 0.05, aid: 0.3, collapse: 0.3, habit: 0.5, bluff: 0.4, warn: 1.0, chance: 1.35 };
   const AID_ARRIVES = 2; // 원군은 이 합이 끝난 뒤 도착한다
 
   /* 전장이 좁아 큰 군대는 한 번에 다 싸우지 못한다: 많은 쪽은 병력비의 제곱근만큼만 유리 */
@@ -702,12 +702,23 @@
     return runQueue(s);
   }
 
-  /* 「넘기기」: 내가 지휘할 전투, 새 침공 경고, 승패가 생길 때까지 달을 넘긴다 (최대 max 개월).
+  /* 공격 기회: 장수가 있는 내 성에서 병력 85%를 보내면 이웃 성 방어력(병사×성벽 보정)의 RULES.chance 배를 넘고
+     군량도 되는 경우. [{from, to}] 를 돌려준다 */
+  function chances(s) {
+    return s.cities.filter(c => c.owner === s.player && officersIn(s, c.id, s.player).length).flatMap(c => {
+      const send = Math.floor(c.troops * 0.85);
+      return neighbors(s, c.id)
+        .filter(t => t.owner !== s.player && c.food >= send && send > t.troops * (1 + t.wall / 120) * RULES.chance)
+        .map(t => ({ from: c.id, to: t.id }));
+    });
+  }
+
+  /* 「넘기기」: 내가 지휘할 전투, 새 침공 경고, 새 공격 기회, 승패가 생길 때까지 달을 넘긴다 (최대 max 개월).
      위임하지 않은 성의 장수는 그동안 쉰다 */
   function skip(s, max = 12) {
     const warned = () => s.cities.filter(c => c.owner === s.player && threat(s, c.id)).map(c => c.id);
     const from = s.turn;
-    let before = warned();
+    let before = warned(), targets = chances(s).map(x => x.to);
     const stop = why => ({ ok: true, msg: `${s.turn - from}개월 넘김 — ${why}`, months: s.turn - from });
     for (let i = 0; i < max; i++) {
       const r = endTurn(s);
@@ -716,7 +727,10 @@
       if (s.winner) return stop('승패가 결정되었습니다.');
       const now = warned(), fresh = now.filter(id => !before.includes(id));
       if (fresh.length) return stop(`새 침공 경고: ${fresh.map(id => city_(s, id).name).join(', ')}`);
+      const open = chances(s), found = open.find(x => !targets.includes(x.to));
+      if (found) return stop(`새 공격 기회: ${city_(s, found.from).name} → ${city_(s, found.to).name}`);
       before = now;
+      targets = open.map(x => x.to);
     }
     return stop('별일이 없었습니다.');
   }
@@ -731,6 +745,6 @@
     return r;
   }
 
-  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, threat, activePolicy, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, skip, aiTurn, peekChance, champion, endMonth,
+  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, threat, activePolicy, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, skip, chances, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });
