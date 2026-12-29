@@ -57,6 +57,7 @@
 
   function start(state) {
     s = state || E.newGame($('who').value, Date.now());
+    s.officers.forEach(o => { if (o.style === undefined) o.style = E.STYLES[o.id]; }); // 예전 저장 파일
     $('who').value = s.player;
     selected = home(); skipped.clear(); helpers.clear(); aim = null; $('msg').textContent = ''; render();
   }
@@ -113,6 +114,8 @@
       <p>${t.name} — ${t.hint}</p>
       <p>아군 ${b[side]}명 · 적군 ${b[foeSide]}명 · 성벽 ${to.wall}<br>수비군이 ${Math.ceil(E.collapseAt(b))}명 밑으로 줄면 사기가 무너집니다.<br>아군 ${who(me)}<br>적군 ${who(foe)}</p>
       ${side === 'def' ? aidBox() : ''}
+      ${foe && foe.style ? `<p>🔎 적장 ${foe.name}의 버릇: 「${E.TACTICS[foe.style].name}」을(를) 즐겨 씁니다.</p>` : ''}
+      ${b.used.length > 1 && b.used[0] === b.used[1] ? `<p class="intel">「${E.TACTICS[b.used[0]].name}」을(를) 두 번 이어 썼습니다. 적이 읽고 있을 수 있습니다.</p>` : ''}
       <p class="intel">${b.intel ? `첩보 성공: 적은 「${E.TACTICS[b.plan[foeSide]].name}」 준비 중!` : `첩보 실패: 적의 속셈을 알 수 없습니다. (성공률 ${chance}%)`}</p>
       <p>${(b.parts || []).length > 1 ? `합동 공격 ${b.parts.length}방향 · ` : ''}병력이 많은 쪽은 병력비의 제곱근만큼 유리합니다.</p>
       <p>돌격 &gt; 화계 &gt; 견수 &gt; 돌격. 이기면 피해 ${E.RULES.edge}배.</p>
@@ -135,7 +138,7 @@
     const list = E.officersIn(s, c.id, s.player);
     html += '<section><b>장수</b> (쉬는 장수는 모두 선택됨 · 뺄 사람만 해제)' + (list.map(o => `
       <label class="off"><input type="checkbox" data-off="${o.id}" ${!o.acted && !skipped.has(o.id) ? 'checked' : ''} ${o.acted ? 'disabled' : ''}>
-      ${o.name} 무${o.war} 지${o.int} 정${o.pol} 매${o.cha}${o.acted ? ' (완료)' : ''}</label>`).join('') || '<p>장수가 없습니다.</p>') + '</section>';
+      ${o.name} 무${o.war} 지${o.int} 정${o.pol} 매${o.cha}${o.style ? ` · ${E.TACTICS[o.style].name}파` : ''}${o.acted ? ' (완료)' : ''}</label>`).join('') || '<p>장수가 없습니다.</p>') + '</section>';
 
     const cmds = [['farm', '개간 50금'], ['trade', '상업 50금'], ['wall', '성벽 50금'], ['recruit', '징병 100금'], ['train', '훈련'], ['search', '인재 찾기']];
     html += `<section><div class="row">${cmds.map(([k, n]) => `<button data-cmd="${k}">${n}</button>`).join('')}</div></section>`;

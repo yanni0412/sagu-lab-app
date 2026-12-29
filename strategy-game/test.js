@@ -165,6 +165,17 @@ for (let seed = 0; seed < 50; seed++) {
   assert.strictEqual(g.battle, null);
 }
 
+// 버릇: 지휘관은 즐겨 쓰는 전술을 더 자주 고른다
+{
+  let hit = 0;
+  for (let seed = 0; seed < 600; seed++) {
+    const g = E.newGame('sol', seed);
+    assert(E.attack(g, [1], 'b', 2000).ok); // 우강철은 돌격파
+    if (g.battle.plan.atk === E.STYLES[1]) hit++;
+  }
+  assert(hit > 600 * 0.65, `버릇대로 ${hit}/600`);
+}
+
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js
 if (process.env.SKIP_BALANCE) console.log('--  균형 검사 건너뜀');
 else {

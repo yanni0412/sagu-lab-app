@@ -30,8 +30,9 @@
     ['윤셈', 20, 70, 95, 65, null], ['차돌매', 76, 66, 50, 58, null], ['나루지기', 55, 60, 68, 80, null],
   ];
 
-  // 세력 균형: 솔고개는 자리가 불리해 개간을 조금 앞서 시작한다
-  const START_FARM = { a: 45 };
+  // 장수가 즐겨 쓰는 전술 (OFFICER_DATA 순서). 지휘관의 버릇은 상대에게 단서가 된다
+  const STYLES = ['hold', 'charge', 'fire', 'fire', 'charge', 'hold', 'charge', 'hold', 'fire',
+    'charge', 'fire', 'charge', 'hold', 'hold', 'hold'];
 
   const TACTICS = {
     charge: { name: '돌격', beats: 'fire' },
@@ -48,8 +49,8 @@
   const CITY_TERRAIN = { a: 'mountain', b: 'river', c: 'plain', d: 'river', e: 'river',
     f: 'mountain', g: 'plain', h: 'mountain', i: 'plain', j: 'mountain' };
 
-  // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스, 원군으로 나가는 병력 비율, 수비군 사기가 무너지는 병력 비율
-  const RULES = { lethal: 0.13, edge: 1.8, read: 0.7, flank: 0.05, aid: 0.3, collapse: 0.3 };
+  // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스, 원군으로 나가는 병력 비율, 수비군 사기가 무너지는 병력 비율, 지휘관이 버릇대로 고를 확률
+  const RULES = { lethal: 0.13, edge: 1.8, read: 0.4, flank: 0.05, aid: 0.3, collapse: 0.3, habit: 0.5 };
   const AID_ARRIVES = 2; // 원군은 이 합이 끝난 뒤 도착한다
 
   /* 전장이 좁아 큰 군대는 한 번에 다 싸우지 못한다: 많은 쪽은 병력비의 제곱근만큼만 유리 */
@@ -68,7 +69,7 @@
       id, name, x, y, owner, terrain: CITY_TERRAIN[id],
       gold: owner ? 500 : 100, food: owner ? 3000 : 800,
       troops: owner ? 2500 : 900, training: owner ? 50 : 30,
-      farm: START_FARM[id] || 40, trade: 40, wall: owner ? 40 : 20,
+      farm: 40, trade: 40, wall: owner ? 40 : 20,
     }));
     s.officers = OFFICER_DATA.map(([name, war, int, pol, cha, at], i) => {
       let city = at;
@@ -77,7 +78,7 @@
         city = neutral[Math.floor(rand(s) * neutral.length)].id;
       }
       const faction = at ? city_(s, at).owner : null;
-      return { id: i, name, war, int, pol, cha, city, faction, acted: false };
+      return { id: i, name, war, int, pol, cha, style: STYLES[i], city, faction, acted: false };
     });
     say(s, '천하에 세 깃발이 올랐다. 모든 성을 차지하라!');
     return s;
@@ -320,9 +321,11 @@
   }
   const strength = (officers, t, terrain) => (0.6 + tacticSkill(officers, t) / 125) * (TERRAINS[terrain].mod[t] || 1);
 
-  /* 자기 장수와 지형에 맞는 전술을 더 자주 고른다 */
+  /* 지휘관은 버릇대로 고르기 쉽고, 그 밖에는 장수와 지형에 맞는 전술을 더 자주 고른다 */
   function pickTactic(s, side) {
     const terrain = city_(s, s.battle.to).terrain, off = fighters(s, side);
+    const lead = champion(s, side);
+    if (lead && lead.style && rand(s) < RULES.habit) return lead.style;
     const keys = Object.keys(TACTICS), w = keys.map(k => strength(off, k, terrain) ** 3);
     let r = rand(s) * w.reduce((a, b) => a + b, 0);
     return keys.find((k, i) => (r -= w[i]) <= 0) || keys[0];
@@ -636,6 +639,6 @@
     return r;
   }
 
-  return { FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });

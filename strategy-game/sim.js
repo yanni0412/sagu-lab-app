@@ -10,8 +10,9 @@ function attackWinRate({ terrain = 'plain', atk = {}, def = {}, ratio = 1.6, sid
     Object.assign(from, { troops: Math.round(3000 * ratio), food: 99999, training: 50 });
     Object.assign(to, { troops: 3000, training: 50, wall: 30, owner: 'neoul', terrain });
     g.officers.forEach(o => (o.city = 'j', o.faction = null));
-    Object.assign(g.officers[0], { city: 'a', faction: 'sol', war: 70, int: 70 }, atk);
-    Object.assign(g.officers[3], { city: 'b', faction: 'neoul', war: 70, int: 70 }, def);
+    // 병력비 실험은 같은 장수끼리: 버릇(style)도 없앤다
+    Object.assign(g.officers[0], { city: 'a', faction: 'sol', war: 70, int: 70, style: null }, atk);
+    Object.assign(g.officers[3], { city: 'b', faction: 'neoul', war: 70, int: 70, style: null }, def);
     g.player = side === 'def' ? 'neoul' : side === 'atk' ? 'sol' : 'noeul';
     E.attack(g, [0], 'b', from.troops);
     let last;
