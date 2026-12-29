@@ -78,6 +78,7 @@
         <text x="${c.x}" y="${c.y + 36}">${c.name}</text>
         <text x="${c.x}" y="${c.y + 5}" style="fill:#fff;font-size:11px">${(c.troops / 1000).toFixed(1)}k</text>
         <text x="${c.x + 24}" y="${c.y - 12}" aria-hidden="true">${{ plain: '🌾', mountain: '⛰', river: '🌊' }[c.terrain]}</text>
+        ${(s.delegated || {})[c.id] ? `<text x="${c.x - 24}" y="${c.y - 14}" style="font-size:11px">위임</text>` : ''}
       </g>`).join('');
     $('map').innerHTML = roads + cities;
   }
@@ -132,6 +133,11 @@
     let html = `<section><b>${c.name}</b> — ${E.factionInfo(c.owner).name}
       <div>병사 ${c.troops} · 훈련 ${c.training} · 성벽 ${c.wall} · ${E.TERRAINS[c.terrain].name}</div>`;
     if (mine) html += `<div>금 ${c.gold} · 군량 ${c.food} · 개간 ${c.farm} · 상업 ${c.trade}</div>`;
+    if (mine) {
+      const on = !!(s.delegated || {})[c.id];
+      html += `<div class="row"><button data-delegate="${on ? 'off' : 'on'}">${on ? '내정 위임 끄기' : '내정 위임 켜기'}</button></div>
+        ${on ? '<div>위임 중: 「다음 달」을 누르면 쉬는 장수가 내정을 봅니다. 출진·이동은 직접 하세요.</div>' : ''}`;
+    }
     html += '</section>';
     if (!mine) return html + '<section>이웃한 내 성을 골라 출진하세요.</section>';
 
@@ -185,6 +191,7 @@
   $('panel').addEventListener('click', e => {
     const d = e.target.dataset;
     if (d.aid) return act(E.callAid(s, d.aid));
+    if (d.delegate) return act(E.delegate(s, selected, d.delegate === 'on'));
     if (d.act || d.auto) {
       let r;
       if (d.auto) { // 이번 전투만 끝까지. 이어서 다른 방어전이 생기면 멈춘다

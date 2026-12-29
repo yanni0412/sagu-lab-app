@@ -195,6 +195,17 @@ for (let seed = 0; seed < 50; seed++) {
   assert(share(90) > share(60) + 0.1, `속임 비율 ${share(60)} → ${share(90)}`);
 }
 
+// 내정 위임: 위임한 성의 쉬는 장수만 일하고, 끄면 일하지 않는다
+{
+  const a = E.newGame('sol', 3), b = E.newGame('sol', 3);
+  assert(!E.delegate(a, 'b', true).ok, '남의 성은 위임할 수 없다');
+  assert(E.delegate(a, 'a', true).ok);
+  assert(E.delegate(b, 'a', true).ok && E.delegate(b, 'a', false).ok);
+  E.endTurn(a); E.endTurn(b);
+  assert(a.log.some(x => x.includes('[위임]')), '위임한 성은 일한다');
+  assert(!b.log.some(x => x.includes('[위임]')), '끈 성은 일하지 않는다');
+}
+
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js
 if (process.env.SKIP_BALANCE) console.log('--  균형 검사 건너뜀');
 else {

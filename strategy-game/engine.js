@@ -509,6 +509,7 @@
     to.training = b.atkTraining;
     to.wall = Math.max(10, to.wall - 10);
     b.officers.forEach(i => (s.officers[i].city = to.id));
+    if (s.delegated) delete s.delegated[to.id]; // 주인이 바뀌면 위임은 풀린다
     say(s, `${routed}${factionInfo(b.attacker).name}군이 ${to.name} 점령!`);
     checkWinner(s);
     return { ok: true, msg: routed + (b.side === 'def' ? `${to.name}을(를) 빼앗겼습니다.` : `${to.name} 점령!`), over: true, won: true };
@@ -553,14 +554,23 @@
       if (next && o && (officersIn(s, c.id, f).length > 1 || !officersIn(s, next.id, f).length))
         move(s, o.id, next.id, c.troops - 400);
     }
-    for (const o of ready()) {
+    domesticWork(s, f, c);
+  }
+
+  /* 성에 남은 장수에게 내정을 맡긴다 (AI 와 「내정 위임」이 함께 쓴다). 한 일의 목록을 돌려준다 */
+  function domesticWork(s, f, c) {
+    const done = [];
+    for (const o of officersIn(s, c.id, f).filter(o => !o.acted)) {
       const free = officersIn(s, c.id, null).length;
       const type = free && rand(s) < 0.5 ? 'search'
         : c.gold >= 100 && c.troops < 9000 && c.food > c.troops ? 'recruit'
         : c.training < 80 ? 'train'
         : c.farm < 100 ? 'farm' : 'trade';
-      if (!command(s, o.id, type).ok) command(s, o.id, 'train');
+      let r = command(s, o.id, type);
+      if (!r.ok) r = command(s, o.id, 'train');
+      if (r.ok) done.push(r.msg);
     }
+    return done;
   }
 
   function endMonth(s) {
@@ -627,8 +637,21 @@
     }
   }
 
+  /* 내정 위임 켜기·끄기. 위임한 성은 다음 달로 넘길 때 쉬는 장수가 내정을 본다 (출진·이동은 하지 않는다) */
+  function delegate(s, cityId, on) {
+    const c = city_(s, cityId);
+    if (!c || c.owner !== s.player) return fail('내 성만 위임할 수 있습니다.');
+    s.delegated = s.delegated || {};
+    on ? (s.delegated[cityId] = true) : delete s.delegated[cityId];
+    return { ok: true, msg: on ? `${c.name}: 내정을 위임했습니다. 다음 달로 넘길 때 쉬는 장수가 일합니다.` : `${c.name}: 내정 위임을 풀었습니다.` };
+  }
+
   function endTurn(s) {
     if (s.winner || s.battle) return fail('지금은 다음 달로 갈 수 없습니다.');
+    for (const c of s.cities.filter(c => c.owner === s.player && (s.delegated || {})[c.id])) {
+      const done = domesticWork(s, s.player, c);
+      if (done.length) say(s, `[위임] ${done.join(' · ')}`);
+    }
     const foes = Object.keys(FACTIONS).filter(f => f !== s.player);
     s.officers.filter(o => foes.includes(o.faction)).forEach(o => (o.acted = !!o.away));
     if (s.turn % 2) foes.reverse(); // 선공이 한 세력에 고정되지 않게
@@ -646,6 +669,6 @@
     return r;
   }
 
-  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, delegate, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });
