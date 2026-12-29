@@ -118,3 +118,68 @@ def grant_loyalty(charm, amount, affinity):
     bonus = near // 15 if near >= 0 else -((-near) // 15)
     value = (isqrt((charm * (amount & 0xFF)) & 0xFFFF) // 12 + bonus) & 0xFF
     return value or 0xFFFF
+
+
+# ---- 내정 작업: 명령 때 '월 진행값'을 정하고, 기간 동안 매달 반영한다 ----
+JOB_NAMES = {1: '훈련', 3: '토지개발', 4: '경작', 5: '치수', 6: '상업투자'}
+
+
+def training_value(powers, soldiers):
+    """훈련 명령의 월 진행값(0x1FC88). powers=참여 장수 무력, soldiers=같은 순서의 병사 수."""
+    total = sum(w if s else w // 5 for w, s in zip(powers, soldiers)) & 0xFFFF
+    size = max(1, isqrt((sum(soldiers) // 100) & 0xFFFF) * 10 // 7)
+    return total // size
+
+
+def train_month(value, month, officer):
+    """훈련 한 달(0x1A5E5). officer = dict(soldiers, training, morale). month 는 1부터."""
+    o = dict(officer)
+    gain = (value + max(month - 1, 0)) & 0xFF
+    if o['soldiers']:                          # 훈련도가 100 이어도 사기는 오른다
+        if o['morale'] < 70:
+            o['morale'] = min(70, o['morale'] + gain // 2)
+        o['training'] = min(100, o['training'] + gain)
+    return o
+
+
+def _monthly_gain(value, month, threshold, bonus):
+    if month > 1 and value >= threshold:
+        value = (value + (bonus & 0xFF)) & 0xFFFF
+    return value & 0xFF
+
+
+def develop_month(job, value, month, city):
+    """개발 한 달(0x1A6EA). city = dict(land, farm, water, flood, commerce).
+
+    land=+0x24, farm=+0x25, water=+0x26(이름 미확정), flood=+0x27, commerce=+0x28
+    """
+    c = dict(city)
+    if not value:
+        return c
+    if job == 3:                                   # 토지개발: 땅이 늘면 경작·+0x26 비율은 묽어진다
+        old = c['land']
+        new = min(100, old + _monthly_gain(value, month, 1, int((month - 1) / 2) if month else 0))
+        c['land'] = new
+        if new:
+            c['farm'] = (old * c['farm'] // new) & 0xFF
+            c['water'] = (old * c['water'] // new) & 0xFF
+    elif job == 4:                                 # 경작
+        c['farm'] = min(100, c['farm'] + _monthly_gain(value, month, 3, month))
+    elif job == 5:                                 # 치수
+        c['flood'] = min(100, c['flood'] + _monthly_gain(value, month, 2, month))
+        scaled = ((value * 2500) & 0xFFFF) // max(1, 18 * c['land'])
+        c['water'] = min(100, c['water'] + min(100, _monthly_gain(scaled, month, 3, month)))
+    elif job == 6:                                 # 상업투자: 원본은 기간 보너스를 버린다
+        c['commerce'] = min(9999, c['commerce'] + value)
+    return c
+
+
+def develop_order(job, base, land):
+    """공통 값(develop_base)에서 작업별 월 진행값을 만든다(0x29DA6~0x29E50). 상업투자 제외."""
+    if job == 3:
+        return base // 4500
+    if job == 4:
+        return min(255, base // max(1, 19 * land))
+    if job == 5:
+        return base // 2500
+    raise ValueError(job)

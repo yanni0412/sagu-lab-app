@@ -195,6 +195,74 @@ def main(path):
         return g.call(0x1E2D2, ax=2, dx=0, bx=amount), F.grant_loyalty(charm, amount, dist)
     check('지급 충성', 1000, t_grant)
 
+    LIST, VALUE = 0xC940, 0x7000
+
+    def officer_list(ids):
+        for i, v in enumerate([*ids, 0xFFFF]):
+            g.word(LIST + 2 * i, v)
+
+    def table_stubs(rows, fields):
+        """장수 레코드 읽기(주소 -> 칸)와 쓰기(주소 -> 칸)를 파이썬 표로 바꾼다."""
+        stubs = {}
+        for getter, setter, key in fields:
+            stubs[getter] = lambda x, d, k=key: rows[x][k]
+            if setter:
+                stubs[setter] = lambda x, d, k=key: rows[x].__setitem__(k, d)
+        return stubs
+
+    def t_training_value():
+        rows = {i: {'soldiers': r.choice([0, n(1, 20001)]), 'power': n(1, 101)} for i in range(n(1, 6))}
+        officer_list(rows)
+        g.stubs = table_stubs(rows, [(0x3340F, None, 'soldiers')])
+        g.stubs[0xA357] = lambda x, d: rows[x]['power']
+        g.byte(VALUE, 2)
+        got = g.call(0x1FC88, bx=VALUE)
+        return got, F.training_value([o['power'] for o in rows.values()], [o['soldiers'] for o in rows.values()])
+    check('훈련 진행값', 1000, t_training_value)
+
+    def t_training_month():
+        rows = {i: {'soldiers': r.choice([0, n(1, 20001)]), 'training': n(101), 'morale': n(101)}
+                for i in range(n(1, 6))}
+        value, month = n(0, 60), n(1, 7)
+        want = {i: F.train_month(value, month, o) for i, o in rows.items()}
+        officer_list(rows)
+        g.stubs = table_stubs(rows, [(0x3340F, None, 'soldiers'), (0x33433, 0x33440, 'training'),
+                                     (0x33729, 0x33736, 'morale')])
+        g.word(0x13D4, OBJ)
+        g.word(VALUE, value)
+        g.call(0x1A5E5, ax=month, bx=VALUE)
+        return rows, want
+    check('훈련 월 반영', 1000, t_training_month)
+
+    def t_develop_month():
+        job, value, month = r.choice([3, 4, 5, 6]), r.choice([0, n(1, 30), n(1, 300)]), n(1, 7)
+        city = {'land': n(101), 'farm': n(101), 'water': n(101), 'flood': n(101), 'commerce': n(10000)}
+        g.stubs = {}
+        g.word(0x13D4, OBJ)
+        g.byte(OBJ + 0x21, 0)
+        for off, key in enumerate(('land', 'farm', 'water', 'flood'), 0x24):
+            g.byte(OBJ + off, city[key])
+        g.word(OBJ + 0x28, city['commerce'])
+        g.call(0x1A6EA, ax=value, dx=month, bx=1 << job)
+        got = {key: g.byte(OBJ + off) for off, key in enumerate(('land', 'farm', 'water', 'flood'), 0x24)}
+        got['commerce'] = g.word(OBJ + 0x28)
+        return got, F.develop_month(job, value, month, city)
+    check('개발 월 반영', 3000, t_develop_month)
+
+    def t_develop_order():
+        job = r.choice([3, 4, 5])
+        total, amount, months, level = n(1, 600), n(1, 1000), n(1, 7), n(1, 6)
+        land = n(101)
+        sent = {}
+        g.stubs = {0xA674: lambda x, d: 6, 0x1E2A4: lambda x, d: total,
+                   0x29D13: lambda x, d: sent.update(value=g.uc.reg_read(BX))}
+        g.word(0x13D4, OBJ)
+        g.byte(OBJ + 0x24, land)
+        g.call({3: 0x29DA6, 4: 0x29DD2, 5: 0x29E24}[job], ax=months, dx=amount, bx=level)
+        base = F.develop_base(total, amount, months, level, 0)
+        return sent['value'], F.develop_order(job, base, land)
+    check('개발 진행값', 1500, t_develop_order)
+
 
 if __name__ == '__main__':
     if len(sys.argv) != 2:
