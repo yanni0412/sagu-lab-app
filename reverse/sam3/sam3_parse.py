@@ -28,7 +28,7 @@ def officers(data):
         if not is_name(rec[43:45]):
             return                        # 장수 표의 끝
         yield {'이름': text(rec[43:51]), '병사(추정)': struct.unpack_from('<H', rec)[0],
-               **dict(zip(STATS, rec[11:17])), '의리(추정)': rec[18],
+               **dict(zip(STATS, rec[11:17])), '상성': rec[17], '의리': rec[18], '충성': rec[19],
                '위치': f'0x{base:04x}', '원본': rec.hex(' ')}
 
 
