@@ -69,3 +69,24 @@ for (let seed = 0; seed < 1500; seed++) {
   tally[who] = (tally[who] || 0) + 1;
 }
 console.log('  ', tally);
+
+/* 합동 공격: 총병력은 같게 두고 방향 수만 바꾼다 */
+console.log('[합동] 총병력 1.6배를 여러 방향에서 (평야, 성벽 30)');
+for (const ways of [1, 2, 3]) {
+  let wins = 0;
+  for (let seed = 0; seed < N; seed++) {
+    const g = E.newGame('sol', seed), each = Math.round(4800 / ways);
+    const from = ['c', 'd', 'f'].slice(0, ways); // 한들(g)과 맞닿은 성
+    for (const id of from) Object.assign(E.city(g, id), { troops: each, food: 99999, training: 50, owner: 'sol' });
+    Object.assign(E.city(g, 'g'), { troops: 3000, training: 50, wall: 30, owner: 'neoul', terrain: 'plain' });
+    g.officers.forEach(o => (o.city = 'j', o.faction = null));
+    from.forEach((id, i) => Object.assign(g.officers[i], { city: id, faction: 'sol', war: 70, int: 70 }));
+    Object.assign(g.officers[3], { city: 'g', faction: 'neoul', war: 70, int: 70 });
+    g.player = 'noeul';
+    E.attack(g, [0], 'g', each, from.slice(1).map((id, i) => ({ officer: i + 1, troops: each })));
+    let last;
+    while (g.battle) last = E.fight(g);
+    if (last.won) wins++;
+  }
+  console.log('  ', ways + '방향', pct(wins / N));
+}

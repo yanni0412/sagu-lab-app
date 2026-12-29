@@ -77,4 +77,30 @@ d = defense(5);
 if (d.battle.challenge) E.play(d, 'accept'); else E.play(d, 'duel');
 assert(d.battle === null || d.battle.duelUsed);
 if (d.battle) assert(!E.play(d, 'duel').ok);
+// 합동 공격: 여러 성에서 함께 치고, 실패하면 살아남은 병사가 각자 돌아간다
+function joint() {
+  const g = E.newGame('sol', 4);
+  for (const id of ['b', 'c']) E.city(g, id).owner = 'sol';
+  Object.assign(E.city(g, 'b'), { troops: 2000, food: 9000 });
+  Object.assign(E.city(g, 'c'), { troops: 1000, food: 9000 });
+  E.city(g, 'd').owner = 'neoul';
+  g.officers[1].city = 'b';
+  g.officers[2].city = 'c';
+  g.officers.filter(o => o.city === 'd' && !o.faction).forEach(o => (o.city = 'j'));
+  return g;
+}
+let j = joint(); // 큰여울(d)은 달내(b)와 맞닿고 갈밭(c)과는 떨어져 있다
+assert(!E.attack(j, [1], 'd', 1000, [{ officer: 2, troops: 500 }]).ok, '맞닿지 않은 성은 합동 불가');
+assert.strictEqual(E.city(j, 'b').troops, 2000, '거절된 명령은 아무것도 바꾸지 않는다');
+j = joint();
+E.city(j, 'g').owner = 'neoul'; // 한들(g)은 갈밭(c)·큰여울(d)과 맞닿음
+j.officers[2].city = 'd'; E.city(j, 'd').owner = 'sol'; Object.assign(E.city(j, 'd'), { troops: 1000, food: 9000 });
+E.city(j, 'c').troops = 2000; E.city(j, 'c').food = 9000; j.officers[1].city = 'c';
+assert(!E.attack(j, [1], 'g', 1000, [{ officer: 2, troops: 5000 }, { officer: 2, troops: 500 }]).ok, '한 성에서 두 부대 불가');
+assert(E.attack(j, [1], 'g', 1000, [{ officer: 2, troops: 500 }]).ok);
+assert.strictEqual(j.battle.atk, 1500);
+assert.strictEqual(E.city(j, 'd').troops, 500);
+E.fight(j, 'retreat');
+assert.strictEqual(E.city(j, 'c').troops, 2000);
+assert.strictEqual(E.city(j, 'd').troops, 1000);
 console.log('OK  전체 검사 통과');
