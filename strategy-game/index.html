@@ -33,7 +33,7 @@
   <span id="date"></span>
   <select id="who" aria-label="세력 선택"></select>
   <button id="new">새 게임</button>
-  <button id="end">다음 달 ▶</button>
+  <button id="end">다음 달 ▶</button><button id="skip" title="전투나 새 침공 경고가 생길 때까지 넘깁니다">⏩ 넘기기</button>
 </header>
 <main>
   <div>
@@ -172,7 +172,7 @@
     document.querySelector('main').classList.toggle('fighting', !!s.battle);
     $('panel').innerHTML = panel();
     $('log').innerHTML = s.log.join('<br>');
-    $('end').disabled = !!(s.battle || s.winner);
+    $('end').disabled = $('skip').disabled = !!(s.battle || s.winner);
     save();
   }
 
@@ -234,6 +234,7 @@
   });
 
   $('end').onclick = () => { act(E.endTurn(s)); if (s.battle) scrollTo(0, 0); };
+  $('skip').onclick = () => { act(E.skip(s)); if (s.battle) scrollTo(0, 0); };
   $('new').onclick = () => { if (confirm('저장된 게임을 지우고 새로 시작할까요?')) start(); };
 
   const saved = load();

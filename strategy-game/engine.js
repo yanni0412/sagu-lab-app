@@ -702,6 +702,25 @@
     return runQueue(s);
   }
 
+  /* 「넘기기」: 내가 지휘할 전투, 새 침공 경고, 승패가 생길 때까지 달을 넘긴다 (최대 max 개월).
+     위임하지 않은 성의 장수는 그동안 쉰다 */
+  function skip(s, max = 12) {
+    const warned = () => s.cities.filter(c => c.owner === s.player && threat(s, c.id)).map(c => c.id);
+    const from = s.turn;
+    let before = warned();
+    const stop = why => ({ ok: true, msg: `${s.turn - from}개월 넘김 — ${why}`, months: s.turn - from });
+    for (let i = 0; i < max; i++) {
+      const r = endTurn(s);
+      if (!r.ok) return r;
+      if (s.battle) return stop(r.msg);
+      if (s.winner) return stop('승패가 결정되었습니다.');
+      const now = warned(), fresh = now.filter(id => !before.includes(id));
+      if (fresh.length) return stop(`새 침공 경고: ${fresh.map(id => city_(s, id).name).join(', ')}`);
+      before = now;
+    }
+    return stop('별일이 없었습니다.');
+  }
+
   /* 화면용: 전투 한 걸음 뒤, 방어전이 끝났으면 남은 턴을 이어서 진행 */
   function play(s, action) {
     const r = fight(s, action);
@@ -712,6 +731,6 @@
     return r;
   }
 
-  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, threat, activePolicy, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, threat, activePolicy, delegate, POLICIES, collapseAt, aidCities, aidOfficer, callAid, endTurn, skip, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });

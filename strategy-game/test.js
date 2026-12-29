@@ -242,6 +242,22 @@ for (let seed = 0; seed < 50; seed++) {
   assert.strictEqual(E.activePolicy(g, 'a'), 'grow');
 }
 
+// 넘기기: 새 경고나 전투가 없으면 최대 개월까지, 새 경고가 생기면 그 달에 멈춘다
+{
+  const quiet = E.newGame('sol', 1);
+  quiet.officers.filter(o => o.faction !== 'sol').forEach(o => Object.assign(o, { faction: null, city: 'j' }));
+  assert.strictEqual(E.skip(quiet, 6).months, 6);
+
+  const g = E.newGame('sol', 1);
+  g.officers.filter(o => o.faction && o.faction !== 'sol').forEach(o => Object.assign(o, { faction: null, city: 'j' }));
+  Object.assign(E.city(g, 'b'), { owner: 'neoul', troops: 9000, food: 0, gold: 0 });
+  Object.assign(g.officers[3], { city: 'b', faction: 'neoul' });
+  assert(E.threat(g, 'a'), '이미 떠 있는 경고');
+  const r = E.skip(g, 3);
+  assert(r.months === 3 || g.battle || /새 침공 경고/.test(r.msg), r.msg);
+  assert(E.skip(E.newGame('sol', 2), 0).months === 0);
+}
+
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js
 if (process.env.SKIP_BALANCE) console.log('--  균형 검사 건너뜀');
 else {
