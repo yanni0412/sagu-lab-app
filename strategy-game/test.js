@@ -176,6 +176,25 @@ for (let seed = 0; seed < 50; seed++) {
   assert(hit > 600 * 0.65, `버릇대로 ${hit}/600`);
 }
 
+// 속임: 지력 60 이하는 속이지 않고, 높을수록 자주 속인다. 속일 때는 버릇이 이기는 전술을 낸다
+{
+  assert.strictEqual(E.bluffChance({ int: 60 }), 0);
+  assert.strictEqual(E.bluffChance({ int: 75 }), E.RULES.bluff / 2);
+  assert.strictEqual(E.bluffChance({ int: 99 }), E.RULES.bluff);
+  const share = int => {
+    let n = 0;
+    for (let seed = 0; seed < 2000; seed++) {
+      const g = E.newGame('sol', seed);
+      E.city(g, 'b').owner = 'neoul'; // 처음에는 빈 성이라 수비 장수가 없다
+      Object.assign(g.officers[3], { city: 'b', faction: 'neoul', war: 99, int, style: 'charge' });
+      assert(E.attack(g, [1], 'b', 2000).ok);
+      if (g.battle.plan.def === E.TACTICS.charge.beats) n++;
+    }
+    return n / 2000;
+  };
+  assert(share(90) > share(60) + 0.1, `속임 비율 ${share(60)} → ${share(90)}`);
+}
+
 // 균형 검사 (약 30초). 빨리 규칙만 볼 때는 SKIP_BALANCE=1 node test.js
 if (process.env.SKIP_BALANCE) console.log('--  균형 검사 건너뜀');
 else {

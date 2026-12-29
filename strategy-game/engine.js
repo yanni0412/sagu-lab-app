@@ -49,8 +49,8 @@
   const CITY_TERRAIN = { a: 'mountain', b: 'river', c: 'plain', d: 'river', e: 'river',
     f: 'mountain', g: 'plain', h: 'mountain', i: 'plain', j: 'mountain' };
 
-  // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스, 원군으로 나가는 병력 비율, 수비군 사기가 무너지는 병력 비율, 지휘관이 버릇대로 고를 확률
-  const RULES = { lethal: 0.13, edge: 1.8, read: 0.4, flank: 0.05, aid: 0.3, collapse: 0.3, habit: 0.5 };
+  // 균형 조절값: 한 합의 피해량, 상성 배율, 반복 전술을 적이 읽을 확률, 합동 공격 방향당 보너스, 원군으로 나가는 병력 비율, 수비군 사기가 무너지는 병력 비율, 지휘관이 버릇대로 고를 확률, 지력 높은 적장이 버릇을 속이는 최대 비율
+  const RULES = { lethal: 0.13, edge: 1.8, read: 0.4, flank: 0.05, aid: 0.3, collapse: 0.3, habit: 0.5, bluff: 0.4 };
   const AID_ARRIVES = 2; // 원군은 이 합이 끝난 뒤 도착한다
 
   /* 전장이 좁아 큰 군대는 한 번에 다 싸우지 못한다: 많은 쪽은 병력비의 제곱근만큼만 유리 */
@@ -321,11 +321,18 @@
   }
   const strength = (officers, t, terrain) => (0.6 + tacticSkill(officers, t) / 125) * (TERRAINS[terrain].mod[t] || 1);
 
+  /* 지력 60 이하는 속이지 않고, 90 이상이면 최대 비율로 속인다 */
+  const bluffChance = o => RULES.bluff * Math.max(0, Math.min(1, (o.int - 60) / 30));
+
   /* 지휘관은 버릇대로 고르기 쉽고, 그 밖에는 장수와 지형에 맞는 전술을 더 자주 고른다 */
   function pickTactic(s, side) {
     const terrain = city_(s, s.battle.to).terrain, off = fighters(s, side);
     const lead = champion(s, side);
-    if (lead && lead.style && rand(s) < RULES.habit) return lead.style;
+    if (lead && lead.style && rand(s) < RULES.habit) {
+      // 사람을 상대하는 적장은 지력이 높으면 가끔 속인다: 버릇을 받아치러 온 수를 다시 잡는다
+      const human = s.battle.side && s.battle.side !== side;
+      return human && rand(s) < bluffChance(lead) ? TACTICS[lead.style].beats : lead.style;
+    }
     const keys = Object.keys(TACTICS), w = keys.map(k => strength(off, k, terrain) ** 3);
     let r = rand(s) * w.reduce((a, b) => a + b, 0);
     return keys.find((k, i) => (r -= w[i]) <= 0) || keys[0];
@@ -639,6 +646,6 @@
     return r;
   }
 
-  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
+  return { STYLES, FACTIONS, ROADS, TACTICS, TERRAINS, RULES, newGame, command, move, attack, fight, play, autoAction, bluffChance, collapseAt, aidCities, aidOfficer, callAid, endTurn, aiTurn, peekChance, champion, endMonth,
     neighbors, officersIn, allyCities, factionInfo, date, city: city_ };
 });
