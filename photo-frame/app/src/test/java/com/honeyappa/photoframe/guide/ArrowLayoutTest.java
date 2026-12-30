@@ -127,6 +127,97 @@ public class ArrowLayoutTest {
         assertTrue("only " + clean + "/" + runs + " layouts were clean", clean >= runs * 0.9);
     }
 
+    /** 이름표 상자 {cx, cy, hw, hh} */
+    private static double[] box(double x, double y, double r, double a, double w, double h) {
+        double[] c = ArrowLayout.labelCenter(x, y, r, a, GAP, LEN, w, h, PAD);
+        return new double[]{c[0], c[1], w / 2, h / 2};
+    }
+
+    private static final double PAD = 4;
+
+    private static void assertLabelsClear(double[] x, double[] y, double[] r, double[] w, double[] h, double[] a) {
+        for (int i = 0; i < x.length; i++) {
+            double[] bi = box(x[i], y[i], r[i], a[i], w[i], h[i]);
+            assertTrue("label " + i + " leaves the screen",
+                    ArrowLayout.boxOutside(bi, 0, 0, 0, W, H) == 0);
+            for (int j = 0; j < x.length; j++) {
+                if (i == j) continue;
+                double[][] sj = segment(x[j], y[j], r[j], a[j]);
+                assertTrue("label " + i + " covers arrow " + j,
+                        ArrowLayout.distSegRect(sj[0][0], sj[0][1], sj[1][0], sj[1][1], bi) > 0);
+                assertTrue("label " + i + " covers button " + j, ArrowLayout.distRectPoint(bi, x[j], y[j]) >= r[j]);
+                if (j > i) {
+                    double[] bj = box(x[j], y[j], r[j], a[j], w[j], h[j]);
+                    assertTrue("labels " + i + " and " + j + " overlap", ArrowLayout.boxOverlap(bi, bj, 0) == 0);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void labelSitsRightBehindTheArrowTail() {
+        // 오른쪽(0 rad)에서 오는 화살표: 이름표 왼쪽 가장자리가 꼬리에서 PAD 만큼 떨어져 있어야 합니다.
+        double[] c = ArrowLayout.labelCenter(100, 100, 20, 0, GAP, LEN, 80, 30, PAD);
+        double tail = 100 + 20 + GAP + LEN;
+        assertEquals(tail + PAD + 40, c[0], 1e-9);
+        assertEquals(100, c[1], 1e-9);
+        // 위(-π/2)에서 오는 화살표: 이름표 아래 가장자리가 꼬리 위 PAD
+        c = ArrowLayout.labelCenter(100, 300, 20, -Math.PI / 2, GAP, LEN, 80, 30, PAD);
+        assertEquals(300 - (20 + GAP + LEN) - PAD - 15, c[1], 1e-9);
+    }
+
+    @Test
+    public void twoLabelledButtonsSideBySide() {
+        // 음량 · 채널 처럼 나란한 두 버튼에 이름표까지 붙여도 서로 안 겹쳐야 합니다.
+        double[] x = {165, 235};
+        double[] y = {290, 295};
+        double[] r = {22, 22};
+        double[] w = {70, 70};
+        double[] h = {34, 34};
+        double[] a = ArrowLayout.arrange(x, y, r, IMG, W, H, GAP, LEN, HALF, w, h, PAD);
+        assertNoClash(x, y, r, a);
+        assertLabelsClear(x, y, r, w, h, a);
+    }
+
+    @Test
+    public void labelNearTheTopEdgeStaysOnScreen() {
+        double[] x = {200};
+        double[] y = {30};
+        double[] r = {18};
+        double[] w = {120};
+        double[] h = {34};
+        double[] a = ArrowLayout.arrange(x, y, r, IMG, W, H, GAP, LEN, HALF, w, h, PAD);
+        assertLabelsClear(x, y, r, w, h, a);
+    }
+
+    @Test
+    public void fourLabelledButtonsAroundTheDpad() {
+        // 확인 버튼 주변 위·아래·왼쪽·오른쪽
+        double[] x = {200, 200, 140, 260};
+        double[] y = {200, 320, 260, 260};
+        double[] r = {20, 20, 20, 20};
+        double[] w = {60, 60, 60, 60};
+        double[] h = {34, 34, 34, 34};
+        double[] a = ArrowLayout.arrange(x, y, r, IMG, W, H, GAP, LEN, HALF, w, h, PAD);
+        assertNoClash(x, y, r, a);
+        assertLabelsClear(x, y, r, w, h, a);
+    }
+
+    @Test
+    public void chosenDirectionIsKeptAndOthersMakeRoom() {
+        // 1번은 만든 사람이 "위에서" 오게 골랐고, 2번은 자동
+        double[] x = {165, 235};
+        double[] y = {290, 295};
+        double[] r = {22, 22};
+        double[] w = {70, 70};
+        double[] h = {34, 34};
+        double[] fixed = {-Math.PI / 2, Double.NaN};
+        double[] a = ArrowLayout.arrange(x, y, r, IMG, W, H, GAP, LEN, HALF, w, h, PAD, fixed);
+        assertEquals(ArrowLayout.normalize(-Math.PI / 2), a[0], 1e-9);
+        assertNoClash(x, y, r, a);
+        assertLabelsClear(x, y, r, w, h, a);
+    }
+
     @Test
     public void emptyInput() {
         assertEquals(0, ArrowLayout.arrange(new double[0], new double[0], new double[0], IMG, W, H, GAP, LEN, HALF).length);

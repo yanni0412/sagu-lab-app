@@ -52,6 +52,39 @@ public class GuideManifestTest {
     }
 
     @Test
+    public void readsLabelsAndColors() throws Exception {
+        String json = "{\"steps\":[{\"image\":\"step1.jpg\",\"text\":\"a\",\"marks\":["
+                + "{\"x\":0.4,\"y\":0.5,\"r\":0.05,\"label\":\" 음량\\n올리기 \",\"color\":\"#64b5f6\"},"
+                + "{\"x\":0.6,\"y\":0.5,\"label\":\"아주아주아주아주아주아주아주아주 긴 이름\",\"color\":\"blue\"},"
+                + "{\"x\":0.7,\"y\":0.5}]}]}";
+        GuideManifest.Step s = GuideManifest.parse(json, FILES).steps.get(0);
+        GuideManifest.Mark a = s.marks.get(0);
+        assertEquals("줄바꿈은 한 칸 띄우기로", "음량 올리기", a.label);
+        assertEquals(0xFF64B5F6, a.color);
+        GuideManifest.Mark b = s.marks.get(1);
+        assertEquals(GuideManifest.MAX_LABEL, b.label.length());
+        assertEquals("형식이 틀린 색은 팔레트 색으로", 0, b.color);
+        assertEquals(MarkColors.PALETTE[1], MarkColors.colorFor(b, 1));
+        GuideManifest.Mark c = s.marks.get(2);
+        assertEquals("", c.label);
+        assertEquals(MarkColors.PALETTE[2], MarkColors.colorFor(c, 2));
+        assertEquals("#64B5F6", MarkColors.toHex(a.color));
+        assertTrue("from 이 없으면 자동", Float.isNaN(a.fromDeg));
+    }
+
+    @Test
+    public void readsChosenArrowDirection() throws Exception {
+        String json = "{\"steps\":[{\"image\":\"step1.jpg\",\"text\":\"a\",\"marks\":["
+                + "{\"x\":0.4,\"y\":0.5,\"from\":225},{\"x\":0.5,\"y\":0.5,\"from\":-90},"
+                + "{\"x\":0.6,\"y\":0.5,\"from\":\"left\"},{\"x\":0.7,\"y\":0.5,\"from\":null}]}]}";
+        GuideManifest.Step s = GuideManifest.parse(json, FILES).steps.get(0);
+        assertEquals(225f, s.marks.get(0).fromDeg, 1e-4);
+        assertEquals(270f, s.marks.get(1).fromDeg, 1e-4);
+        assertTrue(Float.isNaN(s.marks.get(2).fromDeg));
+        assertTrue(Float.isNaN(s.marks.get(3).fromDeg));
+    }
+
+    @Test
     public void rejectsMissingOrUnsafeFiles() {
         expectFail("{\"steps\":[{\"image\":\"nope.jpg\",\"text\":\"a\"}]}");
         expectFail("{\"steps\":[{\"image\":\"../step1.jpg\",\"text\":\"a\"}]}");

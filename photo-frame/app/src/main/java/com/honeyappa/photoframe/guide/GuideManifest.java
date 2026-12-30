@@ -18,12 +18,14 @@ import java.util.Set;
  *   "title": "TV 외부입력 바꾸기",
  *   "steps": [
  *     { "image": "step1.jpg", "text": "빨간 버튼을 누르세요",
- *       "marks": [ { "x": 0.52, "y": 0.31, "r": 0.08 } ],
+ *       "marks": [ { "x": 0.52, "y": 0.31, "r": 0.08, "label": "음량", "color": "#FFD54F" } ],
  *       "audio": "step1.webm", "seconds": 6 }
  *   ]
  * }
  * </pre>
- * x, y 는 사진 가로·세로에 대한 비율(0~1), r 은 사진의 짧은 변에 대한 비율입니다.
+ * x, y 는 사진 가로·세로에 대한 비율(0~1), r 은 버튼 반지름(사진의 짧은 변에 대한 비율)으로
+ * 화살표 끝이 그 가장자리에서 멈춥니다. label(선택)은 화살표 꼬리에 붙는 이름표, color(선택)는 "#RRGGBB",
+ * from(선택)은 화살표가 오는 쪽(도, 0 = 오른쪽, 90 = 아래). from 이 없으면 액자가 알아서 정합니다.
  */
 public final class GuideManifest {
 
@@ -32,16 +34,34 @@ public final class GuideManifest {
     public static final int MAX_STEPS = 50;
     public static final int MAX_MARKS = 10;
     public static final int MAX_TEXT = 400;
+    public static final int MAX_LABEL = 20;
 
     public static final class Mark {
         public final float x;
         public final float y;
         public final float r;
+        /** 화살표 꼬리에 붙는 이름표("음량"). 없으면 빈 문자열. */
+        public final String label;
+        /** 표시 색(불투명 ARGB). 0 이면 순서대로 팔레트 색(MarkColors). */
+        public final int color;
+        /** 화살표가 오는 쪽(도, 0~360). NaN 이면 자동. */
+        public final float fromDeg;
 
         public Mark(float x, float y, float r) {
+            this(x, y, r, "", 0, Float.NaN);
+        }
+
+        public Mark(float x, float y, float r, String label, int color) {
+            this(x, y, r, label, color, Float.NaN);
+        }
+
+        public Mark(float x, float y, float r, String label, int color, float fromDeg) {
             this.x = x;
             this.y = y;
             this.r = r;
+            this.label = label == null ? "" : label;
+            this.color = color;
+            this.fromDeg = fromDeg;
         }
     }
 
@@ -109,7 +129,10 @@ public final class GuideManifest {
                         marks.add(new Mark(
                                 clamp((float) m.optDouble("x", 0.5), 0f, 1f),
                                 clamp((float) m.optDouble("y", 0.5), 0f, 1f),
-                                clamp((float) m.optDouble("r", 0.08), 0.02f, 0.5f)));
+                                clamp((float) m.optDouble("r", 0.08), 0.01f, 0.5f),
+                                clip(oneLine(m.optString("label", "")), MAX_LABEL),
+                                MarkColors.parse(m.optString("color", "")),
+                                fromDegrees(m)));
                     }
                 }
                 steps.add(new Step(image, text, audio, seconds, marks));
@@ -136,6 +159,20 @@ public final class GuideManifest {
             throw new GuideException("안내 묶음에 파일이 빠져 있어요: " + v);
         }
         return v;
+    }
+
+    /** "from": 숫자(도)면 0~360 으로, 없거나 숫자가 아니면 NaN(자동). */
+    private static float fromDegrees(JSONObject m) {
+        if (!m.has("from") || m.isNull("from")) return Float.NaN;
+        double d = m.optDouble("from", Double.NaN);
+        if (Double.isNaN(d) || Double.isInfinite(d)) return Float.NaN;
+        double t = d % 360;
+        return (float) (t < 0 ? t + 360 : t);
+    }
+
+    /** 줄바꿈·탭 같은 공백을 한 칸으로(이름표는 한 줄). */
+    private static String oneLine(String s) {
+        return s == null ? "" : s.replaceAll("\\s+", " ");
     }
 
     private static String clip(String s, int max) {
