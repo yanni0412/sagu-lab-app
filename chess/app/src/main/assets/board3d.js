@@ -105,7 +105,7 @@
 
   // Looking straight down the labels can be larger; they then read like a flat board.
   function fitBadge(tag, type) {
-    var size = (tilt === ANGLES.top ? 0.74 : 0.52) / SIZE[type];
+    var size = (tilt === ANGLES.top ? 0.74 : 0.48) / SIZE[type];
     tag.scale.set(size, size, 1);
     tag.position.y = BADGE_Y / SIZE[type];
     tag.visible = badges;
@@ -339,7 +339,13 @@
     ray.setFromCamera(new T.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), camera);
     var pieces = Object.keys(meshes).map(function (k) { return meshes[k]; });
     var hits = ray.intersectObjects(pieces.concat(squares), true);
-    hits.sort(function (a, b) { return (b.object.visible && b.object.userData.badge ? 1 : 0) - (a.object.visible && a.object.userData.badge ? 1 : 0); });
+    // Labels come first; where two overlap, the one whose centre is nearer to the finger wins.
+    function rank(h) {
+      if (!h.object.userData.badge || !h.object.visible) return Infinity;
+      var p = h.object.getWorldPosition(new T.Vector3()).project(camera);
+      return Math.hypot((p.x + 1) / 2 * r.width - (x - r.left), (1 - p.y) / 2 * r.height - (y - r.top));
+    }
+    hits.sort(function (a, b) { var m = rank(a), n = rank(b); return m === n ? 0 : m - n; });
     var out = [];
     hits.forEach(function (h) {
       var o = h.object, i = o.userData.square;
