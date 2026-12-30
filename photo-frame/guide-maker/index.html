@@ -338,37 +338,135 @@ function drawScene(g, cw, ch, img, iw, ih, marks, phase, opts) {
   const r = fitRect(cw, ch, iw, ih);
   g.drawImage(img, r.x, r.y, r.w, r.h);
   if (!marks.length) return r;
-  const short = Math.min(r.w, r.h), minR = 22 * opts.dpr;
+  const dpr = opts.dpr, short = Math.min(r.w, r.h), minR = 22 * dpr;
+  const pts = marks.map(m => ({ x: r.x + m.x * r.w, y: r.y + m.y * r.h, R: Math.max(minR, m.r * short) }));
   // 주변을 살짝 어둡게, 표시 자리만 밝게
   g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h);
-  marks.forEach(m => { const R = Math.max(minR, m.r * short) * 1.35; g.moveTo(r.x + m.x * r.w + R, r.y + m.y * r.h); g.arc(r.x + m.x * r.w, r.y + m.y * r.h, R, 0, Math.PI * 2, true); });
+  pts.forEach(p => { const R = p.R * 1.35; g.moveTo(p.x + R, p.y); g.arc(p.x, p.y, R, 0, Math.PI * 2, true); });
   g.fillStyle = 'rgba(0,0,0,.45)'; g.fill('evenodd'); g.restore();
-  marks.forEach((m, i) => {
-    const x = r.x + m.x * r.w, y = r.y + m.y * r.h, R = Math.max(minR, m.r * short);
+  // 원을 먼저 모두 그리고, 그 위에 화살표 → 번호 순서로(다른 원에 화살표가 가려지지 않게)
+  pts.forEach(({ x, y, R }) => {
     for (let k = 0; k < 2; k++) {
       const p = (phase + k * 0.5) % 1;
       g.beginPath(); g.arc(x, y, R * (1 + 0.75 * p), 0, Math.PI * 2);
-      g.strokeStyle = `rgba(255,213,79,${1 - p})`; g.lineWidth = 5 * opts.dpr * (1 - 0.5 * p); g.stroke();
+      g.strokeStyle = `rgba(255,213,79,${1 - p})`; g.lineWidth = 5 * dpr * (1 - 0.5 * p); g.stroke();
     }
     g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2);
-    g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 10 * opts.dpr; g.stroke();
-    g.strokeStyle = '#ffd54f'; g.lineWidth = 6 * opts.dpr; g.stroke();
-    drawArrow(g, r, x, y, R, phase, opts.dpr);
-    if (opts.numbers) {
-      const sel = i === opts.selected;
-      g.beginPath(); g.arc(x + R * 0.72, y - R * 0.72, 13 * opts.dpr, 0, Math.PI * 2);
-      g.fillStyle = sel ? '#ffd54f' : '#1c1a17'; g.fill(); g.lineWidth = 2 * opts.dpr; g.strokeStyle = '#ffd54f'; g.stroke();
-      g.fillStyle = sel ? '#1c1a17' : '#ffd54f'; g.font = `700 ${14 * opts.dpr}px "IBM Plex Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(String(i + 1), x + R * 0.72, y - R * 0.72 + 1);
-      if (sel) { g.setLineDash([6 * opts.dpr, 6 * opts.dpr]); g.beginPath(); g.arc(x, y, R + 16 * opts.dpr, 0, Math.PI * 2); g.strokeStyle = '#fff'; g.lineWidth = 2 * opts.dpr; g.stroke(); g.setLineDash([]); }
-    }
+    g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 10 * dpr; g.stroke();
+    g.strokeStyle = '#ffd54f'; g.lineWidth = 6 * dpr; g.stroke();
   });
+  const geo = { gap: 17 * dpr, len: Math.max(64 * dpr, ...pts.map(p => p.R * 1.3)), half: 18 * dpr };
+  const angles = arrangeArrows(pts, r, cw, ch, geo);
+  pts.forEach((p, i) => drawArrow(g, p.x, p.y, p.R, angles[i], phase, dpr));
+  if (opts.numbers) {
+    const br = 13 * dpr, spots = placeBadges(pts, angles, cw, ch, geo, br);
+    pts.forEach(({ x, y, R }, i) => {
+      const sel = i === opts.selected, bx = spots[i].x, by = spots[i].y;
+      g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2);
+      g.fillStyle = sel ? '#ffd54f' : '#1c1a17'; g.fill(); g.lineWidth = 2 * dpr; g.strokeStyle = '#ffd54f'; g.stroke();
+      g.fillStyle = sel ? '#1c1a17' : '#ffd54f'; g.font = `700 ${14 * dpr}px "IBM Plex Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(i + 1), bx, by + 1);
+      if (sel) { g.setLineDash([6 * dpr, 6 * dpr]); g.beginPath(); g.arc(x, y, R + 16 * dpr, 0, Math.PI * 2); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.setLineDash([]); }
+    });
+  }
   return r;
 }
-function drawArrow(g, r, x, y, R, phase, dpr) {
-  let dx = r.x + r.w / 2 - x, dy = r.y + r.h / 2 - y, len = Math.hypot(dx, dy);
-  if (len < R * 1.5) { dx = -1; dy = -1; len = Math.SQRT2; }
-  const ux = dx / len, uy = dy / len, px = -uy, py = ux;
+
+// ------------------------------------------------------------ 화살표 방향 정하기
+// 액자 앱의 ArrowLayout.java 와 같은 규칙입니다. 16방향을 따져 보고
+// ① 화면 밖으로 안 나가고 ② 다른 원·화살표와 안 겹치고 ③ 다른 원 옆을 스치지 않고 ④ 되도록 사진 안,
+// ⑤ 되도록 "사진 가운데 쪽 + 가까운 표시의 반대쪽"(나란한 두 버튼이면 V자)에서 오는 방향을 고릅니다.
+const DIRS = 16, TAU = Math.PI * 2;
+const normAngle = a => { const t = a % TAU; return t < 0 ? t + TAU : t; };
+const angleDiff = (a, b) => { const d = normAngle(a - b); return d > Math.PI ? TAU - d : d; };
+function distPointSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+const cross3 = (ax, ay, bx, by, px, py) => (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+function distSegSeg(a, b, c, d) {
+  const d1 = cross3(c.x, c.y, d.x, d.y, a.x, a.y), d2 = cross3(c.x, c.y, d.x, d.y, b.x, b.y);
+  const d3 = cross3(a.x, a.y, b.x, b.y, c.x, c.y), d4 = cross3(a.x, a.y, b.x, b.y, d.x, d.y);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return 0;
+  return Math.min(distPointSeg(a.x, a.y, c.x, c.y, d.x, d.y), distPointSeg(b.x, b.y, c.x, c.y, d.x, d.y),
+    distPointSeg(c.x, c.y, a.x, a.y, b.x, b.y), distPointSeg(d.x, d.y, a.x, a.y, b.x, b.y));
+}
+function outsideBox(px, py, m, l, t, rr, b) {
+  return Math.max(0, l + m - px) + Math.max(0, px - (rr - m)) + Math.max(0, t + m - py) + Math.max(0, py - (b - m));
+}
+function arrowSeg(p, a, geo) {
+  const ux = Math.cos(a), uy = Math.sin(a), s = p.R + geo.gap;
+  const A = { x: p.x + ux * s, y: p.y + uy * s };
+  return [A, { x: A.x + ux * geo.len, y: A.y + uy * geo.len }];
+}
+function arrangeArrows(pts, img, vw, vh, geo) {
+  const n = pts.length, angle = new Array(n).fill(0), placed = new Array(n).fill(false);
+  const icx = img.x + img.w / 2, icy = img.y + img.h / 2;
+  const pref = pts.map((p, i) => {
+    let cx = icx - p.x, cy = icy - p.y; const cl = Math.hypot(cx, cy);
+    if (cl < p.R * 1.5) { cx = -Math.SQRT1_2; cy = -Math.SQRT1_2; } else { cx /= cl; cy /= cl; }
+    let px = 0, py = 0; const reach = p.R * 6;
+    pts.forEach((q, j) => {
+      if (j === i) return;
+      let dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy);
+      if (d >= reach) return;
+      if (d < 1e-6) { dx = j < i ? 1 : -1; dy = 0; d = 1; }
+      const w = 1 - d / reach; px += dx / d * w; py += dy / d * w;
+    });
+    const vx = cx + px * 1.5, vy = cy + py * 1.5;
+    return Math.hypot(vx, vy) < 0.2 ? Math.atan2(cy, cx) : Math.atan2(vy, vx);
+  });
+  const score = (i, a) => {
+    const [A, B] = arrowSeg(pts[i], a, geo);
+    let s = 0;
+    const out = outsideBox(B.x, B.y, geo.half, 0, 0, vw, vh) + outsideBox(A.x, A.y, geo.half, 0, 0, vw, vh);
+    if (out > 0) s += 1000 + out * 50;
+    for (let j = 0; j < n; j++) {
+      if (j === i) continue;
+      const need = pts[j].R + geo.half, d = distPointSeg(pts[j].x, pts[j].y, A.x, A.y, B.x, B.y);
+      if (d < need) s += 500 + (need - d) * 20;
+      const near = need + pts[j].R * 0.8 + geo.half; if (d < near) s += (near - d) * 0.3;
+      if (placed[j]) {
+        const [C, D] = arrowSeg(pts[j], angle[j], geo), need2 = geo.half * 2.2, d2 = distSegSeg(A, B, C, D);
+        if (d2 < need2) s += 500 + (need2 - d2) * 20;
+      }
+    }
+    s += outsideBox(B.x, B.y, 0, img.x, img.y, img.x + img.w, img.y + img.h) * 2;
+    return s + angleDiff(a, pref[i]) * 8;
+  };
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < n; i++) {
+      let best = Infinity, bestA = pref[i];
+      for (let k = 0; k < DIRS; k++) {
+        const step = (k + 1) >> 1, a = pref[i] + (k % 2 ? step : -step) * (TAU / DIRS), sc = score(i, a);
+        if (sc < best - 1e-9) { best = sc; bestA = a; }
+      }
+      angle[i] = normAngle(bestA); placed[i] = true;
+    }
+  }
+  return angle;
+}
+// 번호 동그라미: 원 둘레 8곳 중 화살표·다른 원·다른 번호와 안 겹치는 곳(되도록 오른쪽 위)
+function placeBadges(pts, angles, vw, vh, geo, br) {
+  const segs = pts.map((p, i) => arrowSeg(p, angles[i], geo)), spots = [];
+  pts.forEach((p, i) => {
+    let best = Infinity, spot = null;
+    for (let k = 0; k < 8; k++) {
+      const a = -Math.PI / 4 + k * (TAU / 8), x = p.x + Math.cos(a) * p.R, y = p.y + Math.sin(a) * p.R;
+      let s = angleDiff(a, -Math.PI / 4) * 2;
+      const out = outsideBox(x, y, br, 0, 0, vw, vh); if (out > 0) s += 1000 + out * 50;
+      segs.forEach(([A, B]) => { const d = distPointSeg(x, y, A.x, A.y, B.x, B.y), need = br + geo.half * 0.8; if (d < need) s += 300 + (need - d) * 10; });
+      pts.forEach((q, j) => { if (j === i) return; const d = Math.abs(Math.hypot(x - q.x, y - q.y) - q.R), need = br + 4; if (d < need) s += 100 + (need - d) * 5; });
+      spots.forEach(o => { const d = Math.hypot(x - o.x, y - o.y), need = br * 2.2; if (d < need) s += 300 + (need - d) * 10; });
+      if (s < best) { best = s; spot = { x, y }; }
+    }
+    spots.push(spot);
+  });
+  return spots;
+}
+function drawArrow(g, x, y, R, angle, phase, dpr) {
+  const ux = Math.cos(angle), uy = Math.sin(angle), px = -uy, py = ux;
   const bob = Math.sin(phase * Math.PI * 2) * 7 * dpr;
   const tipX = x + ux * (R + 10 * dpr + bob), tipY = y + uy * (R + 10 * dpr + bob);
   const L = Math.max(64 * dpr, R * 1.3), head = 24 * dpr, half = 18 * dpr, sh = 7 * dpr;

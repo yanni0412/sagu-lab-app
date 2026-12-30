@@ -12,6 +12,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 
+import com.honeyappa.photoframe.guide.ArrowLayout;
 import com.honeyappa.photoframe.guide.GuideManifest;
 
 import java.util.ArrayList;
@@ -40,6 +41,9 @@ public class MarkView extends View {
     private int imageW;
     private int imageH;
     private float phase;
+    /** 표시마다 화살표 꼬리 방향(라디안). 크기나 표시가 바뀔 때만 다시 계산합니다. */
+    private double[] arrowAngles = new double[0];
+    private boolean layoutDirty = true;
     private ValueAnimator pulse;
 
     public MarkView(Context context) {
@@ -70,6 +74,7 @@ public class MarkView extends View {
         if (list != null) marks.addAll(list);
         imageW = imageWidth;
         imageH = imageHeight;
+        layoutDirty = true;
         computeImageRect();
         restartPulse();
         invalidate();
@@ -123,6 +128,7 @@ public class MarkView extends View {
     }
 
     private void computeImageRect() {
+        layoutDirty = true;
         int vw = getWidth();
         int vh = getHeight();
         if (vw == 0 || vh == 0 || imageW <= 0 || imageH <= 0) {
@@ -142,6 +148,7 @@ public class MarkView extends View {
         if (marks.isEmpty() || imageRect.isEmpty()) return;
         float shortSide = Math.min(imageRect.width(), imageRect.height());
         float minR = dp(26);
+        if (layoutDirty || arrowAngles.length != marks.size()) layoutArrows(shortSide, minR);
 
         // 1) 표시 주변만 밝게: 사진 전체를 살짝 어둡게 하고 표시 자리는 구멍을 뚫습니다.
         dimPath.reset();
@@ -154,7 +161,8 @@ public class MarkView extends View {
         dimPath.op(holes, Path.Op.DIFFERENCE);
         canvas.drawPath(dimPath, dimPaint);
 
-        for (GuideManifest.Mark m : marks) {
+        for (int i = 0; i < marks.size(); i++) {
+            GuideManifest.Mark m = marks.get(i);
             float x = cx(m);
             float y = cy(m);
             float r = Math.max(minR, m.r * shortSide);
@@ -173,22 +181,37 @@ public class MarkView extends View {
             ringPaint.setAlpha(255);
             ringPaint.setStrokeWidth(dp(6));
             canvas.drawCircle(x, y, r, ringPaint);
-            // 4) 화살표: 사진 가운데 쪽에서 표시를 향해, 살짝 움직이며
-            drawArrow(canvas, x, y, r);
+        }
+        // 4) 화살표: 원을 모두 그린 뒤 위에(다른 원에 가려지지 않게).
+        //    다른 표시·화살표와 겹치지 않는 쪽에서 표시를 향해, 살짝 움직이며
+        for (int i = 0; i < marks.size(); i++) {
+            GuideManifest.Mark m = marks.get(i);
+            drawArrow(canvas, cx(m), cy(m), Math.max(minR, m.r * shortSide), arrowAngles[i]);
         }
     }
 
-    private void drawArrow(Canvas canvas, float x, float y, float r) {
-        float dx = imageRect.centerX() - x;
-        float dy = imageRect.centerY() - y;
-        float len = (float) Math.hypot(dx, dy);
-        if (len < r * 1.5f) { // 표시가 사진 한가운데면 왼쪽 위에서 가리킵니다.
-            dx = -1f;
-            dy = -1f;
-            len = (float) Math.hypot(dx, dy);
+    /** 화살표 방향 정하기(ArrowLayout: 웹 제작기와 같은 규칙). */
+    private void layoutArrows(float shortSide, float minR) {
+        int n = marks.size();
+        double[] xs = new double[n];
+        double[] ys = new double[n];
+        double[] rs = new double[n];
+        double longest = 0;
+        for (int i = 0; i < n; i++) {
+            GuideManifest.Mark m = marks.get(i);
+            xs[i] = cx(m);
+            ys[i] = cy(m);
+            rs[i] = Math.max(minR, m.r * shortSide);
+            longest = Math.max(longest, Math.max(dp(70), rs[i] * 1.3f));
         }
-        float ux = dx / len;
-        float uy = dy / len;
+        double[] img = {imageRect.left, imageRect.top, imageRect.right, imageRect.bottom};
+        arrowAngles = ArrowLayout.arrange(xs, ys, rs, img, getWidth(), getHeight(), dp(17), longest, dp(20));
+        layoutDirty = false;
+    }
+
+    private void drawArrow(Canvas canvas, float x, float y, float r, double angle) {
+        float ux = (float) Math.cos(angle);
+        float uy = (float) Math.sin(angle);
         float bob = (float) Math.sin(phase * Math.PI * 2) * dp(7);
         float gap = r + dp(10) + bob;
         float tipX = x + ux * gap;
