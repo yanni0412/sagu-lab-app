@@ -59,6 +59,8 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import com.honeyappa.photoframe.guide.GuideStore;
+
 /**
  * 액자 화면. 사진을 꽉 찬 화면으로 하나씩 넘겨 보여 줍니다.
  *
@@ -74,6 +76,7 @@ public class FrameActivity extends Activity {
     private static final float KEN_BURNS_ZOOM = 1.12f;
     private static final int REQ_PHOTO_PERMISSION = 1;
     private static final String KEY_ASKED_PERMISSION = "_asked_permission";
+    private static final long GUIDE_FIRST_CHECK_MS = 3000;
 
     private enum State { LOADING, NEED_PERMISSION, EMPTY, FAILED, SHOWING }
 
@@ -100,6 +103,7 @@ public class FrameActivity extends Activity {
     private final Slide[] slides = new Slide[2];
 
     private ExecutorService worker;
+    private ExecutorService guideWorker;
     private Prefs prefs;
 
     private View root;
@@ -117,6 +121,8 @@ public class FrameActivity extends Activity {
     private TextView messageTitle;
     private TextView messageBody;
     private Button messageButton;
+    private TextView guideBadge;
+    private ImageButton guideButton;
 
     private List<PhotoLibrary.Photo> photos = Collections.emptyList();
     private String loadedSignature;
@@ -142,6 +148,8 @@ public class FrameActivity extends Activity {
     private String renderKey;
     private int lastW;
     private int lastH;
+    private List<GuideStore.Item> unseenGuides = Collections.emptyList();
+    private int guideGeneration;
 
     // 설정값(화면이 다시 보일 때마다 새로 읽음)
     private long intervalMs;
@@ -159,6 +167,13 @@ public class FrameActivity extends Activity {
         @Override
         public void run() {
             setControlsVisible(false);
+        }
+    };
+
+    private final Runnable guidePollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            pollGuides();
         }
     };
 
@@ -208,6 +223,7 @@ public class FrameActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
         worker = Executors.newSingleThreadExecutor();
+        guideWorker = Executors.newSingleThreadExecutor();
         applyLockScreenFlags();
         setContentView(R.layout.activity_frame);
         bindViews();
@@ -225,6 +241,7 @@ public class FrameActivity extends Activity {
         updateClock();
         evaluateNight();
         ensureLibrary();
+        startGuidePolling();
     }
 
     @Override
@@ -248,8 +265,10 @@ public class FrameActivity extends Activity {
     @Override
     protected void onStop() {
         started = false;
+        guideGeneration++;
         handler.removeCallbacks(advanceRunnable);
         handler.removeCallbacks(hideControlsRunnable);
+        handler.removeCallbacks(guidePollRunnable);
         unregisterReceivers();
         super.onStop();
     }
@@ -259,6 +278,7 @@ public class FrameActivity extends Activity {
         destroyed = true;
         handler.removeCallbacksAndMessages(null);
         worker.shutdownNow();
+        guideWorker.shutdownNow();
         super.onDestroy();
     }
 
@@ -296,6 +316,21 @@ public class FrameActivity extends Activity {
         messageTitle = (TextView) findViewById(R.id.message_title);
         messageBody = (TextView) findViewById(R.id.message_body);
         messageButton = (Button) findViewById(R.id.message_button);
+        guideBadge = (TextView) findViewById(R.id.guide_badge);
+        guideButton = (ImageButton) findViewById(R.id.btn_guides);
+        guideBadge.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openUnseenGuides();
+            }
+        });
+        guideButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setControlsVisible(false);
+                startActivity(new Intent(FrameActivity.this, GuideListActivity.class));
+            }
+        });
 
         findViewById(R.id.btn_prev).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -388,15 +423,7 @@ public class FrameActivity extends Activity {
     }
 
     private void applyOrientation() {
-        int wanted;
-        String o = prefs.orientation();
-        if (Prefs.ORIENTATION_PORTRAIT.equals(o)) {
-            wanted = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
-        } else if (Prefs.ORIENTATION_AUTO.equals(o)) {
-            wanted = ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
-        } else {
-            wanted = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
-        }
+        int wanted = prefs.requestedOrientation();
         if (getRequestedOrientation() != wanted) setRequestedOrientation(wanted);
     }
 
@@ -902,6 +929,7 @@ public class FrameActivity extends Activity {
         scrimTop.animate().cancel();
         if (visible) {
             updatePlayButton();
+            guideBadge.setVisibility(View.GONE);
             controls.setVisibility(View.VISIBLE);
             scrimTop.setVisibility(View.VISIBLE);
             controls.animate().alpha(1f).setDuration(180).setListener(null);
@@ -914,6 +942,7 @@ public class FrameActivity extends Activity {
                 public void onAnimationEnd(Animator animation) {
                     controls.setVisibility(View.GONE);
                     scrimTop.setVisibility(View.GONE);
+                    updateGuideBadge();
                 }
             });
         }
@@ -971,6 +1000,7 @@ public class FrameActivity extends Activity {
         clockBox.animate().alpha(0.35f).setDuration(1500).setListener(null);
         updatePhotoDate(null);
         updateScrims();
+        updateGuideBadge();
         syncWakeAlarm(now);
         applyPowerState();
     }
@@ -987,6 +1017,7 @@ public class FrameActivity extends Activity {
 
     private void leaveNight() {
         WakeReceiver.cancel(this);
+        refreshGuides(true); // 밤사이 도착한 안내를 아침에 보여 줍니다.
         stage.animate().alpha(1f).setDuration(800).setListener(null);
         clockBox.animate().alpha(1f).setDuration(800).setListener(null);
         updateScrims();
@@ -1061,6 +1092,92 @@ public class FrameActivity extends Activity {
         } catch (IllegalArgumentException ignored) {
         }
         getContentResolver().unregisterContentObserver(mediaObserver);
+    }
+
+    // ---------------------------------------------------------------- 원격 안내
+
+    private void startGuidePolling() {
+        handler.removeCallbacks(guidePollRunnable);
+        guideButton.setVisibility(prefs.guideEnabled() ? View.VISIBLE : View.GONE);
+        refreshGuides(true);
+        if (prefs.guideReady()) handler.postDelayed(guidePollRunnable, GUIDE_FIRST_CHECK_MS);
+    }
+
+    /** 드라이브를 확인하고(백그라운드), 끝나면 다음 확인을 예약합니다. */
+    private void pollGuides() {
+        if (!started || !prefs.guideReady()) return;
+        final int generation = guideGeneration;
+        final Context app = getApplicationContext();
+        guideWorker.execute(new Runnable() {
+            @Override
+            public void run() {
+                GuideSync.runBlocking(app);
+                final List<GuideStore.Item> unseen = GuideSync.store(app).unseenOldestFirst();
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (destroyed || generation != guideGeneration) return;
+                        onGuidesChecked(unseen, true);
+                        if (started && prefs.guideReady()) {
+                            handler.postDelayed(guidePollRunnable, prefs.guideIntervalMillis());
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /** 이미 받아 둔 안내 중 안 본 것을 다시 읽습니다(인터넷 사용 안 함). */
+    private void refreshGuides(final boolean allowAutoplay) {
+        final Context app = getApplicationContext();
+        guideWorker.execute(new Runnable() {
+            @Override
+            public void run() {
+                final List<GuideStore.Item> unseen = GuideSync.store(app).unseenOldestFirst();
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!destroyed) onGuidesChecked(unseen, allowAutoplay);
+                    }
+                });
+            }
+        });
+    }
+
+    private void onGuidesChecked(List<GuideStore.Item> unseen, boolean allowAutoplay) {
+        unseenGuides = prefs.guideEnabled() ? unseen : Collections.<GuideStore.Item>emptyList();
+        updateGuideBadge();
+        if (!allowAutoplay || !started || nightActive || !prefs.guideEnabled() || !prefs.guideAutoplay()) return;
+        // 아직 한 번도 자동으로 띄우지 않은 것만(아무도 안 봤다고 1분마다 다시 띄우지 않게)
+        final List<String> fresh = new ArrayList<>();
+        for (GuideStore.Item i : unseenGuides) if (!i.autoShown) fresh.add(i.id);
+        if (fresh.isEmpty()) return;
+        final Context app = getApplicationContext();
+        guideWorker.execute(new Runnable() {
+            @Override
+            public void run() {
+                GuideSync.store(app).markAutoShown(fresh);
+            }
+        });
+        setControlsVisible(false);
+        startActivity(GuideActivity.intent(this, fresh.toArray(new String[0]), true));
+    }
+
+    private void updateGuideBadge() {
+        int n = unseenGuides.size();
+        boolean show = n > 0 && !nightActive && controls.getVisibility() != View.VISIBLE;
+        if (show) guideBadge.setText(getString(R.string.guide_badge, n));
+        guideBadge.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void openUnseenGuides() {
+        if (unseenGuides.isEmpty()) {
+            startActivity(new Intent(this, GuideListActivity.class));
+            return;
+        }
+        String[] ids = new String[unseenGuides.size()];
+        for (int i = 0; i < ids.length; i++) ids[i] = unseenGuides.get(i).id;
+        startActivity(GuideActivity.intent(this, ids, false));
     }
 
     // ---------------------------------------------------------------- 권한과 안내 문구

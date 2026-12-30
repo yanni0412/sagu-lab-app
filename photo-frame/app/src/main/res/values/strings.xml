@@ -9,6 +9,7 @@
     <string name="action_pause">잠시 멈춤</string>
     <string name="action_play">다시 넘기기</string>
     <string name="action_settings">설정</string>
+    <string name="action_guides">받은 안내</string>
     <string name="photo_description">액자 사진</string>
 
     <string name="paused">잠시 멈췄어요. ▶를 누르면 다시 넘어가요.</string>
@@ -66,6 +67,83 @@
 
     <string name="cat_about">정보</string>
     <string name="pref_help">사용 방법</string>
-    <string name="pref_help_summary">• 화면을 한 번 누르면 메뉴가 나와요\n• 왼쪽으로 밀면 다음 사진, 오른쪽으로 밀면 이전 사진\n• 사진은 USB로 태블릿에 복사하면 자동으로 들어와요</string>
+    <string name="pref_help_summary">• 화면을 한 번 누르면 메뉴가 나와요\n• 왼쪽으로 밀면 다음 사진, 오른쪽으로 밀면 이전 사진\n• 사진은 USB로 태블릿에 복사하면 자동으로 들어와요\n• 가족이 보낸 사용법 안내는 메뉴의 손가락 버튼에서 다시 볼 수 있어요</string>
     <string name="pref_version">버전</string>
+
+    <!-- 원격 안내: 설정 -->
+    <string name="cat_guide">원격 안내 (구글 드라이브)</string>
+    <string name="pref_guide_enabled">원격 안내 받기</string>
+    <string name="pref_guide_enabled_summary">가족이 구글 드라이브 폴더에 올린 사용법 안내(사진·영상)를 이 액자에서 보여 줘요</string>
+    <string name="pref_guide_folder">드라이브 폴더 링크</string>
+    <string name="pref_guide_folder_dialog">폴더 공유 링크를 붙여 넣으세요
+(drive.google.com/drive/folders/…)</string>
+    <string name="pref_guide_folder_ok">폴더 ID %1$s</string>
+    <string name="pref_guide_folder_bad">링크에서 폴더를 찾지 못했어요. 폴더 공유 링크를 그대로 붙여 넣어 주세요.</string>
+    <string name="pref_guide_api_key">구글 API 키</string>
+    <string name="pref_guide_api_key_dialog">AIza로 시작하는 키를 붙여 넣으세요</string>
+    <string name="pref_guide_api_key_set">%1$s… (%2$d자)</string>
+    <string name="pref_guide_api_key_odd">%1$s… (%2$d자) · 보통 39자예요. 빠진 글자가 없는지 확인해 주세요.</string>
+    <string name="pref_guide_interval">새 안내 확인 간격</string>
+    <string name="pref_guide_autoplay">새 안내 바로 보여 주기</string>
+    <string name="pref_guide_autoplay_summary">도착하면 알림음과 함께 자동으로 재생해요 (밤 시간에 오면 아침에)</string>
+    <string name="pref_guide_volume">안내 소리 크게</string>
+    <string name="pref_guide_volume_summary">태블릿 소리가 작게 되어 있으면 안내하는 동안만 키웠다가 되돌려요</string>
+    <string name="pref_guide_status">연결 상태 · 눌러서 지금 확인</string>
+    <string name="pref_guide_list">받은 안내 보기</string>
+    <string name="pref_guide_cert">이 앱의 서명 정보 (누르면 복사)</string>
+    <string name="pref_guide_cert_summary">API 키를 이 앱에서만 쓰게 제한할 때 구글 콘솔에 넣는 값이에요
+패키지: %1$s
+SHA-1: %2$s</string>
+    <string name="pref_guide_cert_copied">패키지 이름과 SHA-1을 복사했어요</string>
+    <string name="guide_test_ok">연결됐어요! 폴더 \'%1$s\'</string>
+
+    <!-- 원격 안내: 상태 -->
+    <string name="guide_status_off">꺼져 있어요</string>
+    <string name="guide_status_never">아직 확인하지 않았어요</string>
+    <string name="guide_status_ok">마지막 확인 %1$s · 잘 연결되어 있어요</string>
+    <string name="guide_status_error">마지막 확인 %1$s · %2$s</string>
+    <string name="guide_status_checking">드라이브를 확인하는 중…</string>
+    <string name="guide_status_busy">이미 확인하는 중이에요. 잠시 뒤에 다시 눌러 주세요.</string>
+    <string name="guide_status_not_ready">설정 › 원격 안내에서 켜고, 폴더 링크와 API 키를 넣어 주세요.</string>
+    <string name="guide_status_result">새로 %1$d개 받았어요 · 폴더에 %2$d개</string>
+    <string name="guide_err_offline">인터넷에 연결되어 있지 않아요 (와이파이 확인)</string>
+    <string name="guide_err_no_folder">드라이브 폴더 링크를 넣어 주세요</string>
+    <string name="guide_err_no_key">구글 API 키를 넣어 주세요</string>
+
+    <!-- 원격 안내: 목록 -->
+    <string name="guide_list_title">받은 안내</string>
+    <string name="guide_check_now">지금 확인</string>
+    <string name="guide_list_empty">아직 받은 안내가 없어요.
+휴대폰에서 드라이브 폴더에 올리면 1분 안에 여기에 나타나요.</string>
+    <string name="guide_list_empty_setup">원격 안내가 아직 설정되지 않았어요.
+액자 설정 › 원격 안내에서 켜 주세요.</string>
+    <string name="guide_new_tag">새 안내</string>
+    <string name="guide_kind_guide">단계별 안내</string>
+    <string name="guide_kind_image">사진</string>
+    <string name="guide_kind_video">영상</string>
+    <string name="guide_badge">새 안내 %1$d개 · 눌러서 보기</string>
+
+    <!-- 원격 안내: 재생 화면 -->
+    <string name="guide_arrived">새 안내가 도착했어요</string>
+    <string name="guide_image_description">안내 사진</string>
+    <string name="guide_counter">%1$d / %2$d 단계</string>
+    <string name="guide_next">다음 ▶</string>
+    <string name="guide_finish">다 봤어요 ✓</string>
+    <string name="guide_prev">◀ 이전</string>
+    <string name="guide_repeat">다시 듣기</string>
+    <string name="guide_close">닫기 ✕</string>
+    <string name="guide_end_title">안내가 끝났어요</string>
+    <string name="guide_end_more">다음 안내가 %1$d개 더 있어요</string>
+    <string name="guide_again">처음부터 다시 보기</string>
+    <string name="guide_next_guide">다음 안내 보기</string>
+    <string name="guide_done">닫고 사진 보기</string>
+    <string name="guide_video_hint">영상을 끝까지 봐 주세요</string>
+    <string name="guide_video_restart">처음부터 ↺</string>
+    <string name="guide_video_pause">잠시 멈춤</string>
+    <string name="guide_video_resume">계속 보기</string>
+    <string name="guide_err_title">안내를 열 수 없어요</string>
+    <string name="guide_err_missing">안내 파일이 지워졌어요. 목록에서 다시 확인해 주세요.</string>
+    <string name="guide_err_image">사진을 열 수 없어요</string>
+    <string name="guide_err_video">이 영상은 이 태블릿에서 재생할 수 없어요.
+휴대폰에서 일반 동영상(MP4)으로 다시 올려 주세요.</string>
 </resources>

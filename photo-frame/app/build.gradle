@@ -18,8 +18,8 @@ android {
         // SM-T536(안드로이드 6.0.1)보다 낮은 5.0까지 지원 — 오래된 태블릿 어디서나 동작
         minSdk = 21
         targetSdk = 35
-        versionCode = 1
-        versionName = '1.0.0'
+        versionCode = 2
+        versionName = '1.1.0'
     }
 
     signingConfigs {
@@ -62,4 +62,6 @@ android {
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    // 안드로이드 안의 org.json 은 PC 테스트에서 빈 껍데기라서, 테스트에만 진짜 구현을 씁니다(앱에는 안 들어감).
+    testImplementation 'org.json:json:20240303'
 }

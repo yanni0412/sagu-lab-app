@@ -3,6 +3,10 @@ package com.honeyappa.photoframe;
 import android.Manifest;
 import android.app.ActionBar;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -10,11 +14,16 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.preference.EditTextPreference;
 import android.preference.ListPreference;
 import android.preference.MultiSelectListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceFragment;
 import android.view.MenuItem;
+import android.widget.Toast;
+
+import com.honeyappa.photoframe.guide.GuideException;
+import com.honeyappa.photoframe.guide.GuideSyncer;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -61,6 +70,7 @@ public class SettingsActivity extends Activity {
             setUpTimeList(Prefs.KEY_NIGHT_START);
             setUpTimeList(Prefs.KEY_NIGHT_END);
             setUpVersion();
+            setUpGuide();
             loadAlbums();
         }
 
@@ -82,6 +92,7 @@ public class SettingsActivity extends Activity {
             if (key == null) return;
             Preference p = findPreference(key);
             if (p != null) updateSummary(p);
+            if (key.startsWith("guide_")) updateGuideSummaries();
         }
 
         /** 밤 시작/끝 시간: 30분 간격으로 48개 선택지를 만듭니다. */
@@ -165,11 +176,135 @@ public class SettingsActivity extends Activity {
                     Prefs.KEY_ALBUMS, Prefs.KEY_ORDER, Prefs.KEY_INTERVAL, Prefs.KEY_TRANSITION, Prefs.KEY_FIT,
                     Prefs.KEY_CLOCK_POSITION, Prefs.KEY_NIGHT_START, Prefs.KEY_NIGHT_END,
                     Prefs.KEY_NIGHT_ACTION, Prefs.KEY_BRIGHTNESS, Prefs.KEY_KEEP_ON, Prefs.KEY_ORIENTATION,
+                    Prefs.KEY_GUIDE_INTERVAL,
             };
             for (String k : keys) {
                 Preference p = findPreference(k);
                 if (p != null) updateSummary(p);
             }
+            updateGuideSummaries();
+        }
+
+        // ------------------------------------------------------------ 원격 안내
+
+        private boolean guideChecking;
+
+        private void setUpGuide() {
+            Preference status = findPreference("guide_status");
+            if (status != null) {
+                status.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                    @Override
+                    public boolean onPreferenceClick(Preference preference) {
+                        checkGuideNow();
+                        return true;
+                    }
+                });
+            }
+            Preference list = findPreference("guide_list");
+            if (list != null) {
+                list.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                    @Override
+                    public boolean onPreferenceClick(Preference preference) {
+                        startActivity(new Intent(getActivity(), GuideListActivity.class));
+                        return true;
+                    }
+                });
+            }
+            Preference cert = findPreference("guide_cert");
+            if (cert != null) {
+                final String pkg = getActivity().getPackageName();
+                final String sha = GuideSync.prettySha1(GuideSync.signatureSha1(getActivity()));
+                cert.setSummary(getString(R.string.pref_guide_cert_summary, pkg, sha));
+                cert.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                    @Override
+                    public boolean onPreferenceClick(Preference preference) {
+                        ClipboardManager cm = (ClipboardManager) getActivity()
+                                .getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(ClipData.newPlainText("photoframe", pkg + "\n" + sha));
+                            Toast.makeText(getActivity(), R.string.pref_guide_cert_copied, Toast.LENGTH_SHORT).show();
+                        }
+                        return true;
+                    }
+                });
+            }
+        }
+
+        private void updateGuideSummaries() {
+            if (getActivity() == null) return;
+            Prefs prefs = new Prefs(getActivity());
+            EditTextPreference folder = (EditTextPreference) findPreference(Prefs.KEY_GUIDE_FOLDER);
+            if (folder != null) {
+                String raw = folder.getText();
+                String id = prefs.guideFolderId();
+                if (raw == null || raw.trim().isEmpty()) {
+                    folder.setSummary(R.string.guide_err_no_folder);
+                } else if (id == null) {
+                    folder.setSummary(R.string.pref_guide_folder_bad);
+                } else {
+                    folder.setSummary(getString(R.string.pref_guide_folder_ok, shorten(id)));
+                }
+            }
+            EditTextPreference key = (EditTextPreference) findPreference(Prefs.KEY_GUIDE_API_KEY);
+            if (key != null) {
+                String k = prefs.guideApiKey();
+                if (k.isEmpty()) {
+                    key.setSummary(R.string.guide_err_no_key);
+                } else {
+                    // 키 전체를 화면에 드러내지 않고 앞부분과 길이만 보여 줍니다.
+                    String head = k.substring(0, Math.min(6, k.length()));
+                    key.setSummary(getString(k.length() == 39 ? R.string.pref_guide_api_key_set
+                            : R.string.pref_guide_api_key_odd, head, k.length()));
+                }
+            }
+            if (!guideChecking) {
+                Preference status = findPreference("guide_status");
+                if (status != null) status.setSummary(GuideStatus.describe(getActivity(), prefs));
+            }
+        }
+
+        private static String shorten(String id) {
+            return id.length() <= 14 ? id : id.substring(0, 6) + "…" + id.substring(id.length() - 6);
+        }
+
+        /** 폴더를 읽어 보고(연결 확인) 바로 새 안내도 받아 옵니다. */
+        private void checkGuideNow() {
+            if (guideChecking) return;
+            final Preference status = findPreference("guide_status");
+            if (status == null) return;
+            guideChecking = true;
+            status.setSummary(R.string.guide_status_checking);
+            final Context app = getActivity().getApplicationContext();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String message;
+                    try {
+                        String name = GuideSync.testConnection(app);
+                        GuideSyncer.Result r = GuideSync.runBlocking(app);
+                        if (r == null) {
+                            message = app.getString(R.string.guide_status_busy);
+                        } else if (r.error != null) {
+                            message = app.getString(R.string.guide_test_ok, name) + "\n" + r.error;
+                        } else {
+                            message = app.getString(R.string.guide_test_ok, name) + "\n"
+                                    + app.getString(R.string.guide_status_result, r.downloaded, r.remoteCount);
+                        }
+                    } catch (GuideException e) {
+                        message = e.getMessage();
+                        new Prefs(app).setGuideCheckResult(System.currentTimeMillis(), e.getMessage());
+                    }
+                    final String m = message;
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            guideChecking = false;
+                            if (getActivity() == null) return;
+                            status.setSummary(m);
+                        }
+                    });
+                }
+            }, "guide-test").start();
         }
 
         private void updateSummary(Preference p) {

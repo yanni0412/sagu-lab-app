@@ -8,4 +8,8 @@
     <color name="text_primary">#FFFFFFFF</color>
     <color name="text_secondary">#D9FFFFFF</color>
     <color name="text_shadow">#99000000</color>
+    <!-- 안내 화면 -->
+    <color name="guide_panel">#1C1A17</color>
+    <color name="guide_ink_dark">#1C1A17</color>
+    <color name="guide_badge">#E6E2B04A</color>
 </resources>

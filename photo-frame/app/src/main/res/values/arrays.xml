@@ -116,4 +116,17 @@
         <item>portrait</item>
         <item>auto</item>
     </string-array>
+
+    <string-array name="guide_interval_labels">
+        <item>1분마다</item>
+        <item>3분마다</item>
+        <item>10분마다</item>
+        <item>30분마다</item>
+    </string-array>
+    <string-array name="guide_interval_values" translatable="false">
+        <item>1</item>
+        <item>3</item>
+        <item>10</item>
+        <item>30</item>
+    </string-array>
 </resources>

@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 안내 재생 화면. 가로 화면: 왼쪽 사진 + 오른쪽 글자·버튼 / 세로 화면: 위 사진 + 아래 글자·버튼 (코드에서 바꿈) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/guide_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <LinearLayout
+        android:id="@+id/guide_body"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:id="@+id/guide_stage"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/guide_image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/guide_image_description"
+                android:scaleType="fitCenter" />
+
+            <com.honeyappa.photoframe.MarkView
+                android:id="@+id/guide_marks"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no" />
+
+            <VideoView
+                android:id="@+id/guide_video"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/guide_big_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:lineSpacingMultiplier="1.25"
+                android:padding="48dp"
+                android:textColor="@android:color/white"
+                android:textSize="44sp"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/guide_loading"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/accent"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/guide_panel"
+            android:layout_width="360dp"
+            android:layout_height="match_parent"
+            android:background="@color/guide_panel"
+            android:orientation="vertical"
+            android:paddingBottom="24dp"
+            android:paddingEnd="24dp"
+            android:paddingStart="24dp"
+            android:paddingTop="24dp">
+
+            <TextView
+                android:id="@+id/guide_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="96dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="2"
+                android:textColor="@color/accent"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/guide_counter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/guide_caption"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginBottom="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_vertical"
+                android:lineSpacingMultiplier="1.2"
+                android:textColor="@android:color/white"
+                android:textSize="30sp" />
+
+            <Button
+                android:id="@+id/guide_next"
+                android:layout_width="match_parent"
+                android:layout_height="76dp"
+                android:background="@drawable/guide_button_primary"
+                android:fontFamily="sans-serif-medium"
+                android:stateListAnimator="@null"
+                android:text="@string/guide_next"
+                android:textColor="@color/guide_ink_dark"
+                android:textSize="26sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/guide_prev"
+                    android:layout_width="0dp"
+                    android:layout_height="64dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/guide_button_secondary"
+                    android:stateListAnimator="@null"
+                    android:text="@string/guide_prev"
+                    android:textColor="@android:color/white"
+                    android:textSize="21sp" />
+
+                <Button
+                    android:id="@+id/guide_repeat"
+                    android:layout_width="0dp"
+                    android:layout_height="64dp"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/guide_button_secondary"
+                    android:stateListAnimator="@null"
+                    android:text="@string/guide_repeat"
+                    android:textColor="@android:color/white"
+                    android:textSize="21sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/guide_close"
+        android:layout_width="wrap_content"
+        android:layout_height="52dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="16dp"
+        android:background="@drawable/guide_close_bg"
+        android:minWidth="0dp"
+        android:paddingEnd="22dp"
+        android:paddingStart="22dp"
+        android:stateListAnimator="@null"
+        android:text="@string/guide_close"
+        android:textColor="@android:color/white"
+        android:textSize="19sp" />
+
+    <!-- 끝 화면 -->
+    <LinearLayout
+        android:id="@+id/guide_end"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#EB141310"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/guide_end_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="@string/guide_end_title"
+            android:textColor="@android:color/white"
+            android:textSize="36sp" />
+
+        <TextView
+            android:id="@+id/guide_end_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:maxWidth="560dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/guide_again"
+            android:layout_width="420dp"
+            android:layout_height="76dp"
+            android:layout_marginTop="32dp"
+            android:background="@drawable/guide_button_primary"
+            android:fontFamily="sans-serif-medium"
+            android:stateListAnimator="@null"
+            android:text="@string/guide_again"
+            android:textColor="@color/guide_ink_dark"
+            android:textSize="24sp" />
+
+        <Button
+            android:id="@+id/guide_next_guide"
+            android:layout_width="420dp"
+            android:layout_height="68dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/guide_button_secondary"
+            android:stateListAnimator="@null"
+            android:textColor="@android:color/white"
+            android:textSize="22sp" />
+
+        <Button
+            android:id="@+id/guide_done"
+            android:layout_width="420dp"
+            android:layout_height="68dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/guide_button_secondary"
+            android:stateListAnimator="@null"
+            android:text="@string/guide_done"
+            android:textColor="@android:color/white"
+            android:textSize="22sp" />
+    </LinearLayout>
+</FrameLayout>

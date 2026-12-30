@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 받은 안내 목록 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="12dp"
+        android:paddingEnd="24dp"
+        android:paddingStart="24dp"
+        android:paddingTop="16dp">
+
+        <TextView
+            android:id="@+id/guide_list_status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/text_secondary"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/guide_list_refresh"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:layout_marginStart="16dp"
+            android:background="@drawable/pill_button_bg"
+            android:fontFamily="sans-serif-medium"
+            android:paddingEnd="24dp"
+            android:paddingStart="24dp"
+            android:stateListAnimator="@null"
+            android:text="@string/guide_check_now"
+            android:textColor="@color/guide_ink_dark"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/guide_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="#1FFFFFFF"
+            android:dividerHeight="1dp" />
+
+        <TextView
+            android:id="@+id/guide_list_empty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:lineSpacingMultiplier="1.3"
+            android:padding="32dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="20sp" />
+    </FrameLayout>
+</LinearLayout>

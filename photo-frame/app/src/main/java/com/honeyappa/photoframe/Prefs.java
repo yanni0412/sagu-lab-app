@@ -2,12 +2,15 @@ package com.honeyappa.photoframe;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.preference.PreferenceManager;
 
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
+
+import com.honeyappa.photoframe.guide.GuideNames;
 
 /**
  * 설정값을 한곳에서 읽는 도우미.
@@ -33,10 +36,18 @@ final class Prefs {
     static final String KEY_KEEP_ON = "keep_on";
     static final String KEY_START_ON_BOOT = "start_on_boot";
     static final String KEY_ORIENTATION = "orientation";
+    static final String KEY_GUIDE_ENABLED = "guide_enabled";
+    static final String KEY_GUIDE_FOLDER = "guide_folder";
+    static final String KEY_GUIDE_API_KEY = "guide_api_key";
+    static final String KEY_GUIDE_INTERVAL = "guide_interval";
+    static final String KEY_GUIDE_AUTOPLAY = "guide_autoplay";
+    static final String KEY_GUIDE_VOLUME = "guide_volume";
 
     // 내부 상태(설정 화면에 보이지 않음)
     static final String KEY_LAST_PHOTO_ID = "_last_photo_id";
     static final String KEY_LAST_CRASH_AT = "_last_crash_at";
+    static final String KEY_GUIDE_LAST_CHECK = "_guide_last_check";
+    static final String KEY_GUIDE_LAST_ERROR = "_guide_last_error";
 
     static final String ORDER_SHUFFLE = "shuffle";
     static final String ORDER_NEWEST = "newest";
@@ -145,6 +156,62 @@ final class Prefs {
 
     String orientation() {
         return sp.getString(KEY_ORIENTATION, ORIENTATION_LANDSCAPE);
+    }
+
+    /** 액자·안내 화면이 함께 쓰는 화면 방향. */
+    int requestedOrientation() {
+        String o = orientation();
+        if (ORIENTATION_PORTRAIT.equals(o)) return ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
+        if (ORIENTATION_AUTO.equals(o)) return ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
+        return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+    }
+
+    // ---- 원격 안내(구글 드라이브)
+
+    boolean guideEnabled() {
+        return sp.getBoolean(KEY_GUIDE_ENABLED, false);
+    }
+
+    /** 설정에 넣은 폴더 링크에서 꺼낸 폴더 ID. 올바르지 않으면 null. */
+    String guideFolderId() {
+        return GuideNames.folderIdFrom(sp.getString(KEY_GUIDE_FOLDER, ""));
+    }
+
+    String guideApiKey() {
+        return sp.getString(KEY_GUIDE_API_KEY, "").trim();
+    }
+
+    /** 켜져 있고 폴더·키가 모두 들어 있으면 true. */
+    boolean guideReady() {
+        return guideEnabled() && guideFolderId() != null && !guideApiKey().isEmpty();
+    }
+
+    long guideIntervalMillis() {
+        int minutes = parseInt(sp.getString(KEY_GUIDE_INTERVAL, "1"), 1);
+        return Math.max(1, minutes) * 60_000L;
+    }
+
+    boolean guideAutoplay() {
+        return sp.getBoolean(KEY_GUIDE_AUTOPLAY, true);
+    }
+
+    boolean guideVolumeBoost() {
+        return sp.getBoolean(KEY_GUIDE_VOLUME, true);
+    }
+
+    long guideLastCheck() {
+        return sp.getLong(KEY_GUIDE_LAST_CHECK, 0L);
+    }
+
+    String guideLastError() {
+        return sp.getString(KEY_GUIDE_LAST_ERROR, null);
+    }
+
+    void setGuideCheckResult(long when, String error) {
+        SharedPreferences.Editor e = sp.edit().putLong(KEY_GUIDE_LAST_CHECK, when);
+        if (error == null) e.remove(KEY_GUIDE_LAST_ERROR);
+        else e.putString(KEY_GUIDE_LAST_ERROR, error);
+        e.apply();
     }
 
     long lastPhotoId() {

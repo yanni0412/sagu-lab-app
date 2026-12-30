@@ -153,6 +153,24 @@
             android:textSize="18sp" />
     </LinearLayout>
 
+    <!-- 새 안내 알림(눌러서 보기) -->
+    <TextView
+        android:id="@+id/guide_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="60dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="28dp"
+        android:background="@drawable/guide_badge_bg"
+        android:drawablePadding="10dp"
+        android:drawableStart="@drawable/ic_guide_dark"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:paddingEnd="28dp"
+        android:paddingStart="22dp"
+        android:textColor="@color/guide_ink_dark"
+        android:textSize="21sp"
+        android:visibility="gone" />
+
     <!-- 위쪽 메뉴(화면을 누르면 나타남) -->
     <View
         android:id="@+id/scrim_top"
@@ -220,6 +238,14 @@
             style="@style/ControlButton"
             android:contentDescription="@string/action_next"
             android:src="@drawable/ic_next" />
+
+        <ImageButton
+            android:id="@+id/btn_guides"
+            style="@style/ControlButton"
+            android:layout_marginStart="24dp"
+            android:contentDescription="@string/action_guides"
+            android:src="@drawable/ic_guide"
+            android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/btn_settings"

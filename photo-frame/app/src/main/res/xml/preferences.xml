@@ -119,6 +119,63 @@
             android:title="@string/pref_start_on_boot" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/cat_guide">
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="guide_enabled"
+            android:summary="@string/pref_guide_enabled_summary"
+            android:title="@string/pref_guide_enabled" />
+        <EditTextPreference
+            android:defaultValue=""
+            android:dependency="guide_enabled"
+            android:dialogMessage="@string/pref_guide_folder_dialog"
+            android:inputType="textUri"
+            android:key="guide_folder"
+            android:singleLine="true"
+            android:title="@string/pref_guide_folder" />
+        <EditTextPreference
+            android:defaultValue=""
+            android:dependency="guide_enabled"
+            android:dialogMessage="@string/pref_guide_api_key_dialog"
+            android:inputType="textVisiblePassword|textNoSuggestions"
+            android:key="guide_api_key"
+            android:singleLine="true"
+            android:title="@string/pref_guide_api_key" />
+        <Preference
+            android:dependency="guide_enabled"
+            android:key="guide_status"
+            android:persistent="false"
+            android:title="@string/pref_guide_status" />
+        <Preference
+            android:key="guide_list"
+            android:persistent="false"
+            android:title="@string/pref_guide_list" />
+        <ListPreference
+            android:defaultValue="1"
+            android:dependency="guide_enabled"
+            android:entries="@array/guide_interval_labels"
+            android:entryValues="@array/guide_interval_values"
+            android:key="guide_interval"
+            android:title="@string/pref_guide_interval" />
+        <SwitchPreference
+            android:defaultValue="true"
+            android:dependency="guide_enabled"
+            android:key="guide_autoplay"
+            android:summary="@string/pref_guide_autoplay_summary"
+            android:title="@string/pref_guide_autoplay" />
+        <SwitchPreference
+            android:defaultValue="true"
+            android:dependency="guide_enabled"
+            android:key="guide_volume"
+            android:summary="@string/pref_guide_volume_summary"
+            android:title="@string/pref_guide_volume" />
+        <Preference
+            android:dependency="guide_enabled"
+            android:key="guide_cert"
+            android:persistent="false"
+            android:title="@string/pref_guide_cert" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/cat_about">
         <Preference
             android:key="help"
