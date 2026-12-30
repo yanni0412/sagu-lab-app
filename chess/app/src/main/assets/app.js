@@ -48,12 +48,21 @@
   var parts = [], animating = false;
   var use3d = load('view3d', true), threat = [];
   function is3d() { return use3d && $('boardWrap').classList.contains('three'); }
+  var ANGLES = [['mid', '비스듬히'], ['low', '낮게'], ['top', '위에서']];
+  var look = load('look', { angle: 'mid', badges: true });
+  function applyLook() {
+    Board3D.configure(look);
+    var a = ANGLES.filter(function (x) { return x[0] === look.angle; })[0] || ANGLES[0];
+    $('angle').textContent = '📐 각도: ' + a[1];
+    $('badges').textContent = '🔤 기호: ' + (look.badges ? '켬' : '끔');
+  }
   // Switches between the 3D scene and the flat board (also the fallback without WebGL).
   function applyView() {
-    var ok = use3d && !$('game').hidden && Board3D.init($('boardWrap'), function (i) { tap(i); });
+    var ok = use3d && !$('game').hidden && Board3D.init($('boardWrap'), function (list) { tap(meant(list)); });
     $('boardWrap').classList.toggle('three', !!ok);
     $('view').textContent = use3d ? '3D' : '2D';
-    if (ok) Board3D.resize();
+    $('viewBar').hidden = !ok;
+    if (ok) { applyLook(); Board3D.resize(); }
   }
   function burst(square, color, n) {
     var cv = $('fx'), size = cv.clientWidth, dpr = window.devicePixelRatio || 1;
@@ -270,6 +279,16 @@
     if (!G || G.over || G.busy) return false;
     if (G.mode === 'replay') return false;
     return G.mode === 'local' || state().turn === G.mine;
+  }
+
+  // Tall pieces overlap in 3D: prefer a legal destination, then a piece that can be picked up.
+  function meant(list) {
+    if (!myTurn()) return list[0];
+    var moves = E.legalMoves(state());
+    var target = list.filter(function (i) { return moves.some(function (m) { return m.from === sel && m.to === i; }); })[0];
+    var own = list.filter(function (i) { return moves.some(function (m) { return m.from === i; }); });
+    // Tapping the same spot again steps to the piece behind.
+    return target !== undefined ? target : own.length ? own[(own.indexOf(sel) + 1) % own.length] : list[0];
   }
 
   function tap(i) {
@@ -716,6 +735,12 @@
   $('startAi').onclick = function () {
     newGame('ai', { level: +$('level').querySelector('.on').dataset.v, color: $('side').querySelector('.on').dataset.v });
   };
+  $('angle').onclick = function () {
+    var i = ANGLES.map(function (x) { return x[0]; }).indexOf(look.angle);
+    look.angle = ANGLES[(i + 1) % ANGLES.length][0];
+    save('look', look); applyLook();
+  };
+  $('badges').onclick = function () { look.badges = !look.badges; save('look', look); applyLook(); };
   $('view').textContent = use3d ? '3D' : '2D';
   $('view').onclick = function () {
     use3d = !use3d; save('view3d', use3d);

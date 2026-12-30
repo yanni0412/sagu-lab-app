@@ -3,7 +3,12 @@
 (function (root) {
   'use strict';
   var T = root.THREE;
-  var SIZE = 1.1; // piece scale
+  // Clearly different sizes make the kinds easy to tell apart.
+  var SIZE = { p: 0.9, r: 1.08, n: 1.16, b: 1.12, q: 1.18, k: 1.2 };
+  var BADGE_Y = 0.34;
+  // Viewing angle from straight above, in radians.
+  var ANGLES = { low: 1.02, mid: 0.82, top: 0.12 };
+  var tilt = ANGLES.mid, badges = true, badgeMats = {};
   var renderer, scene, camera, canvas, host, onTap;
   var squares = [], marks = null, meshes = {}, fading = [], tweens = [];
   var geo = {}, mat = {}, shapeKey = '', flipped = false, spin = 0, running = false;
@@ -61,6 +66,51 @@
     geo.slit = box(0.05, 0.17, 0.34);
   }
 
+  // A thin contrasting rim around each shape: dark around White, light around Black.
+  function outline(color) {
+    return new T.ShaderMaterial({
+      side: T.BackSide,
+      uniforms: { color: { value: new T.Color(color) } },
+      vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*0.024,1.0);}',
+      fragmentShader: 'uniform vec3 color;void main(){gl_FragColor=vec4(color,1.0);}'
+    });
+  }
+
+  // A round label with the familiar 2D symbol: dark on a white disc for White,
+  // white on a black disc for Black. All labels float at one height, so they line up like a grid.
+  function badge(code) {
+    if (badgeMats[code]) return badgeMats[code];
+    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var tex = new T.CanvasTexture(c), img = new Image(), white = code !== code.toLowerCase();
+    tex.encoding = T.sRGBEncoding;
+    img.onload = function () {
+      var g = c.getContext('2d');
+      g.drawImage(img, 14, 14, 100, 100); // the filled (dark) artwork
+      if (!white) { // invert it, keeping the inner detail lines readable
+        var d = g.getImageData(0, 0, 128, 128);
+        for (var i = 0; i < d.data.length; i += 4) for (var k = 0; k < 3; k++) d.data[i + k] = 255 - d.data[i + k];
+        g.putImageData(d, 0, 0);
+      }
+      g.globalCompositeOperation = 'destination-over'; // disc goes behind the symbol
+      g.beginPath(); g.arc(64, 64, 58, 0, 6.2832);
+      g.fillStyle = white ? '#ffffff' : '#0d0b10'; g.fill();
+      g.lineWidth = 7; g.strokeStyle = white ? '#1a1410' : '#f2cf6a'; g.stroke();
+      tex.needsUpdate = true;
+      draw();
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 45 45">' + root.PIECE_SVG[code.toLowerCase()] + '</svg>');
+    return (badgeMats[code] = new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  }
+
+  // Looking straight down the labels can be larger; they then read like a flat board.
+  function fitBadge(tag, type) {
+    var size = (tilt === ANGLES.top ? 0.74 : 0.52) / SIZE[type];
+    tag.scale.set(size, size, 1);
+    tag.position.y = BADGE_Y / SIZE[type];
+    tag.visible = badges;
+  }
+
   function makePiece(code) {
     var g = new T.Group(), t = code.toLowerCase(), white = code !== t, i, a, m;
     if (t === 'p') { part(g, geo.pbody); part(g, geo.phead, 0, 0.68); }
@@ -74,7 +124,7 @@
       part(g, geo.nbody);
       part(g, geo.nhead, 0, 0.2).scale.set(1.05, 1.05, 1.05);
       for (i = -1; i <= 1; i += 2) part(g, geo.eye, 0.08, 0.76, i * 0.13).userData.dark = true;
-      g.rotation.y = white ? 0.6 : -0.6; // mostly side-on, so the horse reads as a horse
+      g.rotation.y = white ? 0.25 : -0.25; // side-on, so the horse reads as a horse
     } else if (t === 'b') {
       part(g, geo.bbody);
       part(g, geo.mitre, 0, 0.85).scale.set(1, 1.35, 1);
@@ -90,8 +140,18 @@
       part(g, geo.crossV, 0, 1.27);
       part(g, geo.crossH, 0, 1.31);
     }
-    g.children.forEach(function (c) { c.material = c.userData.dark ? mat.detail : (white ? mat.white : mat.black); });
-    g.scale.setScalar(SIZE);
+    g.children.slice().forEach(function (c) {
+      c.material = c.userData.dark ? mat.detail : (white ? mat.white : mat.black);
+      if (c.userData.dark) return;
+      var rim = new T.Mesh(c.geometry, white ? mat.whiteRim : mat.blackRim);
+      c.add(rim);
+    });
+    var tag = new T.Sprite(badge(code));
+    tag.renderOrder = 10;
+    fitBadge(tag, t);
+    tag.userData.badge = true;
+    g.add(tag);
+    g.scale.setScalar(SIZE[t]);
     g.userData.code = code;
     return g;
   }
@@ -128,12 +188,12 @@
   }
 
   function buildBoard() {
-    var frame = new T.Mesh(new T.BoxGeometry(8.9, 0.34, 8.9), new T.MeshStandardMaterial({ map: woodTexture('#4a2c1a', '#32190c'), roughness: 0.55 }));
+    var frame = new T.Mesh(new T.BoxGeometry(8.9, 0.34, 8.9), new T.MeshStandardMaterial({ map: woodTexture('#2f2a24', '#221d18'), roughness: 0.6 }));
     frame.position.y = -0.19;
     frame.receiveShadow = true;
     scene.add(frame);
-    var light = new T.MeshStandardMaterial({ map: woodTexture('#e8cda0', '#d4b07c'), roughness: 0.6 });
-    var dark = new T.MeshStandardMaterial({ map: woodTexture('#8d5a37', '#744627'), roughness: 0.6 });
+    var light = new T.MeshStandardMaterial({ map: woodTexture('#b9c7a4', '#b0be9b'), roughness: 0.85 });
+    var dark = new T.MeshStandardMaterial({ map: woodTexture('#55785f', '#4e7058'), roughness: 0.85 });
     var tile = new T.BoxGeometry(1, 0.1, 1);
     for (var i = 0; i < 64; i++) {
       var m = new T.Mesh(tile, (i % 8 + (i >> 3)) % 2 ? dark : light);
@@ -151,10 +211,25 @@
 
   function place() {
     // Look from the player's side; on narrow boards a steeper angle keeps the corners visible.
-    var a = spin + (flipped ? Math.PI : 0), tilt = 0.72, d = 15.2 + 4.6 * Math.abs(Math.sin(2 * a)); // back off when turned
-    camera.position.set(Math.sin(a) * Math.sin(tilt) * d, Math.cos(tilt) * d, Math.cos(a) * Math.sin(tilt) * d);
-    camera.lookAt(0, -0.1, 0);
+    var a = spin + (flipped ? Math.PI : 0), d;
+    // Come as close as possible while the whole board and the pieces on it stay in view.
+    for (d = 11; d < 30; d += 0.25) {
+      camera.position.set(Math.sin(a) * Math.sin(tilt) * d, Math.cos(tilt) * d, Math.cos(a) * Math.sin(tilt) * d);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      if (fits()) break;
+    }
     scene.children.forEach(function (c) { if (c.userData.label) c.rotation.z = a; });
+  }
+
+  function fits() {
+    var p = new T.Vector3();
+    return [[4.45, 0], [3.5, 1.8]].every(function (e) {
+      return [[-1, -1], [-1, 1], [1, -1], [1, 1]].every(function (s) {
+        p.set(s[0] * e[0], e[1], s[1] * e[0]).project(camera);
+        return Math.abs(p.x) <= 0.995 && Math.abs(p.y) <= 0.995;
+      });
+    });
   }
 
   function frameLoop(now) {
@@ -177,6 +252,7 @@
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    place();
     draw();
   }
 
@@ -190,7 +266,7 @@
   function vanish(mesh) {
     fading.push(mesh);
     tweens.push({ ms: 320, step: function (k) {
-      mesh.scale.setScalar(SIZE * (1 - k) + 0.01);
+      mesh.scale.setScalar(SIZE[mesh.userData.code.toLowerCase()] * (1 - k) + 0.01);
       mesh.position.y = -0.3 * k;
     }, done: function () { scene.remove(mesh); fading.splice(fading.indexOf(mesh), 1); } });
   }
@@ -240,32 +316,41 @@
     sync(view.board);
     marks.children.forEach(function (m) { m.material.dispose(); });
     marks.clear();
-    view.last.forEach(function (i) { mark(i, 0xf7e26b, 0.45); });
+    view.last.forEach(function (i) { mark(i, 0xffe94d, 0.5); });
     view.hint.forEach(function (i) { mark(i, 0x3d9bff, 0.65); });
     view.threat.forEach(function (i) { mark(i, 0xff3b30, 0.6); });
-    if (view.sel >= 0) mark(view.sel, 0x2fcf6f, 0.65);
+    if (view.sel >= 0) mark(view.sel, 0xffb300, 0.8);
     if (view.check >= 0) mark(view.check, 0xff2015, 0.75);
-    view.targets.forEach(function (t) { mark(t.to, t.captured ? 0xc0392b : 0x102010, t.captured ? 0.9 : 0.45, t.captured ? 'ring' : 'dot'); });
+    view.targets.forEach(function (t) { mark(t.to, t.captured ? 0xe0301e : 0x0a1a0c, t.captured ? 0.95 : 0.6, t.captured ? 'ring' : 'dot'); });
     draw();
   }
 
   // Pixel position of a square inside the host element (for particle effects).
-  function project(i) {
-    var p = spot(i); p.y = 0.4;
+  function project(i, height) {
+    var p = spot(i); p.y = height === undefined ? 0.4 : height;
     p.project(camera);
     return [(p.x + 1) / 2 * host.clientWidth, (1 - p.y) / 2 * host.clientHeight];
   }
 
+  // Every square the touch could mean, the most visible first: a symbol (drawn on top),
+  // then whatever the ray passes through, down to the board itself.
   function pick(x, y) {
     var r = canvas.getBoundingClientRect(), ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), camera);
     var pieces = Object.keys(meshes).map(function (k) { return meshes[k]; });
-    var hit = ray.intersectObjects(pieces.concat(squares), true)[0];
-    if (!hit) return -1;
-    var o = hit.object;
-    if (o.userData.square !== undefined) return o.userData.square;
-    while (o.parent && o.parent !== scene) o = o.parent;
-    return +Object.keys(meshes).filter(function (k) { return meshes[k] === o; })[0];
+    var hits = ray.intersectObjects(pieces.concat(squares), true);
+    hits.sort(function (a, b) { return (b.object.visible && b.object.userData.badge ? 1 : 0) - (a.object.visible && a.object.userData.badge ? 1 : 0); });
+    var out = [];
+    hits.forEach(function (h) {
+      var o = h.object, i = o.userData.square;
+      if (o.userData.badge && !o.visible) return;
+      if (i === undefined) {
+        while (o.parent && o.parent !== scene) o = o.parent;
+        i = +Object.keys(meshes).filter(function (k) { return meshes[k] === o; })[0];
+      }
+      if (i >= 0 && out.indexOf(i) < 0) out.push(i);
+    });
+    return out;
   }
 
   // Returns false when WebGL is not available; the 2D board is used then.
@@ -284,7 +369,7 @@
     host.appendChild(canvas);
     scene = new T.Scene();
     camera = new T.PerspectiveCamera(39, 1, 1, 60);
-    scene.add(new T.HemisphereLight(0xdfe8ff, 0x3a2a1c, 0.6));
+    scene.add(new T.HemisphereLight(0xffffff, 0x4a3a2c, 0.65));
     var sun = new T.DirectionalLight(0xfff2dc, 0.7);
     sun.position.set(-4, 9, 5);
     sun.castShadow = true;
@@ -295,9 +380,11 @@
     var rim = new T.DirectionalLight(0x8fb4ff, 0.3);
     rim.position.set(5, 4, -6);
     scene.add(rim);
-    mat.white = new T.MeshStandardMaterial({ color: 0xe6d3ac, roughness: 0.34, metalness: 0.08 });
-    mat.black = new T.MeshStandardMaterial({ color: 0x1b1519, roughness: 0.24, metalness: 0.3 });
+    mat.white = new T.MeshStandardMaterial({ color: 0xfff1d2, roughness: 0.42, metalness: 0.02 });
+    mat.black = new T.MeshStandardMaterial({ color: 0x141116, roughness: 0.38, metalness: 0.15 });
     mat.detail = new T.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.5 });
+    mat.whiteRim = outline(0x35200c);
+    mat.blackRim = outline(0xe9d9a8);
     buildShapes();
     geo.flat = new T.PlaneGeometry(0.98, 0.98);
     geo.dot = new T.CircleGeometry(0.16, 24);
@@ -317,7 +404,7 @@
       if (down.moved) { spin = down.spin - dx / 110; place(); draw(); }
     });
     canvas.addEventListener('pointerup', function (e) {
-      if (down && !down.moved) { var i = pick(e.clientX, e.clientY); if (i >= 0) onTap(i); }
+      if (down && !down.moved) { var list = pick(e.clientX, e.clientY); if (list.length) onTap(list); }
       down = null;
     });
     canvas.addEventListener('pointercancel', function () { down = null; });
@@ -327,8 +414,22 @@
     return true;
   }
 
+  // options: { angle: 'low' | 'mid' | 'top', badges: boolean }
+  function configure(options) {
+    tilt = ANGLES[options.angle] === undefined ? ANGLES.mid : ANGLES[options.angle];
+    badges = options.badges;
+    if (!renderer) return;
+    Object.keys(meshes).forEach(function (k) {
+      var mesh = meshes[k];
+      mesh.children.forEach(function (c) { if (c.userData.badge) fitBadge(c, mesh.userData.code.toLowerCase()); });
+    });
+    place();
+    draw();
+  }
+
   root.Board3D = {
-    init: init, update: update, resize: resize, project: project,
+    init: init, update: update, resize: resize, project: project, configure: configure,
+    symbolHeight: function (i) { return meshes[i] ? BADGE_Y : 0; },
     reset: function () {
       if (!renderer) return;
       Object.keys(meshes).forEach(function (k) { scene.remove(meshes[k]); });
