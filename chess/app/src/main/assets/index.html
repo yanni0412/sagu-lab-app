@@ -11,6 +11,7 @@
 <header>
   <button id="back" class="icon" aria-label="뒤로" hidden>‹</button>
   <h1 id="title">체스 아카데미</h1>
+  <button id="view" class="icon" aria-label="2D 3D 보기 전환">3D</button>
   <button id="sound" class="icon" aria-label="소리">♪</button>
 </header>
 
@@ -57,9 +58,12 @@
 
 <div id="modal" hidden><div class="box"><h2 id="mTitle"></h2><p id="mText"></p><div id="mButtons"></div></div></div>
 
+<script src="three.min.js"></script>
+<script src="board3d.js"></script>
 <script src="pieces.js"></script>
 <script src="engine.js"></script>
 <script src="lessons.js"></script>
+<script src="notes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

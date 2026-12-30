@@ -19,6 +19,11 @@ GitHub 저장소 → **Actions** → **Build Chess APK** → 최신 실행 → `
 “모든 전략”의 범위는 위 목록입니다. 삼각기동(triangulation), 현대 오프닝 이론 등은 빠져 있습니다.
 문제는 `app/src/main/assets/lessons.js` 에 한 줄씩 추가할 수 있고, 테스트가 수순의 합법성을 검사합니다.
 
+## 3D 판, 해설, 반격
+- 말과 판은 three.js로 코드에서 만든 3D 모형입니다. 좌우로 끌면 판이 돌고, 위쪽 `3D` 버튼으로 2D로 바꿉니다.
+- 명국 5판은 한 수마다 해설이 있습니다 (`notes.js`).
+- 배우기·수 맞히기에서 틀리면 AI가 반격을 보여 주고 `↩ 다시 두기`로 되돌립니다. 얕은 수읽기라 긴 엔드게임 평가는 정확하지 않을 수 있습니다.
+
 ## 블루투스 대전
 1. 두 휴대폰에 같은 APK를 설치합니다. (Android 7 이상)
 2. 한 명: **방 만들기** → “검색 허용” 승인
@@ -33,6 +38,8 @@ Android 11 이하에서는 검색에 위치 권한과 위치(GPS) 켜기가 필�
 - 로컬 빌드: `android/gradlew -p chess assembleDebug`
 
 ## 출처
+three.js r149 (MIT, `app/src/main/assets/three.LICENSE.txt`).
+
 체스 말 그림: Colin M.L. Burnett (Cburnett), BSD 라이선스 선택 (python-chess를 통해 복사).
 BSD 3-Clause — Copyright (c) Colin M.L. Burnett. Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the above copyright notice, this list of conditions and the following

@@ -20,7 +20,9 @@
     parent.appendChild(b);
     return b;
   }
-  function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+  function load(k, d) {
+    try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } // false is a value
+  }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
 
   // ---------- sound & particles ----------
@@ -44,10 +46,20 @@
   };
 
   var parts = [], animating = false;
+  var use3d = load('view3d', true), threat = [];
+  function is3d() { return use3d && $('boardWrap').classList.contains('three'); }
+  // Switches between the 3D scene and the flat board (also the fallback without WebGL).
+  function applyView() {
+    var ok = use3d && !$('game').hidden && Board3D.init($('boardWrap'), function (i) { tap(i); });
+    $('boardWrap').classList.toggle('three', !!ok);
+    $('view').textContent = use3d ? '3D' : '2D';
+    if (ok) Board3D.resize();
+  }
   function burst(square, color, n) {
     var cv = $('fx'), size = cv.clientWidth, dpr = window.devicePixelRatio || 1;
     cv.width = cv.height = size * dpr;
-    var p = xy(square), cell = size / 8, x = (p[0] + 0.5) * cell, y = (p[1] + 0.5) * cell;
+    var p = xy(square), cell = size / 8, at = is3d() ? Board3D.project(square) : [(p[0] + 0.5) * cell, (p[1] + 0.5) * cell];
+    var x = at[0], y = at[1];
     for (var i = 0; i < n; i++) {
       var a = Math.random() * 6.283, v = (0.3 + Math.random()) * cell * 0.09;
       parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - cell * 0.03, life: 1, c: color, r: 2 + Math.random() * 3 });
@@ -97,12 +109,14 @@
     G = { mode: mode, states: [s], keys: [E.key(s)], moves: [], sans: [], mine: (opts && opts.color) || 'w', over: null, busy: false, step: 0,
           level: opts && opts.level, lesson: opts && opts.lesson, replay: opts && opts.replay, start: s,
           practice: opts && opts.practice, id: (G ? G.id : 0) + 1 };
-    sel = -1; hintSquares = []; parts = [];
+    sel = -1; hintSquares = []; threat = []; parts = [];
     $('coach').textContent = '';
     $('board').textContent = ''; pieceEls = {};
     buildSquares();
     $('modal').hidden = true;
     show('game');
+    applyView();
+    if (window.Board3D) Board3D.reset();
     actions();
     render();
     if (mode === 'ai') aiTurn();
@@ -162,8 +176,11 @@
       d.classList.toggle('dot', !!t);
       d.classList.toggle('full', !!(t && t.captured));
       d.classList.toggle('hint', hintSquares.indexOf(i) >= 0);
+      d.classList.toggle('threat', threat.indexOf(i) >= 0);
     });
     renderPieces();
+    if (is3d()) Board3D.update({ board: s.board, flipped: flipped(), sel: sel, targets: targets, check: checked,
+      last: last ? [last.from, last.to] : [], hint: hintSquares, threat: threat });
     renderTaken();
     var out = [];
     var lead = G.start.turn === 'b' ? 1 : 0;
@@ -227,7 +244,7 @@
     } else {
       button(a, '💡 힌트', function () {
         var word = G.lesson.tokens[G.step];
-        if (!word || state().turn !== G.mine) return;
+        if (!word || G.busy || state().turn !== G.mine) return;
         var m = E.fromSan(state(), word);
         hintSquares = [m.from];
         $('coach').textContent = G.lesson.hint || '다음 수: ' + word;
@@ -421,6 +438,7 @@
       if (G.id !== game) return;
       play(E.fromSan(state(), l.tokens[G.step]));
       G.step++; G.busy = false;
+      commentate();
       advance();
     }, 600);
   }
@@ -429,16 +447,83 @@
     var l = G.lesson, u = E.uci(m);
     function is(word) { var e = E.fromSan(state(), word); return !!e && E.uci(e) === u; }
     var mates = l.mate && G.step === l.tokens.length - 1 && E.status(E.apply(state(), m)).reason === '체크메이트';
-    if (!(is(l.tokens[G.step]) || mates || (G.step === 0 && (l.accept || []).some(is)))) {
-      SOUND.wrong();
-      $('coach').textContent = '❌ 다시 해 봐요! 💡 힌트를 눌러도 좋아요.';
-      render();
-      return;
-    }
+    if (!(is(l.tokens[G.step]) || mates || (G.step === 0 && (l.accept || []).some(is)))) return refute(m);
     $('coach').textContent = '👍 좋아요! 계속해요.';
     play(m);
     G.step++;
+    commentate();
     advance();
+  }
+
+  function material(s, color) {
+    return s.board.reduce(function (n, p) { return p ? n + (E.colorOf(p) === color ? 1 : -1) * E.VALUE[p.toLowerCase()] : n; }, 0);
+  }
+
+  // Plays the wrong move, then the engine's strongest answer, and offers to take it all back.
+  function refute(m) {
+    var game = G.id, base = G.moves.length, me = state().turn, before = state();
+    var right = E.fromSan(before, G.lesson.tokens[G.step]);
+    var noteBefore = $('coach').textContent;
+    SOUND.wrong();
+    G.busy = true;
+    play(m);
+    $('coach').textContent = '❌ 상대의 반격을 볼게요…';
+
+    function finishWith(text) {
+      $('coach').textContent = text;
+      var again = button($('actions'), '↩ 다시 두기', function () {
+        while (G.moves.length > base) { G.moves.pop(); G.sans.pop(); G.states.pop(); G.keys.pop(); }
+        G.shown = G.moves.length; G.busy = false; threat = [];
+        again.remove();
+        $('coach').textContent = noteBefore;
+        render();
+      }, 'ghost again');
+    }
+
+    setTimeout(function () {
+      if (G.id !== game) return;
+      var now = state(), res = E.analyse(now, 3, 0);
+      if (!res.length) {
+        return finishWith(E.inCheck(now) ? '장군 메이트이긴 하지만, 이 문제의 정답 수를 찾아보세요.'
+          : '❌ 스테일메이트! 상대가 둘 수가 없어 무승부가 됩니다.');
+      }
+      var reply = res[0].move, replyText = E.san(now, reply);
+      var good = -E.analyse(E.apply(before, right), 3, 0).reduce(function (a, r) { return Math.max(a, r.score); }, -E.MATE);
+      var got = -res[0].score;
+      play(reply);
+      threat = [reply.from, reply.to];
+      render();
+      var after = state();
+      if (E.status(after).reason === '체크메이트') return finishWith('☠️ 상대의 ' + replyText + ' — 바로 체크메이트를 당해요!');
+      // One more answer and counter-answer, so that exchanges are not mistaken for losses.
+      var mine = E.analyse(after, 3, 0)[0], line = [replyText], end = after;
+      if (mine) {
+        end = E.apply(after, mine.move);
+        var more = E.analyse(end, 2, 0)[0];
+        if (more && more.move.captured) end = E.apply(end, more.move);
+      }
+      var lost = Math.round((material(before, me) - material(end, me)) / 100);
+      var rightText = right ? E.san(before, right) : '';
+      var text = '❌ 상대의 반격: ' + line.join(' ') + (E.inCheck(after) ? ' (장군)' : '') + '. ';
+      if (got <= -E.MATE + 100) text += '이대로면 메이트를 피하기 어려워요.';
+      else if (lost >= 1) text += '주고받고 나면 약 ' + lost + '점 손해예요.';
+      else if (good >= E.MATE - 100) text += '바로 끝낼 수 있던 기회를 놓쳤어요.';
+      else if (good - got >= 150) text += '당장 잡히지는 않아도, 정답보다 훨씬 불리해져요.';
+      else text += '큰 손해는 아니지만 이 국면의 정답은 더 좋은 수예요.';
+      finishWith(text + (rightText ? ' (💡 힌트로 정답 확인)' : ''));
+    }, 500);
+  }
+
+  // In guess-the-move mode, explain the last two moves (yours and the reply).
+  function commentate() {
+    var l = G.lesson;
+    if (!l.notes) return;
+    var from = Math.max(0, G.moves.length - 2), out = [];
+    for (var i = from; i < G.moves.length; i++) out.push(moveNote(l.notes, i));
+    $('coach').textContent = out.join('\n');
+  }
+  function moveNote(notes, i) {
+    return (Math.floor(i / 2) + 1) + (i % 2 ? '… ' : '. ') + G.sans[i] + ' — ' + notes[i];
   }
 
   function complete() {
@@ -446,7 +531,7 @@
     G.over = 'done';
     var done = load('done', []);
     if (done.indexOf(l.title) < 0) { done.push(l.title); save('done', done); }
-    $('coach').textContent = '🎉 ' + l.why;
+    $('coach').textContent = (l.notes ? moveNote(l.notes, G.moves.length - 1) + '\n' : '') + '🎉 ' + l.why;
     SOUND.win();
     burst(G.moves[G.moves.length - 1].to, '#6fcf7f', 70);
     var next = LESSONS[LESSONS.indexOf(l) + 1];
@@ -455,7 +540,7 @@
 
   function guessTitle(g) { return g.title + ' — 수 맞히기'; }
   function guess(g) {
-    startLesson({ title: guessTitle(g), fen: E.START, line: g.line, you: g.you,
+    startLesson({ title: guessTitle(g), fen: E.START, line: g.line, you: g.you, notes: g.notes,
       goal: '승자(백)의 수를 맞혀 보세요', why: g.idea + ' — 끝까지 맞혔어요!' });
   }
 
@@ -478,6 +563,8 @@
     }
     if (G.moves.length < count) play(E.fromSan(state(), tokens[G.moves.length]));
     else render();
+    $('coach').textContent = G.moves.length ? moveNote(G.replay.notes, G.moves.length - 1)
+      : '핵심: ' + G.replay.idea + '. ▶ 로 한 수씩 보세요.';
   }
 
   function autoPlay() {
@@ -489,7 +576,7 @@
       if (G.id !== game || !G.auto) return;
       if (G.moves.length >= G.replay.tokens.length) { G.auto = false; return; }
       seek(G.moves.length + 1, true);
-      setTimeout(step, 900);
+      setTimeout(step, 1500 + 60 * $('coach').textContent.length); // time to read
     })();
   }
 
@@ -628,6 +715,12 @@
   });
   $('startAi').onclick = function () {
     newGame('ai', { level: +$('level').querySelector('.on').dataset.v, color: $('side').querySelector('.on').dataset.v });
+  };
+  $('view').textContent = use3d ? '3D' : '2D';
+  $('view').onclick = function () {
+    use3d = !use3d; save('view3d', use3d);
+    applyView();
+    if (screen === 'game') render();
   };
   $('sound').classList.toggle('off', !soundOn);
   $('sound').onclick = function () { soundOn = !soundOn; save('sound', soundOn); this.classList.toggle('off', !soundOn); };

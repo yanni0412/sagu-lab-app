@@ -57,6 +57,11 @@ for (const g of GAMES) {
   const end = replay(g.title, START, g.line);
   if (end && g.line.endsWith('#')) check(E.status(end).reason === '체크메이트', g.title + ': not mate');
 }
+const NOTES = require('../app/src/main/assets/notes.js');
+for (const g of GAMES) {
+  const n = (NOTES[g.title] || []).length, plies = g.line.split(' ').length;
+  check(n === plies, `${g.title}: ${n} notes for ${plies} moves`);
+}
 assert.strictEqual(E.status(E.parse('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')).reason, '스테일메이트');
 assert.strictEqual(E.status(E.parse('7k/8/6K1/8/8/8/8/6B1 b - - 0 1')).reason, '기물 부족');
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
