@@ -1,15 +1,18 @@
 package com.honeyappa.photoframe.guide;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
-import com.sun.net.httpserver.HttpServer;
-
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.InetSocketAddress;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketException;
 import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,8 +21,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** 구글 드라이브 v3 의 아주 작은 흉내(테스트용, 127.0.0.1 에서만). */
-final class FakeDrive implements HttpHandler {
+/**
+ * 구글 드라이브 v3 의 아주 작은 흉내(테스트용, 127.0.0.1 에서만).
+ * 안드로이드 단위 테스트는 android.jar 기준으로 컴파일되어 com.sun.net.httpserver 를 쓸 수 없어서,
+ * ServerSocket 으로 요청 하나에 연결 하나(Connection: close)만 처리하는 최소 HTTP 서버를 씁니다.
+ */
+final class FakeDrive {
 
     static final String KEY = "AIzaTestKey";
 
@@ -45,20 +52,52 @@ final class FakeDrive implements HttpHandler {
     final Map<String, AtomicInteger> downloads = new LinkedHashMap<>();
     final List<String> androidPackages = new ArrayList<>();
     volatile int failDownloadsWith;
-    private final HttpServer server;
+    private final ServerSocket server;
+    private final Thread acceptor;
 
     FakeDrive() throws IOException {
-        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/drive/v3/files", this);
-        server.start();
+        server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        acceptor = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (!server.isClosed()) {
+                    Socket s;
+                    try {
+                        s = server.accept();
+                    } catch (IOException e) {
+                        return; // stop() 로 닫힘
+                    }
+                    try {
+                        serve(s);
+                    } catch (IOException ignored) {
+                        // 클라이언트가 중간에 끊음
+                    } finally {
+                        try {
+                            s.close();
+                        } catch (IOException ignored) {
+                        }
+                    }
+                }
+            }
+        }, "fake-drive");
+        acceptor.setDaemon(true);
+        acceptor.start();
     }
 
     String base() {
-        return "http://127.0.0.1:" + server.getAddress().getPort() + "/drive/v3";
+        return "http://127.0.0.1:" + server.getLocalPort() + "/drive/v3";
     }
 
     void stop() {
-        server.stop(0);
+        try {
+            server.close();
+        } catch (IOException ignored) {
+        }
+        try {
+            acceptor.join(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     List<File> folder(String id) {
@@ -75,19 +114,64 @@ final class FakeDrive implements HttpHandler {
         return n == null ? 0 : n.get();
     }
 
-    @Override
-    public void handle(HttpExchange ex) throws IOException {
+    /** 요청 한 줄과 헤더만 읽습니다(GET 만 쓰므로 본문은 없음). */
+    private static final class Exchange {
+        String path;
+        String rawQuery;
+        final Map<String, String> headers = new HashMap<>();
+        OutputStream out;
+    }
+
+    private void serve(Socket s) throws IOException {
+        s.setSoTimeout(5000);
+        InputStream in = new BufferedInputStream(s.getInputStream());
+        String requestLine = readLine(in);
+        if (requestLine == null || requestLine.isEmpty()) return;
+        Exchange ex = new Exchange();
+        String[] parts = requestLine.split(" ");
+        String target = parts.length > 1 ? parts[1] : "/";
+        int qm = target.indexOf('?');
+        ex.path = qm < 0 ? target : target.substring(0, qm);
+        ex.rawQuery = qm < 0 ? null : target.substring(qm + 1);
+        String line;
+        while ((line = readLine(in)) != null && !line.isEmpty()) {
+            int colon = line.indexOf(':');
+            if (colon > 0) ex.headers.put(line.substring(0, colon).trim().toLowerCase(java.util.Locale.ROOT), line.substring(colon + 1).trim());
+        }
+        ex.out = s.getOutputStream();
+        if (!ex.path.startsWith("/drive/v3/files")) {
+            send(ex, 404, "{\"error\":{\"code\":404}}");
+            return;
+        }
         try {
-            String pkg = ex.getRequestHeaders().getFirst("X-Android-Package");
+            handle(ex);
+        } catch (SocketException ignored) {
+            // 클라이언트가 먼저 끊음
+        }
+    }
+
+    private static String readLine(InputStream in) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        int c;
+        while ((c = in.read()) != -1) {
+            if (c == '\n') break;
+            if (c != '\r') b.write(c);
+        }
+        if (c == -1 && b.size() == 0) return null;
+        return b.toString("ISO-8859-1");
+    }
+
+    private void handle(Exchange ex) throws IOException {
+        try {
+            String pkg = ex.headers.get("x-android-package");
             if (pkg != null) androidPackages.add(pkg);
-            Map<String, String> q = query(ex.getRequestURI().getRawQuery());
+            Map<String, String> q = query(ex.rawQuery);
             if (!KEY.equals(q.get("key"))) {
                 send(ex, 400, "{\"error\":{\"code\":400,\"message\":\"API key not valid. Please pass a valid API key.\","
                         + "\"details\":[{\"reason\":\"API_KEY_INVALID\"}]}}");
                 return;
             }
-            String path = ex.getRequestURI().getPath();
-            String rest = path.substring("/drive/v3/files".length());
+            String rest = ex.path.substring("/drive/v3/files".length());
             if (rest.isEmpty() || rest.equals("/")) {
                 // files.list: q = "'<folder>' in parents and trashed = false"
                 String expr = q.get("q");
@@ -120,10 +204,7 @@ final class FakeDrive implements HttpHandler {
                 for (List<File> l : folders.values()) {
                     for (File f : l) {
                         if (f.id.equals(id)) {
-                            ex.sendResponseHeaders(200, f.body.length);
-                            OutputStream os = ex.getResponseBody();
-                            os.write(f.body);
-                            os.close();
+                            respond(ex, 200, "application/octet-stream", f.body);
                             return;
                         }
                     }
@@ -138,18 +219,25 @@ final class FakeDrive implements HttpHandler {
             } else {
                 send(ex, 404, "{\"error\":{\"code\":404,\"message\":\"File not found: " + id + "\"}}");
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | JSONException e) {
+            // android.jar 의 JSONException 은 검사 예외라서 함께 잡습니다(실제 실행은 org.json 라이브러리).
             send(ex, 500, "{\"error\":{\"code\":500}}");
         }
     }
 
-    private static void send(HttpExchange ex, int code, String body) throws IOException {
-        byte[] b = body.getBytes("UTF-8");
-        ex.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
-        ex.sendResponseHeaders(code, b.length);
-        OutputStream os = ex.getResponseBody();
-        os.write(b);
-        os.close();
+    private static void send(Exchange ex, int code, String body) throws IOException {
+        respond(ex, code, "application/json; charset=UTF-8", body.getBytes("UTF-8"));
+    }
+
+    private static void respond(Exchange ex, int code, String type, byte[] body) throws IOException {
+        String head = "HTTP/1.1 " + code + " X\r\n"
+                + "Content-Type: " + type + "\r\n"
+                + "Content-Length: " + body.length + "\r\n"
+                + "Connection: close\r\n\r\n";
+        OutputStream os = ex.out;
+        os.write(head.getBytes("ISO-8859-1"));
+        os.write(body);
+        os.flush();
     }
 
     private static Map<String, String> query(String raw) throws IOException {
