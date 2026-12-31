@@ -102,6 +102,36 @@ public class GuideSyncerTest {
     }
 
     @Test
+    public void driveCopyOfAnOldGuideIsShownOnceAgain() throws Exception {
+        // 사흘 전에 올려서 이미 본 안내
+        put("orig", "TV 켜기.guide.zip", "application/zip", 3 * 86_400_000L, TestZips.simpleGuide());
+        put("photo", "빨간_버튼_누르세요.jpg", "image/jpeg", 3 * 86_400_000L, new byte[]{7});
+        syncer(FakeDrive.KEY).run(FOLDER, NOW);
+        store.markSeen("orig");
+        store.markSeen("photo");
+        assertTrue(GuideAutoplay.pick(store.unseenOldestFirst(), NOW).play.isEmpty());
+
+        // 드라이브 앱 '사본 만들기': 새 파일(새 ID, 지금 시각, 이름에 '사본' 표시)
+        put("copy1", "TV 켜기.guide.zip의 사본", "application/octet-stream", 0, TestZips.simpleGuide());
+        put("copy2", "Copy of 빨간_버튼_누르세요.jpg", "image/jpeg", 0, new byte[]{7});
+        GuideSyncer.Result r = syncer(FakeDrive.KEY).run(FOLDER, NOW);
+        assertEquals(2, r.downloaded);
+        assertEquals("TV 켜기", store.find("copy1").title);
+        assertEquals("빨간 버튼 누르세요", store.find("copy2").title);
+
+        GuideAutoplay.Pick p = GuideAutoplay.pick(store.unseenOldestFirst(), NOW);
+        assertEquals(2, p.play.size());
+        assertTrue(p.play.contains("copy1") && p.play.contains("copy2"));
+        assertFalse("원본은 다시 띄우지 않아요", p.play.contains("orig"));
+
+        // 한 번 띄우면 끝: 다음 확인 때 다시 띄우지 않아요
+        for (String id : p.play) store.markSeen(id);
+        syncer(FakeDrive.KEY).run(FOLDER, NOW + 60_000);
+        assertTrue(GuideAutoplay.pick(store.unseenOldestFirst(), NOW + 60_000).play.isEmpty());
+        assertTrue(store.unseenOldestFirst().isEmpty());
+    }
+
+    @Test
     public void reuploadedFileIsDownloadedAgainAndShownAsNew() throws Exception {
         put("a", "a.jpg", "image/jpeg", 3_600_000L, new byte[]{1});
         syncer(FakeDrive.KEY).run(FOLDER, NOW);
