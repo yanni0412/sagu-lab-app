@@ -85,7 +85,7 @@
     <string name="pref_guide_api_key_odd">%1$s… (%2$d자) · 보통 39자예요. 빠진 글자가 없는지 확인해 주세요.</string>
     <string name="pref_guide_interval">새 안내 확인 간격</string>
     <string name="pref_guide_autoplay">새 안내 바로 보여 주기</string>
-    <string name="pref_guide_autoplay_summary">도착하면 알림음과 함께 자동으로 재생해요 (밤 시간에 오면 아침에)</string>
+    <string name="pref_guide_autoplay_summary">드라이브에 올리면 1분 안에 알림음과 함께 한 번 재생하고, 끝나면 사진 액자로 돌아가요 (밤 시간에 오면 아침에, 12시간이 지난 안내는 목록에만)</string>
     <string name="pref_guide_volume">안내 소리 크게</string>
     <string name="pref_guide_volume_summary">태블릿 소리가 작게 되어 있으면 안내하는 동안만 키웠다가 되돌려요</string>
     <string name="pref_guide_status">연결 상태 · 눌러서 지금 확인</string>
@@ -133,7 +133,8 @@ SHA-1: %2$s</string>
     <string name="guide_repeat">다시 듣기</string>
     <string name="guide_close">닫기 ✕</string>
     <string name="guide_end_title">안내가 끝났어요</string>
-    <string name="guide_end_more">다음 안내가 %1$d개 더 있어요</string>
+    <string name="guide_countdown">%1$d초 뒤 사진 액자로 돌아가요</string>
+    <string name="guide_countdown_next">%1$d초 뒤 다음 안내로 넘어가요</string>
     <string name="guide_again">처음부터 다시 보기</string>
     <string name="guide_next_guide">다음 안내 보기</string>
     <string name="guide_done">닫고 사진 보기</string>

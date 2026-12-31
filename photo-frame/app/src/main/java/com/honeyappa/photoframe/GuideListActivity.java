@@ -58,6 +58,7 @@ public class GuideListActivity extends Activity {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 GuideStore.Item it = items.get(position);
                 startActivity(GuideActivity.intent(GuideListActivity.this, new String[]{it.id}, false));
+                finish(); // 안내가 끝나면 목록이 아니라 사진 액자로 돌아가게
             }
         });
         refresh.setOnClickListener(new View.OnClickListener() {

@@ -74,6 +74,23 @@ public class GuideNamesTest {
     }
 
     @Test
+    public void copiesMadeInDriveKeepTheirMeaning() {
+        // 드라이브 앱 '사본 만들기'로 예전 안내를 다시 보낼 때 붙는 이름들
+        assertEquals("빨간 버튼 누르세요", GuideNames.captionFromFileName("Copy of 빨간_버튼_누르세요.jpg"));
+        assertEquals("빨간 버튼 누르세요", GuideNames.captionFromFileName("빨간 버튼 누르세요의 사본.jpg"));
+        assertEquals("빨간 버튼 누르세요", GuideNames.captionFromFileName("빨간 버튼 누르세요.jpg의 사본"));
+        assertEquals("빨간 버튼 누르세요", GuideNames.captionFromFileName("사본 - 빨간 버튼 누르세요.jpg"));
+        assertEquals("빨간 버튼 누르세요", GuideNames.captionFromFileName("빨간 버튼 누르세요 - 복사본.jpg"));
+        assertEquals("TV 외부입력 바꾸기", GuideNames.captionFromFileName("Copy of TV 외부입력 바꾸기.guide.zip"));
+        assertEquals("", GuideNames.captionFromFileName("Copy of IMG_1234.jpg"));
+        // 이름 안의 '사본'이라는 낱말은 지우지 않아요
+        assertEquals("사본 만들기 누르기", GuideNames.captionFromFileName("사본 만들기 누르기.jpg"));
+        assertEquals(GuideNames.KIND_GUIDE, GuideNames.kindOf("TV.guide.zip의 사본", "application/octet-stream", 23));
+        assertEquals("image.jpg", GuideNames.localMediaName(GuideNames.KIND_IMAGE, "리모컨.jpg의 사본"));
+        assertEquals("video.mp4", GuideNames.localMediaName(GuideNames.KIND_VIDEO, "Copy of 화면.mp4"));
+    }
+
+    @Test
     public void localMediaNameKeepsOnlySafeExtension() {
         assertEquals("image.jpg", GuideNames.localMediaName(GuideNames.KIND_IMAGE, "리모컨.JPG"));
         assertEquals("video.mp4", GuideNames.localMediaName(GuideNames.KIND_VIDEO, "화면 녹화.mp4"));

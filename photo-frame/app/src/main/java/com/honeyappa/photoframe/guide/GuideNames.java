@@ -17,6 +17,9 @@ public final class GuideNames {
     private static final Pattern FOLDER_IN_URL = Pattern.compile("/folders/([A-Za-z0-9_-]{10,})");
     private static final Pattern ID_PARAM = Pattern.compile("[?&]id=([A-Za-z0-9_-]{10,})");
     private static final Pattern BARE_ID = Pattern.compile("[A-Za-z0-9_-]{10,}");
+    private static final Pattern COPY_PREFIX = Pattern.compile("^(?:(?i:copy of)\\s+|사본\\s*[-–:]\\s*)");
+    private static final Pattern COPY_SUFFIX = Pattern.compile(
+            "(?:\\s*의\\s*사본|\\s*[-–]\\s*(?:복사본|사본|(?i:copy))|\\s*\\((?:복사본|사본|(?i:copy))\\))$");
     /** 기기가 자동으로 붙인 이름: "Screenshot_20261230-101500_One UI Home" 처럼 뒤에 글자가 붙어도 해당. */
     private static final Pattern AUTO_PREFIX = Pattern.compile(
             "(?i)^(img|vid|pxl|dsc|mvimg|screenshot|screen ?recording|screenrecorder|kakaotalk|스크린샷|화면 ?녹화)[ _-]*[0-9].*");
@@ -33,7 +36,7 @@ public final class GuideNames {
      * @param sdkInt 태블릿의 안드로이드 버전(API). HEIC 사진은 28 이상에서만 받습니다.
      */
     public static String kindOf(String name, String mimeType, int sdkInt) {
-        String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        String n = withoutCopyMarks(name).toLowerCase(Locale.ROOT);
         String m = mimeType == null ? "" : mimeType.toLowerCase(Locale.ROOT);
         if (m.startsWith("application/vnd.google-apps")) return null; // 문서·폴더·바로가기
         // 휴대폰이 저장하면서 "안내.guide (1).zip" 처럼 이름을 바꿀 수 있어 .zip 이면 모두 안내 후보로 봅니다.
@@ -85,15 +88,37 @@ public final class GuideNames {
         s = s.replaceAll("\\s*\\(\\d+\\)$", "");                 // "이름 (1)" → "이름"(복사본 번호)
         if (s.toLowerCase(Locale.ROOT).endsWith(".guide")) s = s.substring(0, s.length() - 6);
         s = s.replaceAll("\\s*\\(\\d+\\)$", "");                 // "이름 (1).guide" 처럼 앞에 붙은 경우
+        // 드라이브 앱의 '사본 만들기'로 다시 보낸 경우: "Copy of 이름", "이름의 사본", "사본 - 이름", "이름 - 복사본"
+        for (int k = 0; k < 3; k++) {
+            String before = s;
+            s = COPY_PREFIX.matcher(s).replaceFirst("");
+            s = COPY_SUFFIX.matcher(s).replaceFirst("");
+            s = s.replaceAll("\\s*\\(\\d+\\)$", "").trim();
+            if (s.equals(before)) break;
+        }
         s = s.replace('_', ' ').replaceAll("\\s+", " ").trim();
         if (s.isEmpty() || CAMERA_NAME.matcher(s).matches() || AUTO_PREFIX.matcher(s).matches()) return "";
         return s;
     }
 
     /** 드라이브에서 받은 사진·영상을 저장할 때 쓸 안전한 파일 이름. 확장자만 살립니다. */
+    /** 드라이브 사본 이름 표시를 뗀 이름: "Copy of a.jpg" / "a.jpg의 사본" → "a.jpg". */
+    static String withoutCopyMarks(String name) {
+        if (name == null) return "";
+        String s = name.trim();
+        for (int k = 0; k < 3; k++) {
+            String before = s;
+            s = COPY_PREFIX.matcher(s).replaceFirst("");
+            s = COPY_SUFFIX.matcher(s).replaceFirst("").trim();
+            if (s.equals(before)) break;
+        }
+        return s;
+    }
+
     public static String localMediaName(String kind, String originalName) {
         String ext = "";
         if (originalName != null) {
+            originalName = withoutCopyMarks(originalName); // "사진.jpg의 사본" → "사진.jpg"
             int dot = originalName.lastIndexOf('.');
             if (dot >= 0 && dot < originalName.length() - 1) {
                 String e = originalName.substring(dot + 1).toLowerCase(Locale.ROOT);

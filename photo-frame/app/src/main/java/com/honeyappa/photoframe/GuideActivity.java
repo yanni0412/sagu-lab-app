@@ -55,10 +55,10 @@ public class GuideActivity extends Activity {
     static final String EXTRA_AUTO = "auto";
 
     private static final long AFTER_AUDIO_MS = 2500;
-    private static final long AUTO_REPLAY_DELAY_MS = 45_000;
-    private static final int AUTO_REPLAYS = 2;
-    private static final long IDLE_FINISH_INTERACTED_MS = 3 * 60_000L;
-    private static final long IDLE_FINISH_UNATTENDED_MS = 20 * 60_000L;
+    /** 안내가 끝나면 이만큼(초) 뒤 사진 액자로 돌아갑니다. 화면을 만지면 다시 셉니다. */
+    private static final int END_COUNTDOWN_S = 10;
+    /** 열 수 없는 안내는 글을 읽을 시간을 조금 더 줍니다. */
+    private static final int ERROR_COUNTDOWN_S = 20;
     private static final long CHIME_LEAD_MS = 1300;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -89,8 +89,10 @@ public class GuideActivity extends Activity {
     private String[] queue = new String[0];
     private int queueIndex;
     private boolean auto;
-    private boolean interacted;
-    private int autoReplays;
+    private int countdownLeft;
+    private int countdownFrom;
+    private String countdownPrefix = "";
+    private boolean errorShown;
 
     private GuideStore.Item item;
     private GuideManifest manifest;
@@ -121,19 +123,22 @@ public class GuideActivity extends Activity {
         }
     };
 
-    private final Runnable autoReplayRunnable = new Runnable() {
+    /** 끝 화면의 "○초 뒤 사진 액자로 돌아가요" 세기. 0이 되면 다음 안내 또는 사진 액자로. */
+    private final Runnable countdownRunnable = new Runnable() {
         @Override
         public void run() {
-            if (interacted || autoReplays >= AUTO_REPLAYS) return;
-            autoReplays++;
-            restartCurrentGuide();
-        }
-    };
-
-    private final Runnable finishRunnable = new Runnable() {
-        @Override
-        public void run() {
-            finish();
+            if (!showingEnd) return;
+            if (countdownLeft <= 0) {
+                if (errorShown && queueIndex < queue.length - 1) {
+                    openGuide(queueIndex + 1);
+                } else {
+                    finish();
+                }
+                return;
+            }
+            showCountdown();
+            countdownLeft--;
+            handler.postDelayed(this, 1000);
         }
     };
 
@@ -169,7 +174,6 @@ public class GuideActivity extends Activity {
         auto = getIntent().getBooleanExtra(EXTRA_AUTO, false);
         if (savedInstanceState != null) {
             queueIndex = savedInstanceState.getInt("queueIndex", 0);
-            interacted = savedInstanceState.getBoolean("interacted", false);
         }
         if (queue.length == 0) {
             finish();
@@ -194,7 +198,6 @@ public class GuideActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putInt("queueIndex", queueIndex);
-        out.putBoolean("interacted", interacted);
     }
 
     @Override
@@ -376,12 +379,8 @@ public class GuideActivity extends Activity {
     // ---------------------------------------------------------------- 안내 열기
 
     private void onInteraction() {
-        handler.removeCallbacks(autoReplayRunnable);
-        if (!interacted) {
-            interacted = true;
-            if (item != null) markSeenAsync(item.id);
-        }
-        if (showingEnd) scheduleIdleFinish();
+        // 끝 화면에서 화면을 만지면 처음부터 다시 셉니다(읽는 중에 닫히지 않게).
+        if (showingEnd) startCountdown(countdownFrom);
     }
 
     private void markSeenAsync(final String id) {
@@ -395,8 +394,7 @@ public class GuideActivity extends Activity {
 
     private void openGuide(final int index) {
         handler.removeCallbacks(advanceRunnable);
-        handler.removeCallbacks(autoReplayRunnable);
-        handler.removeCallbacks(finishRunnable);
+        handler.removeCallbacks(countdownRunnable);
         stopAudio();
         stopVideo();
         if (index >= queue.length) {
@@ -405,8 +403,8 @@ public class GuideActivity extends Activity {
         }
         queueIndex = index;
         opened = true;
-        autoReplays = 0;
         showingEnd = false;
+        errorShown = false;
         endCard.setVisibility(View.GONE);
         manifest = null;
         stepIndex = -1;
@@ -449,7 +447,8 @@ public class GuideActivity extends Activity {
         item = found;
         if (found != null) {
             dir = store.dirFor(found.id);
-            if (interacted || !auto) markSeenAsync(found.id);
+            // 한 번 띄운 안내는 '본 것'으로 둡니다. 끝나면 사진 액자에 아무 표시도 남기지 않아요.
+            markSeenAsync(found.id);
         }
         if (error != null) {
             showError(error);
@@ -483,8 +482,7 @@ public class GuideActivity extends Activity {
         if (manifest == null) return;
         final int token = ++stepToken;
         handler.removeCallbacks(advanceRunnable);
-        handler.removeCallbacks(autoReplayRunnable);
-        handler.removeCallbacks(finishRunnable);
+        handler.removeCallbacks(countdownRunnable);
         stopAudio();
         showingEnd = false;
         endCard.setVisibility(View.GONE);
@@ -533,7 +531,7 @@ public class GuideActivity extends Activity {
         if (stepIndex < manifest.steps.size() - 1) {
             showStep(stepIndex + 1);
         } else {
-            showEnd();
+            guideFinished();
         }
     }
 
@@ -824,7 +822,7 @@ public class GuideActivity extends Activity {
         videoView.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
             @Override
             public void onCompletion(MediaPlayer mp) {
-                showEnd();
+                guideFinished();
             }
         });
         videoView.setOnErrorListener(new MediaPlayer.OnErrorListener() {
@@ -841,8 +839,7 @@ public class GuideActivity extends Activity {
     private void restartVideo() {
         showingEnd = false;
         endCard.setVisibility(View.GONE);
-        handler.removeCallbacks(finishRunnable);
-        handler.removeCallbacks(autoReplayRunnable);
+        handler.removeCallbacks(countdownRunnable);
         videoPaused = false;
         repeatButton.setText(R.string.guide_video_pause);
         videoView.seekTo(0);
@@ -871,27 +868,27 @@ public class GuideActivity extends Activity {
 
     // ---------------------------------------------------------------- 끝 화면
 
+    /** 안내 하나가 끝났어요: 같이 온 안내가 더 있으면 바로 이어서, 없으면 끝 화면. */
+    private void guideFinished() {
+        if (queueIndex < queue.length - 1) {
+            openGuide(queueIndex + 1);
+        } else {
+            showEnd();
+        }
+    }
+
     private void showEnd() {
         handler.removeCallbacks(advanceRunnable);
         stopAudio();
         showingEnd = true;
+        errorShown = false;
         endTitle.setText(R.string.guide_end_title);
-        int remaining = queue.length - queueIndex - 1;
-        if (remaining > 0) {
-            endSub.setText(getString(R.string.guide_end_more, remaining));
-            endSub.setVisibility(View.VISIBLE);
-            nextGuideButton.setText(R.string.guide_next_guide);
-            nextGuideButton.setVisibility(View.VISIBLE);
-        } else {
-            endSub.setVisibility(View.GONE);
-            nextGuideButton.setVisibility(View.GONE);
-        }
+        countdownPrefix = "";
+        endSub.setVisibility(View.VISIBLE);
+        nextGuideButton.setVisibility(View.GONE);
         againButton.setVisibility(View.VISIBLE);
         endCard.setVisibility(View.VISIBLE);
-        if (auto && !interacted && autoReplays < AUTO_REPLAYS) {
-            handler.postDelayed(autoReplayRunnable, AUTO_REPLAY_DELAY_MS);
-        }
-        scheduleIdleFinish();
+        startCountdown(END_COUNTDOWN_S);
     }
 
     private void showError(String message) {
@@ -899,20 +896,29 @@ public class GuideActivity extends Activity {
         stopAudio();
         stopVideo();
         showingEnd = true;
+        errorShown = true;
         endTitle.setText(R.string.guide_err_title);
-        endSub.setText(message);
+        countdownPrefix = message + "\n\n";
         endSub.setVisibility(View.VISIBLE);
         againButton.setVisibility(View.GONE);
         boolean more = queueIndex < queue.length - 1;
         nextGuideButton.setText(R.string.guide_next_guide);
         nextGuideButton.setVisibility(more ? View.VISIBLE : View.GONE);
         endCard.setVisibility(View.VISIBLE);
-        scheduleIdleFinish();
+        startCountdown(ERROR_COUNTDOWN_S);
     }
 
-    private void scheduleIdleFinish() {
-        handler.removeCallbacks(finishRunnable);
-        handler.postDelayed(finishRunnable, interacted ? IDLE_FINISH_INTERACTED_MS : IDLE_FINISH_UNATTENDED_MS);
+    private void startCountdown(int seconds) {
+        handler.removeCallbacks(countdownRunnable);
+        countdownFrom = seconds;
+        countdownLeft = seconds;
+        countdownRunnable.run();
+    }
+
+    private void showCountdown() {
+        boolean toNext = errorShown && queueIndex < queue.length - 1;
+        endSub.setText(countdownPrefix + getString(
+                toNext ? R.string.guide_countdown_next : R.string.guide_countdown, countdownLeft));
     }
 
     private float dp(float v) {

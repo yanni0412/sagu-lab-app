@@ -59,6 +59,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import com.honeyappa.photoframe.guide.GuideAutoplay;
 import com.honeyappa.photoframe.guide.GuideStore;
 
 /**
@@ -1148,19 +1149,28 @@ public class FrameActivity extends Activity {
         unseenGuides = prefs.guideEnabled() ? unseen : Collections.<GuideStore.Item>emptyList();
         updateGuideBadge();
         if (!allowAutoplay || !started || nightActive || !prefs.guideEnabled() || !prefs.guideAutoplay()) return;
-        // 아직 한 번도 자동으로 띄우지 않은 것만(아무도 안 봤다고 1분마다 다시 띄우지 않게)
-        final List<String> fresh = new ArrayList<>();
-        for (GuideStore.Item i : unseenGuides) if (!i.autoShown) fresh.add(i.id);
-        if (fresh.isEmpty()) return;
+        // 방금 올라온 안내만 한 번씩 띄웁니다. 올린 지 오래된 것(태블릿이 꺼져 있던 동안 쌓인 것)은
+        // 뒤늦게 띄우지 않고 받은 안내 목록에만 둡니다.
+        final GuideAutoplay.Pick pick = GuideAutoplay.pick(unseenGuides, System.currentTimeMillis());
+        if (pick.play.isEmpty() && pick.retire.isEmpty()) return;
         final Context app = getApplicationContext();
         guideWorker.execute(new Runnable() {
             @Override
             public void run() {
-                GuideSync.store(app).markAutoShown(fresh);
+                GuideStore store = GuideSync.store(app);
+                if (!pick.play.isEmpty()) store.markAutoShown(pick.play);
+                for (String id : pick.retire) store.markSeen(id);
             }
         });
+        if (!pick.retire.isEmpty()) {
+            List<GuideStore.Item> left = new ArrayList<>();
+            for (GuideStore.Item i : unseenGuides) if (!pick.retire.contains(i.id)) left.add(i);
+            unseenGuides = left;
+            updateGuideBadge();
+        }
+        if (pick.play.isEmpty()) return;
         setControlsVisible(false);
-        startActivity(GuideActivity.intent(this, fresh.toArray(new String[0]), true));
+        startActivity(GuideActivity.intent(this, pick.play.toArray(new String[0]), true));
     }
 
     private void updateGuideBadge() {
