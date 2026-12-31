@@ -27,11 +27,15 @@
 
   // ---------- sound & particles ----------
   var soundOn = load('sound', true), audio = null;
-  function beep(freq, dur, type, delay) {
-    if (!soundOn) return;
+  function audioContext() {
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    if (!soundOn || !AC) return null;
     audio = audio || new AC();
+    if (audio.state === 'suspended') audio.resume();
+    return audio;
+  }
+  function beep(freq, dur, type, delay) {
+    if (!audioContext()) return;
     var t = audio.currentTime + (delay || 0), o = audio.createOscillator(), g = audio.createGain();
     o.type = type || 'triangle'; o.frequency.value = freq;
     g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -61,7 +65,8 @@
     var ok = use3d && !$('game').hidden && Board3D.init($('boardWrap'), function (list) { tap(meant(list)); });
     $('boardWrap').classList.toggle('three', !!ok);
     $('view').textContent = use3d ? '3D' : '2D';
-    $('viewBar').hidden = !ok;
+    $('angle').hidden = $('badges').hidden = !ok;
+    $('fun').textContent = '🎭 재미: ' + (funOn ? '켬' : '끔');
     if (ok) { applyLook(); Board3D.resize(); }
   }
   function burst(square, color, n) {
@@ -87,6 +92,51 @@
     });
     animating = parts.length > 0;
     if (animating) requestAnimationFrame(tick);
+  }
+
+  // ---------- characters ----------
+  var funOn = load('fun', true);
+  var master = null;
+  function voice(name, delay) {
+    var ctx = audioContext();
+    if (!ctx) return;
+    if (!master) { // keeps overlapping voices from clipping
+      master = ctx.createDynamicsCompressor();
+      master.connect(ctx.destination);
+    }
+    Fun.VOICE[name](ctx, master, ctx.currentTime + (delay || 0));
+  }
+
+  // A comic speech bubble over a square.
+  function say(square, text, delay, cls) {
+    var game = G.id;
+    setTimeout(function () {
+      if (G.id !== game || screen !== 'game') return;
+      var wrap = $('boardWrap'), size = wrap.clientWidth, p = xy(square);
+      var at = is3d() ? Board3D.project(square, 1.35) : [(p[0] + 0.5) * size / 8, p[1] * size / 8];
+      var b = el('div', 'bubble' + (cls ? ' ' + cls : ''), text);
+      b.style.left = Math.max(48, Math.min(size - 48, at[0])) + 'px';
+      b.style.top = Math.max(16, at[1]) + 'px';
+      wrap.appendChild(b);
+      setTimeout(function () { b.remove(); }, 1300);
+    }, delay || 0);
+  }
+
+  // Voice and words for a move just played.
+  function perform(m, check) {
+    var t = m.piece.toLowerCase();
+    voice(t);
+    say(m.to, Fun.SAY[m.captured ? 'take' : 'move'][t], 120);
+    if (m.captured) {
+      voice('hit', 0.5); voice('ouch', 0.62);
+      say(m.to, Fun.SAY.ouch[G.moves.length % Fun.SAY.ouch.length], 620, 'ouch victim');
+    }
+    if (check) say(E.kingSquare(state().board, state().turn), Fun.SAY.check, 800, 'ouch');
+    if (!is3d() && pieceEls[m.to]) { // the flat board gets a simpler wiggle
+      var art = pieceEls[m.to].firstChild;
+      art.getBoundingClientRect();
+      art.setAttribute('class', 'act act-' + t);
+    }
   }
 
   // ---------- screens ----------
@@ -188,8 +238,11 @@
       d.classList.toggle('threat', threat.indexOf(i) >= 0);
     });
     renderPieces();
+    var action = funOn ? G.action : null;
+    G.action = null; // act a move out only once, never on undo or replay seeking
     if (is3d()) Board3D.update({ board: s.board, flipped: flipped(), sel: sel, targets: targets, check: checked,
-      last: last ? [last.from, last.to] : [], hint: hintSquares, threat: threat });
+      last: last ? [last.from, last.to] : [], hint: hintSquares, threat: threat, action: action,
+      mated: G.over && G.mated !== undefined ? G.mated : -1 });
     renderTaken();
     var out = [];
     var lead = G.start.turn === 'b' ? 1 : 0;
@@ -304,6 +357,7 @@
     }
     sel = E.colorOf(s.board[i]) === s.turn && i !== sel ? i : -1;
     render();
+    if (sel >= 0 && funOn && is3d()) Board3D.emote(sel, 'hop');
   }
 
   function choosePromotion(moves) {
@@ -333,8 +387,19 @@
     G.sans.push(E.san(s, m));
     G.moves.push(m); G.states.push(n); G.keys.push(E.key(n));
     var st = studying() ? { check: E.inCheck(n) } : E.status(n, G.keys);
+    G.action = m;
     render();
-    if (m.captured) { SOUND.capture(); burst(m.to, '#ffb347', 36); } else SOUND.move();
+    if (funOn) {
+      perform(m, st.check);
+      if (m.captured) burst(m.to, '#ffb347', 24);
+      if (is3d() && st.check) Board3D.emote(E.kingSquare(n.board, n.turn), 'tremble');
+      if (st.over && st.winner) {
+        var loser = E.kingSquare(n.board, E.other(st.winner));
+        G.mated = loser;
+        if (is3d()) Board3D.celebrate(loser, n.board.map(function (p, i) { return E.colorOf(p) === st.winner ? i : -1; }).filter(function (i) { return i >= 0; }));
+        say(loser, Fun.SAY.mate, 900, 'ouch');
+      }
+    } else if (m.captured) { SOUND.capture(); burst(m.to, '#ffb347', 36); } else SOUND.move();
     if (st.check) SOUND.check();
     if (st.over) finish(st.winner, st.reason);
   }
@@ -350,7 +415,14 @@
       ['#f2b84b', '#5aa9e6', '#6fcf7f'].forEach(function (c) { burst(k, c, 50); });
     }
     render();
-    modal(text, reason, G.mode === 'bt' ? [['재대국', askRematch], ['판 보기']] : [[G.practice ? '처음부터' : '새 대국', restart], ['판 보기']]);
+    var game = G.id, ply = G.moves.length;
+    function announce() {
+      if (G.id !== game || G.moves.length !== ply || screen !== 'game') return;
+      modal(text, reason, G.mode === 'bt' ? [['재대국', askRematch], ['판 보기']] : [[G.practice ? '처음부터' : '새 대국', restart], ['판 보기']]);
+    }
+    // Let the king fall before the result covers the board.
+    if (funOn && is3d() && winner !== null) setTimeout(announce, 2200);
+    else announce();
   }
 
   function undo() {
@@ -741,6 +813,10 @@
     save('look', look); applyLook();
   };
   $('badges').onclick = function () { look.badges = !look.badges; save('look', look); applyLook(); };
+  $('fun').onclick = function () {
+    funOn = !funOn; save('fun', funOn);
+    this.textContent = '🎭 재미: ' + (funOn ? '켬' : '끔');
+  };
   $('view').textContent = use3d ? '3D' : '2D';
   $('view').onclick = function () {
     use3d = !use3d; save('view3d', use3d);
